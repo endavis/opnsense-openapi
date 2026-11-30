@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796037860696,
+  "lastUpdate": 1796062202843,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2128,6 +2128,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000057216468191913884",
             "extra": "mean: 837.0568291139061 usec\nrounds: 1264"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b7c330081e02669b53ea2f62661748897ee45e4f",
+          "message": "chore: synchronize with pyproject-template c414996 (merges PR #214, addresses #213)\n\n* chore: synchronize with pyproject-template affb737\n\nSyncs the following template improvements (71ff6cb...affb737):\n- endavis/pyproject-template#1229 (conventional type prefix on doit issue titles; feat/fix types)\n- endavis/pyproject-template#1216 (reject closing keywords in commit messages)\n- endavis/pyproject-template#1218 (Codecov upload opt-in via CODECOV_ENABLED, OIDC)\n- endavis/pyproject-template#1260 (coverage in its own CI job)\n- endavis/pyproject-template#1261, #1266 (pin uv to setup-python's Python; setup-uv cache)\n- endavis/pyproject-template#1288, #1293 (.gitattributes LF; Windows doit steps on default git)\n- endavis/pyproject-template#1292 (isolate test git fixtures from global git config)\n- endavis/pyproject-template#1241, #1249 (nosec/noqa reasons; anchored bandit exclude_dirs)\n- endavis/pyproject-template#1238 (ADR-9031 rebuildable names for pr_merge worktree removal)\n- endavis/pyproject-template#1242 (shared pre-commit hook cache)\n- endavis/pyproject-template#1285 (portable-tests rule)\n- endavis/pyproject-template#1321, #1323, #1329, #1330 (CI durations, JUnit summary, ci-triage skill, doit ci_timings)\n- endavis/pyproject-template#1196 to #1337 (doit, hook, ADR and doc fixes)\n\nProject-side changes the sync required:\n- Raise dev and build dependency floors to the template's values, including\n  cyclonedx-bom 9; uv.lock regenerated\n- Move the OPNsense source download into a new opnsense-source CI job (no\n  setup-uv, keeps its actions/cache) that hands it to the coverage job as an\n  artifact; ci-complete checks the new job; ci-cd-testing.md lists it\n- Carry a local assertion in tests/test_ci_workflow.py for coverage's extra\n  need and add the file to sync-exclude.toml until\n  endavis/pyproject-template#1339 is fixed\n- Enable setup-uv's cache in generate-matrix.yml\n- Remove two nosec comments bandit never reads from\n  tests/test_openapi_generator.py\n- Delete the stale tools/pyproject_template/migrate_existing_project.py\n- Remove the template placeholder block from CHANGELOG.md\n- Record sync point affb737 in .config/pyproject_template/settings.toml\n\nAddresses #213\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sesdJ454hHey7HADWJ\n\n* fix: let doit cleanup remove read-only files on Windows\n\nThe Windows CI leg now runs `doit cleanup` after the tests (template #1293).\nThe tests leave a shallow OPNsense git clone in tmp/opnsense_source, and git\nwrites its pack files read-only, which Windows refuses to delete, so the step\nfailed with WinError 5.\n\nLocal stopgap for endavis/pyproject-template#1342: every removal in\ntask_cleanup goes through _remove_tree/_remove_file, which clear the\nread-only bit and retry once on PermissionError. Tests simulate Windows'\nunlink refusal and fail without the change. Drop both once the template\nfix is synced.\n\nAddresses #213\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sesdJ454hHey7HADWJ\n\n* chore: synchronize with pyproject-template c414996\n\nSyncs the following template improvements (affb737...c414996):\n- endavis/pyproject-template#1343, #1344 (doit test sizes xdist workers from usable CPUs and divides them among live runs; ADR-9032)\n- endavis/pyproject-template#1342 (doit cleanup removes read-only files on Windows)\n- endavis/pyproject-template#1339 (the coverage job may need jobs besides setup)\n- endavis/pyproject-template#1340 (doit ci_timings handles a malformed JUnit artifact)\n- endavis/pyproject-template#1341 (template-sync: minor dependency bumps in the sync, major ones through Dependabot)\n\nProject-side changes the sync required:\n- Replace the local cleanup stopgap in tools/doit/maintenance.py and its\n  tests with the upstream #1342 fix\n- Replace the local coverage-needs assertion in tests/test_ci_workflow.py\n  with the upstream #1339 fix and remove the file from sync-exclude.toml\n- Add the ADR-9032 entries to mkdocs.yml and docs/TABLE_OF_CONTENTS.md\n- Record sync point c414996 in .config/pyproject_template/settings.toml\n\nAddresses #213\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sesdJ454hHey7HADWJ\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-11-30T18:09:10Z",
+          "tree_id": "139f973991204e0e30184b2b272f59d31f10311b",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/b7c330081e02669b53ea2f62661748897ee45e4f"
+        },
+        "date": 1796062202011,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 631.6703597045914,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0008873605204843156",
+            "extra": "mean: 1.5831042008487821 msec\nrounds: 707"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1003.4638532152242,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000046482899970909265",
+            "extra": "mean: 996.5481036470566 usec\nrounds: 1042"
           }
         ]
       }
