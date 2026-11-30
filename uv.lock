@@ -665,14 +665,14 @@ wheels = [
 
 [[package]]
 name = "flask-swagger-ui"
-version = "5.34.1"
+version = "5.35.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "flask" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7b/aa/71f779c4cff2ed3b99386ca90979fd775381ed080ac94c1dfa456aa345a7/flask_swagger_ui-5.34.1.tar.gz", hash = "sha256:e39c102d3f61b4d5467b73c6a4d2e4084f802da62de073c3e56c0f22eb6a53aa", size = 662376, upload-time = "2026-11-02T18:58:55.653Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/09/79/5f2a3cb63fa70f851ed07c0575331aa98714148e2c9ab6a235b6cf5ba29e/flask_swagger_ui-5.35.0.tar.gz", hash = "sha256:85cc13d963c5e04fc2b9092cdb4e8f66514e7157b6f5e2cd153eb800be3bfdab", size = 677421, upload-time = "2026-11-16T19:02:09.418Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/59/da/8124bba61d0bace1bd9c962df3322f826658320569b2b72712bfbdf6e4f1/flask_swagger_ui-5.34.1-py3-none-any.whl", hash = "sha256:89814d22c3ee0908f58f7b5213029ed82d5956513124c4192ab4354bb9166676", size = 664400, upload-time = "2026-11-02T18:58:53.631Z" },
+    { url = "https://files.pythonhosted.org/packages/da/17/09f21d41061a91d42dac822773ea1a61d9d05b7e92d488400147f4518d86/flask_swagger_ui-5.35.0-py3-none-any.whl", hash = "sha256:87968dc885347cbd030465c4431520d188def046ba3e95165bd4a883a57889a3", size = 679426, upload-time = "2026-11-16T19:02:07.967Z" },
 ]
 
 [[package]]
