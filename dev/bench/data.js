@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1794825820307,
+  "lastUpdate": 1796037860696,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2090,6 +2090,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00002472124979936336",
             "extra": "mean: 1.1998768781902418 msec\nrounds: 862"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "49699333+dependabot[bot]@users.noreply.github.com",
+            "name": "dependabot[bot]",
+            "username": "dependabot[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f0fc54bc87848fe149a4991f100ac7ed4864c036",
+          "message": "chore(deps): bump cyclonedx-bom from 8.0.1 to 9.0.0 (merges PR #209)\n\nBumps [cyclonedx-bom](https://github.com/CycloneDX/cyclonedx-python) from 8.0.1 to 9.0.0.\n- [Release notes](https://github.com/CycloneDX/cyclonedx-python/releases)\n- [Changelog](https://github.com/CycloneDX/cyclonedx-python/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/CycloneDX/cyclonedx-python/compare/v8.0.1...v9.0.0)\n\n---\nupdated-dependencies:\n- dependency-name: cyclonedx-bom\n  dependency-version: 9.0.0\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+          "timestamp": "2026-11-30T11:23:39Z",
+          "tree_id": "872b42657adb39c0a5300547604d2d4d81e417c4",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/f0fc54bc87848fe149a4991f100ac7ed4864c036"
+        },
+        "date": 1796037860039,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 513.9193823993983,
+            "unit": "iter/sec",
+            "range": "stddev: 0.004687676610696331",
+            "extra": "mean: 1.9458304828496207 msec\nrounds: 758"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1194.662017223589,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000057216468191913884",
+            "extra": "mean: 837.0568291139061 usec\nrounds: 1264"
           }
         ]
       }
