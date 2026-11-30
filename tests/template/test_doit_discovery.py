@@ -1,6 +1,57 @@
 """Tests for doit task autodiscovery."""
 
-from tools.doit import discover_tasks
+import io
+from pathlib import Path
+
+import pytest
+
+from tools.doit import discover_tasks, ensure_utf8_streams
+
+
+class TestEnsureUtf8Streams:
+    """Tests for ensure_utf8_streams (issue #1287)."""
+
+    def test_reconfigures_cp1252_stream(self) -> None:
+        """A cp1252 stream can write box-drawing chars after the call."""
+        raw = io.BytesIO()
+        stream = io.TextIOWrapper(raw, encoding="cp1252")
+        with pytest.raises(UnicodeEncodeError):
+            stream.write("┌─┐")
+
+        ensure_utf8_streams([stream])
+        stream.write("┌─┐")
+        stream.flush()
+
+        assert raw.getvalue().decode("utf-8") == "┌─┐"
+
+    def test_utf8_stream_left_untouched(self) -> None:
+        """A stream already UTF-8 is not reconfigured."""
+
+        class Spy(io.TextIOWrapper):
+            calls = 0
+
+            def reconfigure(self, **kwargs: object) -> None:
+                Spy.calls += 1
+
+        stream = Spy(io.BytesIO(), encoding="UTF8")
+        ensure_utf8_streams([stream])
+        assert Spy.calls == 0
+
+    def test_stream_without_reconfigure_is_ignored(self) -> None:
+        """Streams lacking reconfigure (e.g. StringIO) do not raise."""
+        ensure_utf8_streams([io.StringIO(), object()])
+
+    def test_defaults_to_std_streams(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """With no argument, sys.stdout and sys.stderr are reconfigured."""
+        out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        err = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        monkeypatch.setattr("sys.stdout", out)
+        monkeypatch.setattr("sys.stderr", err)
+
+        ensure_utf8_streams()
+
+        assert out.encoding.lower() == "utf-8"
+        assert err.encoding.lower() == "utf-8"
 
 
 class TestDiscoverTasks:
@@ -64,11 +115,36 @@ class TestDefaultTasks:
         for name in default_tasks:
             assert f"task_{name}" in discovered, f"{name!r} is not a doit task"
 
-    def test_default_task_runs_doit_list(self) -> None:
-        """The default task lists the available tasks."""
-        from tools.doit.maintenance import task_default
+    def test_default_task_lists_tasks_without_reopening_the_database(
+        self,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        """Running the default task opens doit's database once, not twice (#1198).
 
-        task = task_default()
+        Under ``dbm.gnu`` a second open of ``.doit.db`` while the outer run holds it
+        fails with EAGAIN, so the listing must reuse the running dependency manager.
+        """
+        import doit.cmd_base as cmd_base
+        from doit.cmd_base import ModuleTaskLoader
+        from doit.doit_cmd import DoitMain
 
-        assert task["actions"] == ["uv run doit list"]
-        assert task_default.__doc__
+        import dodo
+
+        opened: list[str] = []
+        real_dependency = cmd_base.Dependency
+
+        class CountingDependency(real_dependency):  # type: ignore[misc, valid-type]
+            def __init__(self, *args: object, **kwargs: object) -> None:
+                opened.append(str(args[1]))
+                super().__init__(*args, **kwargs)
+
+        monkeypatch.setattr(cmd_base, "Dependency", CountingDependency)
+        db_file = tmp_path / "doit.db"
+
+        code = DoitMain(ModuleTaskLoader(dodo)).run(["--db-file", str(db_file), "default"])
+
+        assert code == 0
+        assert opened == [str(db_file)]
+        assert "cleanup" in capsys.readouterr().out

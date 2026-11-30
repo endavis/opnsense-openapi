@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.32.4", "hatch-vcs>=0.5.0"]
+requires = ["hatchling>=1.33.0", "hatch-vcs>=0.5.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -39,27 +39,27 @@ socks = [
 ]
 dev = [
     "doit>=0.36.0",
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
     "pytest-cov>=5.0",
     "pytest-xdist>=3.5",
-    "pytest-benchmark>=5.3.0",
-    "ruff>=0.17.2",
-    "mypy>=2.4.0",
+    "pytest-benchmark>=5.3.1",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
     "pre-commit>=4.7.0",
-    "mkdocs-material>=9.8.0",
+    "mkdocs-material>=9.8.2",
     "mkdocstrings[python]>=1.0.8",
-    "pymdown-extensions>=12.3",
+    "pymdown-extensions>=13.1.2",
     "codespell>=2.4.3",
-    "pyproject-fmt>=2.30.3",
-    "commitizen>=4.19.3",
+    "pyproject-fmt>=2.31.2",
+    "commitizen>=4.20.0",
     "pyright>=1.1.414",
-    "pyyaml>=6.0",
-    "types-pyyaml>=6.0.12.20260906",
+    "pyyaml>=6.0.4",
+    "types-pyyaml>=6.0.12.20261122",
     "types-jsonschema>=4.21.0",
     "vulture>=2.11",
     "radon>=6.0",
-    "mutmut>=3.8.0",
-    "hypothesis>=6.170.11",
+    "mutmut>=3.8.1",
+    "hypothesis>=6.170.17",
     "build>=1.0.0",
     "twine>=5.0.0",
     "pygments>=2.20",
@@ -67,9 +67,9 @@ dev = [
 security = [
     "pip-audit>=2.10.1",
     "bandit>=1.7",
-    "pip>=26.2.2",
+    "pip>=26.3",
     "pip-licenses>=4.0",
-    "cyclonedx-bom>=7.5.0",
+    "cyclonedx-bom>=9.0.0",
 ]
 ui = [
     "flask>=3.1.0",
@@ -264,22 +264,24 @@ directory = "tmp/htmlcov"
 output = "tmp/coverage.xml"
 
 [tool.bandit]
+# Anchored `<name>/*`: bandit also substring-matches entries, so a bare `docs` skipped
+# tools/doit/docs.py. Guarded by tests/test_security_triage_skill.py (#1249).
 exclude_dirs = [
-    "tests",
-    "tmp",
-    ".venv",
-    "docs",
-    "examples",
-    ".git",
-    ".github",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    "site",
-    ".claude",
-    ".codex",
-    ".devcontainer",
-    ".vscode",
+    "tests/*",
+    "tmp/*",
+    ".venv/*",
+    "docs/*",
+    "examples/*",
+    ".git/*",
+    ".github/*",
+    ".pytest_cache/*",
+    ".mypy_cache/*",
+    ".ruff_cache/*",
+    "site/*",
+    ".claude/*",
+    ".codex/*",
+    ".devcontainer/*",
+    ".vscode/*",
     "src/opnsense_openapi/generated",
 ]
 skips = [
@@ -330,7 +332,10 @@ source_paths = ["src/"]
 # the rest of the repository. One test there that imports tools or reads a repo
 # file stops the stats run, and no mutant gets checked (#873).
 # tests/test_mutmut_config.py fails when a test that imports the package is
-# missing from this list.
+# missing from this list, or when a listed one imports or reads (a static scan)
+# something mutmut does not copy; a data file it needs goes in also_copy as the narrowest
+# directory that holds it. A file entry under a subdirectory crashes mutmut 3.8, which
+# does not create its parent directory (a top-level file works) (#1275).
 pytest_add_cli_args_test_selection = [
     "tests/test_bundled_spec_regressions.py",
     "tests/test_cli_comprehensive.py",
