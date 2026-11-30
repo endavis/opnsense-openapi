@@ -2,8 +2,10 @@
 
 import os
 import shutil
+import stat
 import subprocess  # nosec B404  # subprocess is required for doit tasks
 import sys
+from collections.abc import Callable
 from typing import Any
 
 from doit.tools import title_with_actions
@@ -12,6 +14,35 @@ from rich.panel import Panel
 from rich.text import Text
 
 from .base import verbatim
+
+# --- Local stopgap for template issue #1342 (this repo: #213) ---
+# Windows refuses to delete a read-only file, and git writes its pack files read-only,
+# so `doit cleanup` failed on a clone under tmp/. Drop this block (and the
+# _remove_tree/_remove_file calls in task_cleanup) once the template fix is synced.
+
+
+def _clear_readonly_and_retry(func: Callable[[str], object], path: str, exc: BaseException) -> None:
+    """``shutil.rmtree`` ``onexc`` handler: make *path* writable and retry *func* once."""
+    if not isinstance(exc, PermissionError):
+        raise exc
+    os.chmod(path, os.stat(path).st_mode | stat.S_IWRITE)
+    func(path)
+
+
+def _remove_tree(path: str) -> None:
+    """Remove a directory tree, read-only files included."""
+    shutil.rmtree(path, onexc=_clear_readonly_and_retry)
+
+
+def _remove_file(path: str) -> None:
+    """Remove a file, clearing its read-only bit first if the delete is refused."""
+    try:
+        os.remove(path)
+    except PermissionError as exc:
+        _clear_readonly_and_retry(os.remove, path, exc)
+
+
+# --- end of stopgap ---
 
 
 def task_default() -> dict[str, Any]:
@@ -63,15 +94,15 @@ def task_cleanup() -> dict[str, Any]:
             if os.path.exists(d):
                 console.print(f"  [dim]Removing {d}...[/dim]")
                 if os.path.isdir(d):
-                    shutil.rmtree(d)
+                    _remove_tree(d)
                 else:
-                    os.remove(d)
+                    _remove_file(d)
 
         # Remove *.egg-info directories
         for item in os.listdir("."):
             if item.endswith(".egg-info") and os.path.isdir(item):
                 console.print(verbatim(f"  Removing {item}...", "dim"))
-                shutil.rmtree(item)
+                _remove_tree(item)
 
         # Clear tmp/ directory but keep the directory and .gitkeep
         console.print("[cyan]Clearing tmp/ directory...[/cyan]")
@@ -80,9 +111,9 @@ def task_cleanup() -> dict[str, Any]:
                 if item != ".gitkeep":
                     path = os.path.join("tmp", item)
                     if os.path.isdir(path):
-                        shutil.rmtree(path)
+                        _remove_tree(path)
                     else:
-                        os.remove(path)
+                        _remove_file(path)
         else:
             os.makedirs("tmp", exist_ok=True)
 
@@ -102,13 +133,13 @@ def task_cleanup() -> dict[str, Any]:
                 if d == "__pycache__":
                     full_path = os.path.join(root, d)
                     console.print(verbatim(f"  Removing {full_path}...", "dim"))
-                    shutil.rmtree(full_path)
+                    _remove_tree(full_path)
 
             for f in files:
                 if f.endswith((".pyc", ".pyo")) or f.startswith(".coverage"):
                     full_path = os.path.join(root, f)
                     console.print(verbatim(f"  Removing {full_path}...", "dim"))
-                    os.remove(full_path)
+                    _remove_file(full_path)
 
         console.print()
         console.print(

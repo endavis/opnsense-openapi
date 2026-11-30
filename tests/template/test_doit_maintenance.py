@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,12 @@ from unittest.mock import patch
 
 import pytest
 
-from tools.doit.maintenance import task_cleanup, task_completions_install, task_update_deps
+from tools.doit.maintenance import (
+    _clear_readonly_and_retry,
+    task_cleanup,
+    task_completions_install,
+    task_update_deps,
+)
 
 # FORCE_COLOR makes Rich color captured output, and the codes split substrings such as `[x]`.
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -83,6 +89,57 @@ class TestCleanup:
 
         assert f"  Removing {name}.egg-info..." in _lines(capsys)
         assert not Path(f"{name}.egg-info").exists()
+
+
+def _windows_unlink(real: Callable[..., None]) -> Callable[..., None]:
+    """Wrap *real* to refuse a read-only file, as Windows does (#1342)."""
+
+    def unlink(path: Any, *, dir_fd: int | None = None) -> None:
+        if not os.stat(path, dir_fd=dir_fd, follow_symlinks=False).st_mode & stat.S_IWRITE:
+            raise PermissionError(13, "Access is denied", path)
+        real(path, dir_fd=dir_fd)
+
+    return unlink
+
+
+class TestCleanupRemovesReadOnlyFiles:
+    """Local stopgap for endavis/pyproject-template#1342; drop with the fix's sync."""
+
+    def test_clears_a_git_clone_with_read_only_packs_from_tmp(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        pack = tmp_path / "tmp" / "clone" / ".git" / "objects" / "pack" / "pack-1.idx"
+        pack.parent.mkdir(parents=True)
+        pack.write_bytes(b"")
+        pack.chmod(stat.S_IREAD)
+        monkeypatch.setattr(os, "unlink", _windows_unlink(os.unlink))
+
+        _run(task_cleanup)
+
+        assert not (tmp_path / "tmp" / "clone").exists()
+        assert (tmp_path / "tmp" / ".gitkeep").exists()
+
+    def test_removes_a_read_only_file_directly_in_tmp(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        stale = tmp_path / "tmp" / "report.txt"
+        stale.parent.mkdir()
+        stale.write_text("", encoding="utf-8")
+        stale.chmod(stat.S_IREAD)
+        monkeypatch.setattr(os, "remove", _windows_unlink(os.remove))
+
+        _run(task_cleanup)
+
+        assert not stale.exists()
+
+    def test_a_refusal_that_is_not_permission_still_raises(self) -> None:
+        def fail(path: str) -> None:
+            raise AssertionError("must not retry")
+
+        with pytest.raises(FileNotFoundError):
+            _clear_readonly_and_retry(fail, "missing", FileNotFoundError("missing"))
 
 
 class TestCleanupLeavesTheUvCache:
