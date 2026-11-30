@@ -17,7 +17,9 @@ from unittest.mock import patch
 import pytest
 
 from tools.doit.maintenance import (
-    _clear_readonly_and_retry,
+    _force_remove,
+    _remove_readonly,
+    _rmtree,
     task_cleanup,
     task_completions_install,
     task_update_deps,
@@ -89,57 +91,6 @@ class TestCleanup:
 
         assert f"  Removing {name}.egg-info..." in _lines(capsys)
         assert not Path(f"{name}.egg-info").exists()
-
-
-def _windows_unlink(real: Callable[..., None]) -> Callable[..., None]:
-    """Wrap *real* to refuse a read-only file, as Windows does (#1342)."""
-
-    def unlink(path: Any, *, dir_fd: int | None = None) -> None:
-        if not os.stat(path, dir_fd=dir_fd, follow_symlinks=False).st_mode & stat.S_IWRITE:
-            raise PermissionError(13, "Access is denied", path)
-        real(path, dir_fd=dir_fd)
-
-    return unlink
-
-
-class TestCleanupRemovesReadOnlyFiles:
-    """Local stopgap for endavis/pyproject-template#1342; drop with the fix's sync."""
-
-    def test_clears_a_git_clone_with_read_only_packs_from_tmp(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.chdir(tmp_path)
-        pack = tmp_path / "tmp" / "clone" / ".git" / "objects" / "pack" / "pack-1.idx"
-        pack.parent.mkdir(parents=True)
-        pack.write_bytes(b"")
-        pack.chmod(stat.S_IREAD)
-        monkeypatch.setattr(os, "unlink", _windows_unlink(os.unlink))
-
-        _run(task_cleanup)
-
-        assert not (tmp_path / "tmp" / "clone").exists()
-        assert (tmp_path / "tmp" / ".gitkeep").exists()
-
-    def test_removes_a_read_only_file_directly_in_tmp(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.chdir(tmp_path)
-        stale = tmp_path / "tmp" / "report.txt"
-        stale.parent.mkdir()
-        stale.write_text("", encoding="utf-8")
-        stale.chmod(stat.S_IREAD)
-        monkeypatch.setattr(os, "remove", _windows_unlink(os.remove))
-
-        _run(task_cleanup)
-
-        assert not stale.exists()
-
-    def test_a_refusal_that_is_not_permission_still_raises(self) -> None:
-        def fail(path: str) -> None:
-            raise AssertionError("must not retry")
-
-        with pytest.raises(FileNotFoundError):
-            _clear_readonly_and_retry(fail, "missing", FileNotFoundError("missing"))
 
 
 class TestCleanupLeavesTheUvCache:
@@ -223,3 +174,122 @@ class TestCompletionsInstall:
         completions = os.path.join(os.path.abspath(os.getcwd()), "completions")
         assert f'source "{os.path.join(completions, "doit.bash")}"  (Bash)' in out
         assert f'source "{os.path.join(completions, "doit.zsh")}"   (Zsh)' in out
+
+
+class TestCleanupReadOnly:
+    """Windows cannot delete a read-only file; cleanup clears the bit and retries (#1342)."""
+
+    def test_handler_clears_the_bit_and_retries(self, tmp_path: Path) -> None:
+        target = tmp_path / "f.txt"
+        target.write_text("x", encoding="utf-8")
+        calls: list[str] = []
+
+        def func(path: str) -> None:
+            calls.append(path)
+
+        with patch("tools.doit.maintenance.os.chmod") as mock_chmod:
+            _remove_readonly(func, str(target), PermissionError("denied"))
+
+        mock_chmod.assert_called_once_with(str(target), stat.S_IWRITE)
+        assert calls == [str(target)]
+
+    def test_handler_reraises_other_errors(self, tmp_path: Path) -> None:
+        error = FileNotFoundError("gone")
+        with (
+            patch("tools.doit.maintenance.os.chmod") as mock_chmod,
+            pytest.raises(FileNotFoundError) as info,
+        ):
+            _remove_readonly(lambda _p: None, str(tmp_path / "x"), error)
+        assert info.value is error
+        assert mock_chmod.call_count == 0
+
+    def test_force_remove_retries_after_permission_error(self, tmp_path: Path) -> None:
+        target = tmp_path / "f.txt"
+        target.write_text("x", encoding="utf-8")
+        real_remove = os.remove
+        attempts: list[str] = []
+
+        def flaky(path: str) -> None:
+            attempts.append(path)
+            if len(attempts) == 1:
+                raise PermissionError("read-only")
+            real_remove(path)
+
+        with patch("tools.doit.maintenance.os.remove", side_effect=flaky):
+            _force_remove(str(target))
+
+        assert len(attempts) == 2
+        assert not target.exists()
+
+    def test_force_remove_propagates_other_errors(self, tmp_path: Path) -> None:
+        with pytest.raises(FileNotFoundError):
+            _force_remove(str(tmp_path / "missing"))
+
+    def test_rmtree_retries_a_permission_error(self, tmp_path: Path) -> None:
+        """Simulates the Windows refusal on any OS: the first unlink raises."""
+        tree = tmp_path / "tree"
+        (tree / "sub").mkdir(parents=True)
+        victim = tree / "sub" / "ro.txt"
+        victim.write_text("x", encoding="utf-8")
+        real_unlink = os.unlink
+        seen: list[str] = []
+
+        def flaky(path: str, dir_fd: int | None = None) -> None:
+            if path.endswith("ro.txt") and not seen:
+                seen.append(path)
+                raise PermissionError("read-only")
+            real_unlink(path, dir_fd=dir_fd)
+
+        with patch("os.unlink", flaky):
+            _rmtree(str(tree))
+
+        assert seen
+        assert not tree.exists()
+
+    def test_cleanup_empties_tmp_with_read_only_files(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        tmp_dir = tmp_path / "tmp"
+        nested = tmp_dir / "a" / "b"
+        nested.mkdir(parents=True)
+        files = [nested / "ro.txt", tmp_dir / "top.txt"]
+        for f in files:
+            f.write_text("x", encoding="utf-8")
+            f.chmod(stat.S_IREAD)
+
+        _run(task_cleanup)
+
+        assert sorted(p.name for p in tmp_dir.iterdir()) == [".gitkeep"]
+
+    def test_cleanup_survives_a_simulated_windows_refusal(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Fails without the fix: the first removal of each file raises PermissionError."""
+        monkeypatch.chdir(tmp_path)
+        tmp_dir = tmp_path / "tmp"
+        (tmp_dir / "d").mkdir(parents=True)
+        (tmp_dir / "d" / "in.txt").write_text("x", encoding="utf-8")
+        (tmp_dir / "top.txt").write_text("x", encoding="utf-8")
+        real_unlink = os.unlink
+        real_remove = os.remove
+        refused: set[str] = set()
+
+        def refuse_once(real: Callable[..., None]) -> Callable[..., None]:
+            def inner(path: object, *args: object, **kwargs: object) -> None:
+                name = Path(str(path)).name
+                if name.endswith(".txt") and name not in refused:
+                    refused.add(name)
+                    raise PermissionError("read-only")
+                real(path, *args, **kwargs)
+
+            return inner
+
+        with (
+            patch("os.unlink", refuse_once(real_unlink)),
+            patch("os.remove", refuse_once(real_remove)),
+        ):
+            _run(task_cleanup)
+
+        assert len(refused) == 2
+        assert sorted(p.name for p in tmp_dir.iterdir()) == [".gitkeep"]
