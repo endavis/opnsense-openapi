@@ -57,6 +57,9 @@ exclude = [
     "pyproject.toml",              # always merged: dep bumps + project config
     "tools/doit/testing.py",       # merged manually each sync
     ".github/workflows/ci.yml",    # has project-specific spec download steps
+    # Asserts coverage `needs` is exactly "setup"; ours also needs opnsense-source (#213).
+    # Merged manually each sync until endavis/pyproject-template#1339 relaxes it.
+    "tests/test_ci_workflow.py",
     ".github/workflows/dependabot-automerge.yml",  # has project request-rebase job
 
     # ----------------------------------------------------------------------
