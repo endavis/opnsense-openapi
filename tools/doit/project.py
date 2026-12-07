@@ -9,7 +9,7 @@ from typing import Any
 from doit.tools import title_with_actions
 
 
-def task_generate() -> dict[str, Any]:
+def task_code_generate() -> dict[str, Any]:
     """Generate Python wrapper for a specific OPNsense version."""
     return {
         "actions": ["uv run opnsense-openapi generate %(version)s"],

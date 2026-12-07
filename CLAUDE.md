@@ -18,20 +18,20 @@ Run `uv run doit list` to see every available task. Common ones:
 - `uv run doit pre_commit_install` - Install git pre-commit hooks
 
 **Testing:**
-- `uv run doit test` - Run pytest in parallel (`-n auto`)
-- `uv run doit coverage` - Run with coverage reporting to `tmp/htmlcov/`
-- `uv run doit mutate` - Mutation testing (mutmut)
+- `uv run doit code_test` - Run pytest in parallel (`-n auto`)
+- `uv run doit code_coverage` - Run with coverage reporting to `tmp/htmlcov/`
+- `uv run doit code_mutate` - Mutation testing (mutmut)
 
 **Code Quality:**
-- `uv run doit check` - Runs format_check, lint, type_check, security, spell_check, test (CI gate)
-- `uv run doit format` - Format code with Ruff
-- `uv run doit lint` - Ruff lint only
-- `uv run doit type_check` - Mypy on src/
-- `uv run doit security` - Bandit scan (requires `security` extra)
-- `uv run doit deadcode` / `complexity` / `maintainability` - Radon + vulture reports
+- `uv run doit code_check` - Runs code_format_check, code_lint, code_type_check, code_security, code_spell_check, code_test (CI gate)
+- `uv run doit code_format` - Format code with Ruff
+- `uv run doit code_lint` - Ruff lint only
+- `uv run doit code_type_check` - Mypy on src/
+- `uv run doit code_security` - Bandit scan (requires `security` extra)
+- `uv run doit code_deadcode` / `code_complexity` / `code_maintainability` - Radon + vulture reports
 
 **Project-specific:**
-- `uv run doit generate -v 24.7` - Generate wrapper for an OPNsense version (replaces old `just generate`)
+- `uv run doit code_generate -v 24.7` - Generate wrapper for an OPNsense version (replaces old `just generate`)
 
 **Docs:**
 - `uv run doit docs_serve` - Serve mkdocs site locally
@@ -39,8 +39,8 @@ Run `uv run doit list` to see every available task. Common ones:
 
 **Release:**
 - Versioning is dynamic via git tags (hatch-vcs) — do NOT set `version = "..."` in `pyproject.toml`.
-- `uv run doit release` - Automated release via commitizen (bump + changelog + tag + push)
-- `uv run doit bump` / `changelog` - Individual steps
+- `uv run doit release_create` - Automated release via commitizen (bump + changelog + tag + push)
+- `uv run doit release_bump` / `release_changelog` - Individual steps
 
 **Note:** Use `tmp/` directory for temporary files (git-ignored). Keep root directory clean.
 
