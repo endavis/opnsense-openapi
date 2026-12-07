@@ -83,7 +83,7 @@ Per-response validation is intentionally light:
 ### The `live_opnsense` Marker
 
 The live test is decorated with `@pytest.mark.live_opnsense` and is
-**off by default**. The default `doit test` collects it but skips it
+**off by default**. The default `doit code_test` collects it but skips it
 because the marker is unselected. Opt in explicitly with the marker
 filter shown below.
 

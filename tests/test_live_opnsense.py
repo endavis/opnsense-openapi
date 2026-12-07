@@ -7,7 +7,7 @@ check. This test asserts the same paths actually return non-404 with
 shape-matching JSON when called against a live OPNsense instance — the
 runtime check.
 
-It is opt-in via ``pytest -m live_opnsense``. The default ``doit test`` run
+It is opt-in via ``pytest -m live_opnsense``. The default ``doit code_test`` run
 collects it but skips it cleanly because the marker is unselected. When run
 explicitly with ``-m live_opnsense``, it skips with a clear reason if any of
 ``OPNSENSE_URL``, ``OPNSENSE_API_KEY``, ``OPNSENSE_API_SECRET`` are missing
