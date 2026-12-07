@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796062202843,
+  "lastUpdate": 1796665674388,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2166,6 +2166,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000046482899970909265",
             "extra": "mean: 996.5481036470566 usec\nrounds: 1042"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "236d05bdd8193477312bffe0b426521459f4868a",
+          "message": "chore(deps): bump filelock to 4.3.3 (merges PR #221, addresses #220)\n\npip-audit flagged filelock 4.2.4 (transitive via pre-commit/virtualenv\nand pip-audit[filecache]/cachecontrol); fixed in 4.3.x. Lock-only change\nvia `uv lock --upgrade-package filelock`.\n\nAddresses #220\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sep1mFEi2dNZrx9a9t\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T17:44:57Z",
+          "tree_id": "455822fa2e4349a481858abbdf4a7600616981fb",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/236d05bdd8193477312bffe0b426521459f4868a"
+        },
+        "date": 1796665673630,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 507.9367874359357,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00006974604825218425",
+            "extra": "mean: 1.968748916667365 msec\nrounds: 528"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 676.3852135037592,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000032028343978390875",
+            "extra": "mean: 1.4784474586898138 msec\nrounds: 702"
           }
         ]
       }
