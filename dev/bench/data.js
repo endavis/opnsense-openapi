@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796665674388,
+  "lastUpdate": 1796673761037,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2204,6 +2204,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000032028343978390875",
             "extra": "mean: 1.4784474586898138 msec\nrounds: 702"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b2854258152de3bec82fc376ac1750672f16758b",
+          "message": "chore: synchronize with pyproject-template cff4fcb (merges PR #224, addresses #222)\n\nSyncs the following template improvements:\n- endavis/pyproject-template#1372 (rename doit tasks to <target>_<action>, ADR-9033; no aliases)\n- endavis/pyproject-template#1374 (test that docs name only real doit tasks)\n- endavis/pyproject-template#1353 (weekly mutation run keeps one surviving-mutants issue)\n- endavis/pyproject-template#1371 (doit repo_actions_policy)\n- endavis/pyproject-template#1368 (document the Actions event policy for dependabot workflows)\n- endavis/pyproject-template#1364 (distinct dependabot catch-all group names)\n- endavis/pyproject-template#1360 (type-check shipped tests where tests/ is a package)\n- endavis/pyproject-template#1366 (minor/patch dev dependency bumps)\n- endavis/pyproject-template#1365 (setup-uv 10.4.0 -> 10.4.2)\n\nProject-specific:\n- Rename project task `generate` to `code_generate` to follow the naming rule.\n- Rename task references in CLAUDE.md and project docs.\n- Pin setup-uv 10.4.2 in generate-matrix.yml to match the other workflows.\n- dependabot-automerge.md policy JSON also allows schedule and\n  workflow_dispatch, matching this repo's dependabot-automerge.yml.\n\nBREAKING CHANGE: doit task names changed with no aliases (e.g. check ->\ncode_check, test -> code_test, issue -> issue_create, pr -> pr_create,\ngenerate -> code_generate). See ADR-9033 for the full table.\n\nAddresses #222\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sep1mFEi2dNZrx9a9t\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T20:01:53Z",
+          "tree_id": "f7fd576206d0b3ff6d00793ddd907b51abdea9b7",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/b2854258152de3bec82fc376ac1750672f16758b"
+        },
+        "date": 1796673759783,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 529.3241227371332,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002613727601648201",
+            "extra": "mean: 1.8892016385518262 msec\nrounds: 581"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1012.3697989305402,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000026266339505662362",
+            "extra": "mean: 987.7813433948667 usec\nrounds: 1060"
           }
         ]
       }
