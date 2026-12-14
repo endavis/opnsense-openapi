@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796673761037,
+  "lastUpdate": 1797252982608,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2242,6 +2242,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000026266339505662362",
             "extra": "mean: 987.7813433948667 usec\nrounds: 1060"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "49699333+dependabot[bot]@users.noreply.github.com",
+            "name": "dependabot[bot]",
+            "username": "dependabot[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d6efc464457b308a590817d9b402daecfcddb746",
+          "message": "chore(deps): bump pip-licenses from 5.5.5 to 6.0.1 (merges PR #230)\n\nBumps [pip-licenses](https://github.com/raimon49/pip-licenses) from 5.5.5 to 6.0.1.\n- [Release notes](https://github.com/raimon49/pip-licenses/releases)\n- [Changelog](https://github.com/raimon49/pip-licenses/blob/master/CHANGELOG.md)\n- [Commits](https://github.com/raimon49/pip-licenses/compare/v-5.5.5...v-6.0.1)\n\n---\nupdated-dependencies:\n- dependency-name: pip-licenses\n  dependency-version: 6.0.1\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+          "timestamp": "2026-12-14T12:55:36Z",
+          "tree_id": "d704ad8caf95acb174bf120aafbde26a010913b2",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/d6efc464457b308a590817d9b402daecfcddb746"
+        },
+        "date": 1797252981471,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 854.4480564600519,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00004113425286139097",
+            "extra": "mean: 1.1703461578963203 msec\nrounds: 855"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1368.4359709208638,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000018623683437988312",
+            "extra": "mean: 730.761264136508 usec\nrounds: 1450"
           }
         ]
       }
