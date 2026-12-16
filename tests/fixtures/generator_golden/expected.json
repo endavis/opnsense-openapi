@@ -2378,7 +2378,17 @@
         "description": "updateRead",
         "operationId": "Golden_Params_updateRead_post",
         "parameters": [],
-        "requestBody": null,
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful response",

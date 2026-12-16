@@ -726,10 +726,6 @@ class OpenApiGenerator:
         # Add to spec
         method_key = http_method.lower()
 
-        # GET requests should not have a body
-        if method_key == "get":
-            request_body = None
-
         operations: list[tuple[str, str]] = [(method_key, "")]
         for extra in additional_methods or []:
             extra_key = extra.lower()
@@ -754,6 +750,7 @@ class OpenApiGenerator:
                     "description": description if description else action,
                     "operationId": f"{operation_id}{suffix}",
                     "parameters": copy.deepcopy(parameters),
+                    # GET operations never carry a body, even when another method does.
                     "requestBody": None if key == "get" else copy.deepcopy(request_body),
                     "responses": {"200": copy.deepcopy(response_schema)},
                 }
