@@ -639,3 +639,41 @@ def test_inherited_search_keeps_declaring_body(tmp_path: Path) -> None:
 def test_api_endpoint_methods_default() -> None:
     ep = ApiEndpoint(name="x", method="GET", description="", parameters=[])
     assert ep.methods == ["GET"]
+
+
+def test_to_controller_returns_none_when_class_has_no_parent() -> None:
+    """A class in an Api namespace with no parent is not a controller."""
+    from opnsense_openapi.parser.controller_parser import _ClassInfo
+
+    info = _ClassInfo(
+        path=Path("FooController.php"),
+        fqn="OPNsense\\Core\\Api\\FooController",
+        name="FooController",
+        namespace="OPNsense\\Core\\Api",
+        is_abstract=False,
+        extends=None,
+        uses={},
+        endpoints=[],
+        model_class=None,
+        model_name=None,
+    )
+    assert ControllerParser()._to_controller(info, [], None, None) is None
+
+
+def test_to_controller_returns_none_for_non_api_namespace() -> None:
+    """A class outside an ``OPNsense\\<Module>\\Api`` namespace is not a controller."""
+    from opnsense_openapi.parser.controller_parser import _ClassInfo
+
+    info = _ClassInfo(
+        path=Path("FooController.php"),
+        fqn="OPNsense\\Core\\FooController",
+        name="FooController",
+        namespace="OPNsense\\Core",
+        is_abstract=False,
+        extends="ApiControllerBase",
+        uses={},
+        endpoints=[],
+        model_class=None,
+        model_name=None,
+    )
+    assert ControllerParser()._to_controller(info, [], None, None) is None

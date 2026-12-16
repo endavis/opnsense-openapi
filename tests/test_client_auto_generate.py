@@ -36,6 +36,39 @@ def test_auto_generate_raises_when_spec_missing() -> None:
     assert "opnsense-openapi generate 99.99" in msg
 
 
+def test_auto_generate_reports_none_when_no_specs_available() -> None:
+    """With no bundled specs the error lists ``<none>`` as the available versions."""
+    with (
+        patch(
+            "opnsense_openapi.client.base.find_best_matching_spec",
+            side_effect=FileNotFoundError("no spec"),
+        ),
+        patch("opnsense_openapi.client.base.list_available_specs", return_value=[]),
+        pytest.raises(RuntimeError) as exc_info,
+    ):
+        _auto_generate_client("99.99")
+
+    assert "available=[<none>]." in str(exc_info.value)
+
+
+def test_auto_generate_lists_available_versions_when_present() -> None:
+    """With bundled specs the error joins them instead of printing ``<none>``."""
+    with (
+        patch(
+            "opnsense_openapi.client.base.find_best_matching_spec",
+            side_effect=FileNotFoundError("no spec"),
+        ),
+        patch(
+            "opnsense_openapi.client.base.list_available_specs",
+            return_value=["24.7.1", "25.1.1"],
+        ),
+        pytest.raises(RuntimeError) as exc_info,
+    ):
+        _auto_generate_client("99.99")
+
+    assert "available=[24.7.1, 25.1.1]." in str(exc_info.value)
+
+
 def test_auto_generate_returns_resolved_version_when_client_exists(tmp_path: Path) -> None:
     """_auto_generate_client short-circuits when the generated client directory exists.
 

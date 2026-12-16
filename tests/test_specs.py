@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 from unittest.mock import patch
 
 import pytest
@@ -154,6 +155,18 @@ def test_find_best_matching_spec_highest_preserves_legacy(tmp_path: Path) -> Non
     with patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path):
         path = find_best_matching_spec("25.7.5", mode="highest")
         assert path.name == "opnsense-25.7.7.json"
+
+
+@pytest.mark.parametrize("mode", ["floor", "highest"])
+def test_find_best_matching_spec_orders_numerically_not_lexically(
+    tmp_path: Path, mode: Literal["highest", "floor"]
+) -> None:
+    """``24.1.10`` beats ``24.1.9`` (a plain string sort would pick ``24.1.9``)."""
+    _patched_specs_dir(tmp_path, ["24.1.9", "24.1.10"])
+
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path):
+        path = find_best_matching_spec("24.1.11", mode=mode)
+        assert path == tmp_path / "opnsense-24.1.10.json"
 
 
 def test_find_best_matching_spec_floor_raises_when_below_all(tmp_path: Path) -> None:

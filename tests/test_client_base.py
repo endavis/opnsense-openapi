@@ -141,6 +141,42 @@ def test_post_without_body_omits_content_type(
     assert post.call_args.kwargs["headers"] == {}
 
 
+def test_get_appends_positional_path_params_to_url(
+    mock_httpx_response: Callable[..., httpx.Response],
+) -> None:
+    """Positional ``*params`` passed to ``get`` end up in the request URL."""
+    client = OPNsenseClient(
+        base_url="https://opnsense.local",
+        api_key="key",
+        api_secret="secret",
+        auto_detect_version=False,
+    )
+    url = "https://opnsense.local/api/firewall/alias/getItem/abc-123"
+    response = _attach_request(mock_httpx_response(200, json={"ok": True}), "GET", url)
+    with patch.object(client._client, "get", return_value=response) as get:
+        client.get("firewall", "alias", "getItem", "abc-123")
+
+    assert get.call_args.args[0] == url
+
+
+def test_post_appends_positional_path_params_to_url(
+    mock_httpx_response: Callable[..., httpx.Response],
+) -> None:
+    """Positional ``*params`` passed to ``post`` end up in the request URL."""
+    client = OPNsenseClient(
+        base_url="https://opnsense.local",
+        api_key="key",
+        api_secret="secret",
+        auto_detect_version=False,
+    )
+    url = "https://opnsense.local/api/firewall/alias/setItem/abc-123"
+    response = _attach_request(mock_httpx_response(200, json={"ok": True}), "POST", url)
+    with patch.object(client._client, "post", return_value=response) as post:
+        client.post("firewall", "alias", "setItem", "abc-123", json={"a": 1})
+
+    assert post.call_args.args[0] == url
+
+
 # --------------------------- detect_version() --------------------------------
 
 

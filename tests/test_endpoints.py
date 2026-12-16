@@ -216,3 +216,12 @@ def test_operation_ids_are_unique() -> None:
     spec = json.loads(get_spec_path(SIGNATURE_VERSION).read_text(encoding="utf-8"))
     ids = [op["operationId"] for item in spec["paths"].values() for op in item.values()]
     assert len(ids) == len(set(ids))
+
+
+@pytest.mark.parametrize(
+    ("segment", "expected"),
+    [("{id}", True), ("{id", False), ("id}", False), ("id", False)],
+)
+def test_is_param_requires_both_braces(segment: str, expected: bool) -> None:
+    """A segment is a template parameter only when wrapped in both braces."""
+    assert endpoints_mod._is_param(segment) is expected
