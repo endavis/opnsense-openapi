@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797456767393,
+  "lastUpdate": 1797457966580,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2736,6 +2736,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00005530233713661091",
             "extra": "mean: 842.5054276820155 usec\nrounds: 1286"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2da1d8b6ef47b3c2017916d66cf2e17855f39ae1",
+          "message": "chore: accept the remaining equivalent mutants in .config/mutation-accepted.toml (merges PR #261, addresses #259)\n\nRecord all 144 survivors of a full mutmut run on 5362cb4 as accepted\nequivalent mutants (142 entries; identical diffs in one function share an\nentry). Each reason comes from the module's triage list in PRs #239, #240,\n#245-#248, so the weekly mutation report (#226) closes and reopens only for\na new, untriaged survivor.\n\nAddresses #259\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T21:52:02Z",
+          "tree_id": "f9a10396ed3733112e8a747fa553d2756325eade",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/2da1d8b6ef47b3c2017916d66cf2e17855f39ae1"
+        },
+        "date": 1797457965288,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 894.4210804157536,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0005514488083479669",
+            "extra": "mean: 1.118041627032281 msec\nrounds: 984"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1471.9113433166763,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000023867585872860873",
+            "extra": "mean: 679.3887448048927 usec\nrounds: 1540"
           }
         ]
       }
