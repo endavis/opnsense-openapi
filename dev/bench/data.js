@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797459001734,
+  "lastUpdate": 1797459455644,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2850,6 +2850,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00003040069013730927",
             "extra": "mean: 1.2485205367916146 msec\nrounds: 829"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c0bc41f98b3301e84dfc354c0c7e0ebc8d3c15dc",
+          "message": "feat: add specs for OPNsense 26.7.8 through 26.7.11 (merges PR #264, addresses #249)\n\nGenerate the four newest stable OPNsense releases with the current\ngenerator (`doit code_generate -v <version>`), so these versions resolve to\ntheir own spec instead of falling back to 26.7.7. Add a test that 26.7.11\nresolves exactly.\n\nAddresses #249\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T22:16:34Z",
+          "tree_id": "671a554251ffc32c121ac6aa6c144b3a6d933cf9",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/c0bc41f98b3301e84dfc354c0c7e0ebc8d3c15dc"
+        },
+        "date": 1797459454559,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 611.7437508427181,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0013377387555769838",
+            "extra": "mean: 1.6346713777172759 msec\nrounds: 736"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1214.7956061958107,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00003243386990508546",
+            "extra": "mean: 823.18374786648 usec\nrounds: 1289"
           }
         ]
       }
