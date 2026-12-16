@@ -1,0 +1,68 @@
+<model>
+  <mount>//OPNsense/Golden/Item</mount>
+  <items>
+    <!-- a comment between fields -->
+    <count type="IntegerField"/>
+    <label type="TextField"/>
+    <enabled type="BooleanField"/>
+    <address type="NetworkField"/>
+    <owner type="ModelRelationField"/>
+    <tags type="CSVListField"/>
+    <cert type="CertificateField"/>
+    <contact type="EmailField"/>
+    <iface type="InterfaceField"/>
+    <group type="AuthGroupField"/>
+    <loglevel type="CharonLogLevelField"/>
+    <host type=".\HostnameField"/>
+    <rel_count type="./IntegerField"/>
+    <mode type="OptionField">
+      <OptionValues>
+        <fast>Fast</fast>
+        <slow>Slow</slow>
+        <fast>Fast again</fast>
+      </OptionValues>
+    </mode>
+    <kind type="OptionField">
+      <Source>OPNsense.Golden.ItemTypes</Source>
+    </kind>
+    <flavor type="OptionField">
+      <Source>OPNsense.Golden.ModuleTypes</Source>
+    </flavor>
+    <shape type="OptionField">
+      <OptionValues>
+        <round>Round</round>
+      </OptionValues>
+      <Source>OPNsense.Golden.Missing</Source>
+    </shape>
+    <short type="OptionField">
+      <Source>Golden.Types</Source>
+    </short>
+    <bare type="OptionField"/>
+    <nets type="NetworkField">
+      <AsList>Y</AsList>
+    </nets>
+    <names type="TextField">
+      <Multiple>Y</Multiple>
+    </names>
+    <single type="NetworkField">
+      <AsList>N</AsList>
+    </single>
+    <rules type="ArrayField">
+      <rule_name type="TextField"/>
+      <rule_count type="IntegerField"/>
+    </rules>
+    <empty_rules type="ArrayField"/>
+    <general>
+      <active type="BooleanField"/>
+      <note type="TextField"/>
+      <inner>
+        <deep type="IntegerField"/>
+      </inner>
+    </general>
+    <untyped_container>
+      <leaf_a/>
+      <leaf_b/>
+    </untyped_container>
+    <untyped_leaf/>
+  </items>
+</model>
