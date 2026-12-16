@@ -150,6 +150,48 @@ def test_asyncio_awaits_generated_coroutine(fake_generated_module: MagicMock) ->
     assert result == {"asyncio": True}
 
 
+def test_asyncio_passes_proxy_client_to_generated_module() -> None:
+    """asyncio() hands the proxy's own client to the generated coroutine."""
+    client = MagicMock()
+    proxy = _build_proxy(client=client)
+    received: dict[str, Any] = {}
+
+    async def _capture(**kwargs: Any) -> str:
+        received.update(kwargs)
+        return "done"
+
+    module = MagicMock()
+    module.asyncio = _capture
+
+    with patch("importlib.import_module", return_value=module):
+        result = asyncio.run(proxy.asyncio(foo=1))
+
+    assert result == "done"
+    assert received["client"] is client
+    assert received["foo"] == 1
+
+
+def test_asyncio_detailed_passes_proxy_client_to_generated_module() -> None:
+    """asyncio_detailed() hands the proxy's own client to the generated coroutine."""
+    client = MagicMock()
+    proxy = _build_proxy(client=client)
+    received: dict[str, Any] = {}
+
+    async def _capture(**kwargs: Any) -> str:
+        received.update(kwargs)
+        return "done"
+
+    module = MagicMock()
+    module.asyncio_detailed = _capture
+
+    with patch("importlib.import_module", return_value=module):
+        result = asyncio.run(proxy.asyncio_detailed(bar=2))
+
+    assert result == "done"
+    assert received["client"] is client
+    assert received["bar"] == 2
+
+
 def test_asyncio_detailed_awaits_generated_coroutine(
     fake_generated_module: MagicMock,
 ) -> None:

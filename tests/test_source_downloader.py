@@ -67,6 +67,24 @@ def test_download_removes_cache_when_force(tmp_path: Path) -> None:
     clone.assert_called_once()
 
 
+def test_download_keeps_partial_cache_when_not_forced(tmp_path: Path) -> None:
+    """Without ``force`` an existing version dir lacking controllers is not wiped."""
+    downloader = SourceDownloader(cache_dir=tmp_path)
+    version_dir = tmp_path / "24.7"
+    version_dir.mkdir()
+    marker = version_dir / "keep.txt"
+    marker.write_text("keep")
+
+    def fake_clone(_tag: str, target: Path) -> None:
+        (target / SourceDownloader.CONTROLLERS_PATH).mkdir(parents=True, exist_ok=True)
+
+    with patch.object(downloader, "_git_clone_tag", side_effect=fake_clone) as clone:
+        downloader.download("24.7")
+
+    assert marker.exists()
+    clone.assert_called_once()
+
+
 def test_download_falls_back_to_v_prefixed_tag(tmp_path: Path) -> None:
     """download() retries with a ``v``-prefixed tag when the plain tag fails."""
     downloader = SourceDownloader(cache_dir=tmp_path)

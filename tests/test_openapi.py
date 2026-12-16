@@ -95,6 +95,34 @@ def test_apiwrapper_basic_auth_credentials(minimal_openapi_spec_file: Path) -> N
     assert isinstance(wrapper.session.auth, httpx.BasicAuth)
 
 
+def test_apiwrapper_api_key_alone_does_not_set_basic_auth(
+    minimal_openapi_spec_file: Path,
+) -> None:
+    """An ``api_key`` without ``api_secret`` falls through to ``auth_header``."""
+    wrapper = APIWrapper(
+        api_json_file=str(minimal_openapi_spec_file),
+        base_url="https://opnsense.local",
+        api_key="key",
+        auth_header={"X-Token": "abc"},
+    )
+    assert wrapper.session.auth is None
+    assert wrapper.session.headers["X-Token"] == "abc"
+
+
+def test_apiwrapper_api_secret_alone_does_not_set_basic_auth(
+    minimal_openapi_spec_file: Path,
+) -> None:
+    """An ``api_secret`` without ``api_key`` falls through to ``auth_header``."""
+    wrapper = APIWrapper(
+        api_json_file=str(minimal_openapi_spec_file),
+        base_url="https://opnsense.local",
+        api_secret="secret",
+        auth_header={"X-Token": "abc"},
+    )
+    assert wrapper.session.auth is None
+    assert wrapper.session.headers["X-Token"] == "abc"
+
+
 def test_apiwrapper_auth_header_takes_effect(minimal_openapi_spec_file: Path) -> None:
     """``auth_header`` adds custom headers when api_key/secret are absent."""
     wrapper = APIWrapper(
