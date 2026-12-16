@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797438453333,
+  "lastUpdate": 1797438897386,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2356,6 +2356,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000031221976668756474",
             "extra": "mean: 1.4720107716310067 msec\nrounds: 705"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7a1b16eeaa6fa63067718ddfbd91062396188dc5",
+          "message": "chore: mark tmp/opnsense_source rebuildable for worktree removal (merges PR #238, addresses #237)\n\n`doit pr_merge` kept the #233 worktree because tmp/opnsense_source/,\nthe OPNsense source cache SourceDownloader writes during tests and\nmutmut runs, is not a built-in rebuildable name. Declare it in\n[tool.pyproject-template.worktree].rebuildable so the worktree is\nremoved after merge, and test that the project setting is read, that\nthe cache no longer counts as a leftover, and that tmp/agents/ notes\nstill do.\n\nAddresses #237\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T16:34:17Z",
+          "tree_id": "c308edb824f2a015758efdb769f7f2649fc4546c",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/7a1b16eeaa6fa63067718ddfbd91062396188dc5"
+        },
+        "date": 1797438896376,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 526.8478287998507,
+            "unit": "iter/sec",
+            "range": "stddev: 0.004496999428807524",
+            "extra": "mean: 1.8980812776204865 msec\nrounds: 706"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 991.9982456036654,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00002680791194514363",
+            "extra": "mean: 1.0080662989393345 msec\nrounds: 1037"
           }
         ]
       }
