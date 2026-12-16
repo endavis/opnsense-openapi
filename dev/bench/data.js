@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797252982608,
+  "lastUpdate": 1797436005431,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2280,6 +2280,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000018623683437988312",
             "extra": "mean: 730.761264136508 usec\nrounds: 1450"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "283ae295892662a9d3669f49a48ce4375e1b6469",
+          "message": "chore: synchronize with pyproject-template a9a9373 (merges PR #232, addresses #231)\n\nSyncs the following template improvements:\n- endavis/pyproject-template#1388 (--print-template for doit issue_create and pr_create)\n- endavis/pyproject-template#1389 (create-issue skill)\n- endavis/pyproject-template#1390 (create-pr skill extracted from implement-issue)\n- endavis/pyproject-template#1392 (drop the raw gh issue example from CONTRIBUTING.md)\n- endavis/pyproject-template#1393 (isolate the click context per test in conftest)\n- endavis/pyproject-template#1394 (dangerous-command hook blocks name-based and broadcast kills)\n- endavis/pyproject-template#1395 (full-matrix label tests every version on every OS)\n- endavis/pyproject-template#1396 (doit task rename listed in consumer notes)\n- endavis/pyproject-template#1397 (doit naming extra-targets in pyproject.toml)\n- dev-dependency floor bumps (pyproject-fmt, types-pyyaml, mutmut, hypothesis,\n  pip-licenses, cyclonedx-bom)\n\nHand-merged: ci.yml (keeps the opnsense-source job), tests/conftest.py\n(keeps project fixtures), pyproject.toml, AGENTS.md, CONTRIBUTING.md,\ndocs/development/ci-cd-testing.md. Skipped per plan: .pre-commit-config.yaml,\ndependabot-automerge.md, README.template.md, bootstrap.py.\n\nSync point: cff4fcb -> a9a9373.\n\nAddresses #231\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T15:45:59Z",
+          "tree_id": "d7e1dcfb4399fb58e4052e4ab39be8e6814ce73e",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/283ae295892662a9d3669f49a48ce4375e1b6469"
+        },
+        "date": 1797436004328,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 492.33524949370116,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0016699670481686898",
+            "extra": "mean: 2.031136306060478 msec\nrounds: 660"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1050.9573161234998,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00004954241739771329",
+            "extra": "mean: 951.5134293831666 usec\nrounds: 1232"
           }
         ]
       }
