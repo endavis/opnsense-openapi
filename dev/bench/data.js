@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797436005431,
+  "lastUpdate": 1797438453333,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2318,6 +2318,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00004954241739771329",
             "extra": "mean: 951.5134293831666 usec\nrounds: 1232"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8a01749912d96349e7e61598644612f3c28dd92b",
+          "message": "chore(test): kill behavioral surviving mutants from #226 (merges PR #236, addresses #233)\n\nAdds behavior tests for the 14 surviving mutants that #226's triage\nmarked as real gaps:\n\n- specs: numeric, not lexical, version ordering (24.1.10 beats 24.1.9)\n  in floor and highest modes\n- OPNsenseClient.get/post: positional path parameters reach the URL\n- FunctionProxy.asyncio/asyncio_detailed: the proxy's own client is passed\n- SourceDownloader.download: a partial cache is kept without force\n- APIWrapper: api_key or api_secret alone does not set basic auth\n- endpoints._is_param, ControllerParser._to_controller,\n  _auto_generate_client: flipped conditions\n\n`uv run mutmut run <the 14 names>` reports every one killed. No\nproduction code changes.\n\nAddresses #233\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T16:26:45Z",
+          "tree_id": "1dd8063b1f812bbf3fc4500664762ddd0ee01b12",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/8a01749912d96349e7e61598644612f3c28dd92b"
+        },
+        "date": 1797438452156,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 506.5365428342581,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00046972458448321604",
+            "extra": "mean: 1.9741912289380592 msec\nrounds: 546"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 679.3428548705438,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000031221976668756474",
+            "extra": "mean: 1.4720107716310067 msec\nrounds: 705"
           }
         ]
       }
