@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797447325606,
+  "lastUpdate": 1797456102752,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2660,6 +2660,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000018850841336789344",
             "extra": "mean: 724.5694638471447 usec\nrounds: 1466"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1eae1b0000d30e337b63ea9ca3cbc05b3e1903ec",
+          "message": "chore: synchronize with pyproject-template e543f1d (merges PR #258, addresses #257)\n\nSyncs the following template improvements:\n- endavis/pyproject-template#1399 (accept triaged equivalent mutants in the\n  weekly mutation tracking issue via .config/mutation-accepted.toml)\n- endavis/pyproject-template#1401 (downstream projects can add accepted\n  mutants without failing shipped tests)\n\nProject-specific:\n- ci-cd-testing.md merged by hand, keeping the opnsense-source job rows.\n\nAddresses #257\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T21:20:56Z",
+          "tree_id": "32e1939753b2c00dc0b30ef0665cc7016e9cc84b",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/1eae1b0000d30e337b63ea9ca3cbc05b3e1903ec"
+        },
+        "date": 1797456101120,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 555.319322267565,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000442567089944926",
+            "extra": "mean: 1.8007657214531032 msec\nrounds: 578"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 773.3254978526827,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000045590953828113154",
+            "extra": "mean: 1.2931165502453128 msec\nrounds: 816"
           }
         ]
       }
