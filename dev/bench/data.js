@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797457966580,
+  "lastUpdate": 1797458511361,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2774,6 +2774,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000023867585872860873",
             "extra": "mean: 679.3887448048927 usec\nrounds: 1540"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3e1f171c9091ea50700b65aa4173fd5ad0448125",
+          "message": "fix: treat an empty OpenAPI operation as present in _get_operation (merges PR #262, addresses #251)\n\n_get_operation compared the path item and the operation with {} to decide\nwhether they were missing, so a valid empty operation ({\"post\": {}}) raised\n\"Method 'POST' not found ... Available methods: POST\", and an empty path\nitem raised the path-not-found error for a path that exists. Test\nmembership instead; the error messages for a truly absent path or method\nare unchanged.\n\nAddresses #251\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T22:01:10Z",
+          "tree_id": "c3decc8b3d86a405d0c5ccae4e80749fec1d03a1",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/3e1f171c9091ea50700b65aa4173fd5ad0448125"
+        },
+        "date": 1797458510138,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 518.7574085823445,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00012629491771653083",
+            "extra": "mean: 1.9276833129627793 msec\nrounds: 540"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 678.4133247814058,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00012365299885466177",
+            "extra": "mean: 1.4740276516859598 msec\nrounds: 712"
           }
         ]
       }
