@@ -899,6 +899,19 @@ def test_get_and_post_emitted_for_search(generator: OpenApiGenerator) -> None:
     assert item["get"]["responses"] == item["post"]["responses"]
 
 
+def test_get_primary_mutation_keeps_body_on_extra_post(generator: OpenApiGenerator) -> None:
+    """A GET-primary mutation that also accepts POST keeps its body on the POST (#250)."""
+    _process_with_endpoint(generator, action="setThing", method="POST", methods=["POST"])
+    expected = generator.spec["paths"]["/api/test/demo/setThing"]["post"]["requestBody"]
+    assert expected is not None
+    generator.spec["paths"].clear()
+
+    _process_with_endpoint(generator, action="setThing", method="GET", methods=["GET", "POST"])
+    item = generator.spec["paths"]["/api/test/demo/setThing"]
+    assert item["get"]["requestBody"] is None
+    assert item["post"]["requestBody"] == expected
+
+
 def test_get_and_post_on_every_optional_path(generator: OpenApiGenerator) -> None:
     _process_with_endpoint(
         generator,
