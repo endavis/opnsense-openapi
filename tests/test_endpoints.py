@@ -225,3 +225,164 @@ def test_operation_ids_are_unique() -> None:
 def test_is_param_requires_both_braces(segment: str, expected: bool) -> None:
     """A segment is a template parameter only when wrapped in both braces."""
     assert endpoints_mod._is_param(segment) is expected
+
+
+# === Mutation-gap tests (#244) ===
+
+SpecFactory = Callable[[dict[str, dict[str, dict[str, object]]]], Path]
+
+
+def test_invalid_version_error_message_names_the_version() -> None:
+    """A malformed patch component surfaces as 'Invalid version' naming the input."""
+    with pytest.raises(FileNotFoundError, match=r"Invalid version '26\.1\.x': "):
+        endpoints_mod._resolve_spec_path("26.1.x")
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("core/a?x=1?y=2", "/api/core/a"),
+        ("core/a#f1#f2", "/api/core/a"),
+        ("core/a#frag", "/api/core/a"),
+        ("core/a#frag?x=1", "/api/core/a"),
+        ("core/a?x=1#frag", "/api/core/a"),
+        ("core/a#f?x#y?z", "/api/core/a"),
+        ("core/aX", "/api/core/aX"),
+        ("core/X", "/api/core/X"),
+        ("core/a//", "/api/core/a"),
+        ("", ""),
+        ("/", ""),
+        ("?x=1", ""),
+        ("api", "/api"),
+        ("/api", "/api"),
+        ("/api/", "/api"),
+        ("apix", "/api/apix"),
+    ],
+)
+def test_normalize_path_forms(raw: str, expected: str) -> None:
+    assert endpoints_mod._normalize_path(raw) == expected
+
+
+def _spec_file(specs_dir: Path, version: str) -> Path:
+    return specs_dir / f"opnsense-{version}.json"
+
+
+def test_match_template_prefers_most_literal_segments(fake_specs: SpecFactory) -> None:
+    """Of two matching templates, the one with more literal segments wins."""
+    specs_dir = fake_specs(
+        {"34.1.1": {"/api/x/{id}/{z}": {"get": {}}, "/api/x/{id}/y": {"get": {}}}}
+    )
+    spec = _spec_file(specs_dir, "34.1.1")
+    assert endpoints_mod._match_template("/api/x/q/y", spec) == "/api/x/{id}/y"
+    # Only the all-param template matches a different last segment.
+    assert endpoints_mod._match_template("/api/x/q/other", spec) == "/api/x/{id}/{z}"
+
+
+def test_match_template_equal_literals_first_in_spec_wins(fake_specs: SpecFactory) -> None:
+    """Templates with the same literal count tie; the first one in the spec is kept."""
+    specs_dir = fake_specs({"34.2.1": {"/api/x/{a}/y": {"get": {}}, "/api/x/{b}/y": {"get": {}}}})
+    spec = _spec_file(specs_dir, "34.2.1")
+    assert endpoints_mod._match_template("/api/x/q/y", spec) == "/api/x/{a}/y"
+
+
+def test_match_template_zero_literal_template_matches(fake_specs: SpecFactory) -> None:
+    """A template made only of params still matches (zero literals beats no match)."""
+    specs_dir = fake_specs({"34.3.1": {"{a}/{b}": {"get": {}}}})
+    spec = _spec_file(specs_dir, "34.3.1")
+    assert endpoints_mod._match_template("x/y", spec) == "{a}/{b}"
+
+
+def test_match_template_param_rejects_empty_segment_and_keeps_searching(
+    fake_specs: SpecFactory,
+) -> None:
+    """A ``{x}`` segment never matches an empty segment; later templates are still tried."""
+    specs_dir = fake_specs({"34.4.1": {"/api/x/{id}/q": {"get": {}}, "/api/x//{z}": {"get": {}}}})
+    spec = _spec_file(specs_dir, "34.4.1")
+    assert endpoints_mod._match_template("/api/x//q", spec) == "/api/x//{z}"
+
+
+def test_resolve_validation_spec_error_messages() -> None:
+    with pytest.raises(RuntimeError, match=r"invalid version '26\.x\.1'"):
+        endpoints_mod.resolve_validation_spec("26.x.1")
+    with pytest.raises(RuntimeError, match=r"no bundled spec at or below version '1\.0\.0'"):
+        endpoints_mod.resolve_validation_spec("1.0.0")
+
+
+def test_resolve_validation_spec_fallback_includes_equal_version(
+    fake_specs: SpecFactory,
+) -> None:
+    """A spec whose numeric version equals the request is at-or-below, not above."""
+    specs_dir = fake_specs({"35.7.2": {"/api/a/b": {"get": {}}}})
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=specs_dir):
+        # '35.07.2' misses the '35.07.' series prefix but its numeric key equals 35.7.2.
+        assert endpoints_mod.resolve_validation_spec("35.07.2").name == "opnsense-35.7.2.json"
+
+
+def test_suggest_endpoints_default_limit_is_three(fake_specs: SpecFactory) -> None:
+    paths: dict[str, dict[str, object]] = {f"/api/m/item{n}": {"get": {}} for n in range(1, 6)}
+    specs_dir = fake_specs({"36.1.1": paths})
+    spec = _spec_file(specs_dir, "36.1.1")
+    assert len(endpoints_mod.suggest_endpoints("m/item", spec)) == 3
+    assert len(endpoints_mod.suggest_endpoints("m/item", spec, limit=4)) == 4
+
+
+def test_suggest_endpoints_module_only_path(fake_specs: SpecFactory) -> None:
+    """A bare module name ('/api/core') still draws suggestions from that module."""
+    specs_dir = fake_specs({"36.2.1": {"/api/core/x": {"get": {}}}})
+    spec = _spec_file(specs_dir, "36.2.1")
+    assert endpoints_mod.suggest_endpoints("core", spec) == ["core/x"]
+
+
+def test_diff_module_present_only_in_target(fake_specs: SpecFactory) -> None:
+    specs_dir = fake_specs(
+        {
+            "37.1.1": {"/api/a/x": {"get": {}}},
+            "37.1.5": {"/api/a/x": {"get": {}}, "/api/b/y": {"post": {}}},
+        }
+    )
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=specs_dir):
+        result = endpoints_mod.diff_specs("37.1.1", "37.1.5", module="b")
+    assert result.added == [("/api/b/y", "POST")]
+    assert result.removed == []
+
+
+def test_diff_module_present_only_in_baseline(fake_specs: SpecFactory) -> None:
+    specs_dir = fake_specs(
+        {
+            "37.2.1": {"/api/a/x": {"get": {}}, "/api/b/y": {"post": {}}},
+            "37.2.5": {"/api/a/x": {"get": {}}},
+        }
+    )
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=specs_dir):
+        result = endpoints_mod.diff_specs("37.2.1", "37.2.5", module="b")
+    assert result.removed == [("/api/b/y", "POST")]
+    assert result.added == []
+
+
+def test_diff_keeps_requested_versions_not_resolved(fake_specs: SpecFactory) -> None:
+    """from_version/to_version echo the request; from_spec/to_spec are the resolved files."""
+    specs_dir = fake_specs({"37.3.1": {"/api/a/x": {}}, "37.3.5": {"/api/a/x": {}}})
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=specs_dir):
+        result = endpoints_mod.diff_specs("37.3.3", "37.3.9_2")
+    assert result.from_version == "37.3.3"
+    assert result.to_version == "37.3.9_2"
+    assert result.from_spec == specs_dir / "opnsense-37.3.1.json"
+    assert result.to_spec == specs_dir / "opnsense-37.3.5.json"
+
+
+def test_endpoint_module_of_non_api_path_is_empty() -> None:
+    assert endpoints_mod._endpoint_module("/health") == ""
+    assert endpoints_mod._endpoint_module("/api/Core/x") == "core"
+
+
+def test_diff_empty_module_selects_non_api_paths(fake_specs: SpecFactory) -> None:
+    """Paths outside ``/api/`` have module ``""``, so ``module=""`` selects exactly them."""
+    specs_dir = fake_specs(
+        {
+            "37.4.1": {"/api/a/x": {"get": {}}},
+            "37.4.5": {"/api/a/x": {"get": {}}, "/health": {"get": {}}},
+        }
+    )
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=specs_dir):
+        result = endpoints_mod.diff_specs("37.4.1", "37.4.5", module="")
+    assert result.added == [("/health", "GET")]

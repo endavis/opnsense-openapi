@@ -305,3 +305,29 @@ class TestGetLogger:
         logger2 = get_logger("module2")
         assert logger1 is not logger2
         assert logger1.name != logger2.name
+
+
+class TestStructuredFileFormatterExtra:
+    """Tests for the optional ``extra_fields`` record attribute (#244)."""
+
+    @staticmethod
+    def _record() -> logging.LogRecord:
+        return logging.LogRecord(
+            name="test",
+            level=logging.INFO,
+            pathname="test.py",
+            lineno=1,
+            msg="m",
+            args=(),
+            exc_info=None,
+        )
+
+    def test_extra_fields_emitted_under_extra_key(self) -> None:
+        record = self._record()
+        record.extra_fields = {"request_id": "abc", "n": 3}
+        data = json.loads(StructuredFileFormatter().format(record))
+        assert data["extra"] == {"request_id": "abc", "n": 3}
+
+    def test_no_extra_key_without_extra_fields(self) -> None:
+        data = json.loads(StructuredFileFormatter().format(self._record()))
+        assert "extra" not in data
