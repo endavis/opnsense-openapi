@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -252,3 +253,58 @@ def test_clean_cache_all_handles_missing_cache_dir(tmp_path: Path) -> None:
 
     # Neither branch in the `else` block should raise.
     assert not cache.exists()
+
+
+def test_download_invalid_version_error_message_is_exact(tmp_path: Path) -> None:
+    """The invalid-version error tells the user the accepted formats, verbatim."""
+    downloader = SourceDownloader(cache_dir=tmp_path)
+    expected = (
+        "Invalid version format: not-a-version. "
+        "Expected format: XX.X or XX.X.X (e.g., 24.7, 24.7.1)"
+    )
+    with pytest.raises(ValueError) as excinfo:
+        downloader.download("not-a-version")
+    assert str(excinfo.value) == expected
+
+
+def test_get_available_versions_invokes_git_ls_remote_tags(
+    tmp_path: Path, mock_subprocess_run: MagicMock
+) -> None:
+    """get_available_versions() runs ``git ls-remote --tags <repo>`` with check/capture/text."""
+    downloader = SourceDownloader(cache_dir=tmp_path)
+    mock_subprocess_run.return_value = MagicMock(
+        returncode=0,
+        stdout="abc123\trefs/tags/24.7\ndef456\trefs/tags/25.1\n",
+        stderr="",
+    )
+
+    versions = downloader.get_available_versions()
+
+    mock_subprocess_run.assert_called_once()
+    args, kwargs = mock_subprocess_run.call_args
+    assert args[0] == ["git", "ls-remote", "--tags", SourceDownloader.GITHUB_REPO]
+    assert kwargs == {"check": True, "capture_output": True, "text": True}
+    assert versions == ["25.1", "24.7"]
+
+
+def test_clean_cache_all_recreates_missing_parents(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """clean_cache() recreates the cache dir even when its parents are gone too."""
+    root = tmp_path / "outer"
+    cache = root / "inner" / "cache"
+    downloader = SourceDownloader(cache_dir=cache)
+    real_rmtree = shutil.rmtree
+
+    def rmtree_whole_tree(_path: Path) -> None:
+        # Simulate the surrounding directories vanishing along with the cache.
+        real_rmtree(root)
+
+    monkeypatch.setattr(
+        "opnsense_openapi.downloader.source_downloader.shutil.rmtree", rmtree_whole_tree
+    )
+
+    downloader.clean_cache()
+
+    assert cache.is_dir()
+    assert list(cache.iterdir()) == []
