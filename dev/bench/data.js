@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797439948349,
+  "lastUpdate": 1797441584252,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2432,6 +2432,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00007132680637622958",
             "extra": "mean: 827.552298921223 usec\nrounds: 1298"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "aff0427fbbe1c63d6b8ec1006e26b2873255b94b",
+          "message": "chore(test): kill surviving mutants in openapi.py and validator.py (merges PR #240, addresses #235)\n\nAdds behavior tests to tests/test_openapi.py and tests/test_validator.py\nfor the real gaps in #235's fresh survivor list. They pin\n_get_operation's error text (the first five paths and \"(N more)\"),\n_build_sample_from_schema and _describe_schema output,\nsuggest_parameters, call_endpoint's request, validate_body's error\nreporting and validate_endpoints' results.\n\n`uv run mutmut run \"opnsense_openapi.openapi.*\" \"opnsense_openapi.validator.*\"`\nleaves 33 survivors, down from 229; all are equivalent (listed in the\nPR). No production code changes.\n\nAddresses #235\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T17:18:42Z",
+          "tree_id": "9ec399ed0074b95a63d5676770b0730c9d85082f",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/aff0427fbbe1c63d6b8ec1006e26b2873255b94b"
+        },
+        "date": 1797441583178,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 504.25622086374824,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00023251654267510247",
+            "extra": "mean: 1.9831188166346956 msec\nrounds: 529"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 675.9270091625705,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00004173339237663244",
+            "extra": "mean: 1.4794496838333697 msec\nrounds: 699"
           }
         ]
       }
