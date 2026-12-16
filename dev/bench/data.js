@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797438897386,
+  "lastUpdate": 1797439948349,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2394,6 +2394,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00002680791194514363",
             "extra": "mean: 1.0080662989393345 msec\nrounds: 1037"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b618bbca515400c07f61c0cf005551c5180ce14c",
+          "message": "chore(test): add golden-file test for OpenApiGenerator output (merges PR #239, addresses #234)\n\nRuns OpenApiGenerator.generate() on inline controllers and fixture model\nXML that cover every response-pattern branch and keyword in\n_add_path_to_spec, every field-type path in _parse_model_nodes, the\nsearch schema, path-parameter expansion and additional-method\noperations, and compares the output with a committed expected.json,\nparsed and byte for byte.\n\nRegenerate with OPNSENSE_UPDATE_GOLDEN=1 (the test skips after\nrewriting); docs/development/heuristics.md describes the review step.\nThe test is added to mutmut's test selection.\n\n`uv run mutmut run \"opnsense_openapi.generator.openapi_generator*\"`\nleaves 43 surviving generator mutants, down from 596 in #226's run;\nthe remaining ones are equivalent or unreachable (listed in the PR).\n\nAddresses #234\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T16:51:46Z",
+          "tree_id": "4d320486f3c3eb9929d16ecdca88a7d12d203997",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/b618bbca515400c07f61c0cf005551c5180ce14c"
+        },
+        "date": 1797439946941,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 319.5246576295484,
+            "unit": "iter/sec",
+            "range": "stddev: 0.011173536296719832",
+            "extra": "mean: 3.1296489210525444 msec\nrounds: 760"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1208.3828433605654,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00007132680637622958",
+            "extra": "mean: 827.552298921223 usec\nrounds: 1298"
           }
         ]
       }
