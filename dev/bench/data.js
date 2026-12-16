@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797456102752,
+  "lastUpdate": 1797456767393,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2698,6 +2698,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000045590953828113154",
             "extra": "mean: 1.2931165502453128 msec\nrounds: 816"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5362cb4c64b52f0a437a4996f0efae8130fdbdef",
+          "message": "refactor: remove the no-op post_patterns block from _guess_http_method (merges PR #260, addresses #252)\n\nThe post_patterns branch and the fall-through both returned \"POST\", so no\ninput could tell them apart, and the parameters argument was never read.\nRemove both; the documented default (non-GET-like names are POST) is kept.\n\nAddresses #252\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T21:32:04Z",
+          "tree_id": "b54adfe70c35a5426c50114f87d58f65855838a2",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/5362cb4c64b52f0a437a4996f0efae8130fdbdef"
+        },
+        "date": 1797456766507,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 638.271080628491,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004028817743150487",
+            "extra": "mean: 1.5667324281954351 msec\nrounds: 759"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1186.935973518057,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00005530233713661091",
+            "extra": "mean: 842.5054276820155 usec\nrounds: 1286"
           }
         ]
       }
