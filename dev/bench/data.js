@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797459455644,
+  "lastUpdate": 1797459908438,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2888,6 +2888,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00003243386990508546",
             "extra": "mean: 823.18374786648 usec\nrounds: 1289"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c53b49975ecd61f866c3cd25c808e661fda10f75",
+          "message": "release: v0.9.0 (merges PR #265)\n\nchore: update changelog for v0.9.0",
+          "timestamp": "2026-12-16T22:24:26Z",
+          "tree_id": "2bc699081d534a1bdde823dfc4b2785ce59c1e3d",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/c53b49975ecd61f866c3cd25c808e661fda10f75"
+        },
+        "date": 1797459907455,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 444.3791256855375,
+            "unit": "iter/sec",
+            "range": "stddev: 0.009316371844562226",
+            "extra": "mean: 2.2503307248226703 msec\nrounds: 705"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1024.291517812559,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000029509090396799497",
+            "extra": "mean: 976.2845660731085 usec\nrounds: 1067"
           }
         ]
       }
