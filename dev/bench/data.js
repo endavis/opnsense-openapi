@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797445470349,
+  "lastUpdate": 1797447325606,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2622,6 +2622,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000021463657383388208",
             "extra": "mean: 720.7390512645846 usec\nrounds: 1463"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "366a2d7c1f705e0a2ebc0b974c0c690c457ca7a6",
+          "message": "chore: mark lines with only equivalent mutants with pragma: no mutate (merges PR #256, addresses #254)\n\nAdds `# pragma: no mutate` to the 14 source lines whose every mutant\nsurvives and is equivalent, each with an \"Equivalent mutant: <reason>\"\ncomment on the line above. A line qualifies only when no killed or\ntimed-out mutant touches it, so no test-covered mutation is disabled.\nLog lines are left for the do_not_mutate_patterns step.\n\nA full `uv run mutmut run` goes from 3480 killed / 177 survived /\n1 timeout to 3480 killed / 162 survived / 1 timeout. Comments only;\nno behavior change.\n\nAddresses #254\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T18:54:32Z",
+          "tree_id": "ee54b97fdf9a7bc6137d5226bb6672b80cdb1c28",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/366a2d7c1f705e0a2ebc0b974c0c690c457ca7a6"
+        },
+        "date": 1797447324636,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 801.4973412657054,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000838253195735722",
+            "extra": "mean: 1.247664775058173 msec\nrounds: 858"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1380.1299252806493,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000018850841336789344",
+            "extra": "mean: 724.5694638471447 usec\nrounds: 1466"
           }
         ]
       }
