@@ -721,3 +721,193 @@ def test_functional_mock_transport_roundtrip(
     assert result == {"mocked": True}
     # The request was routed through the injected transport to the built URL.
     assert str(captured["request"].url) == "https://opnsense.local/api/core/firmware/info"
+
+
+# ------------------- constructor defaults and httpx wiring -------------------
+
+
+def _build_with_patched_httpx(**kwargs: Any) -> tuple[OPNsenseClient, MagicMock]:
+    with patch("httpx.Client") as mock_cls:
+        client = OPNsenseClient(base_url="https://opnsense.local", **kwargs)
+    return client, mock_cls
+
+
+def test_constructor_defaults_verify_ssl_and_timeout() -> None:
+    """Out of the box TLS is verified and the timeout is 30 seconds."""
+    client, mock_cls = _build_with_patched_httpx(auto_detect_version=False)
+
+    assert client.verify_ssl is True
+    assert client.timeout == 30.0
+    assert mock_cls.call_args.kwargs["verify"] is True
+    assert mock_cls.call_args.kwargs["timeout"] == 30.0
+
+
+def test_constructor_forwards_every_httpx_argument() -> None:
+    """Auth, headers, TLS, timeout and redirect policy all reach ``httpx.Client``."""
+    client, mock_cls = _build_with_patched_httpx(
+        api_key="k",
+        api_secret="s",
+        verify_ssl=False,
+        timeout=7.5,
+        headers={"X-Test": "1"},
+        auto_detect_version=False,
+    )
+
+    assert client.timeout == 7.5
+    assert mock_cls.call_args.kwargs == {
+        "auth": ("k", "s"),
+        "headers": {"X-Test": "1"},
+        "verify": False,
+        "timeout": 7.5,
+        "proxy": None,
+        "trust_env": True,
+        "transport": None,
+        "mounts": None,
+        "follow_redirects": True,
+    }
+
+
+def test_constructor_prefers_explicit_auth_over_key_and_secret() -> None:
+    """A custom ``auth`` object is passed through untouched."""
+    custom_auth = httpx.BasicAuth("u", "p")
+    _, mock_cls = _build_with_patched_httpx(
+        api_key="k", api_secret="s", auth=custom_auth, auto_detect_version=False
+    )
+
+    assert mock_cls.call_args.kwargs["auth"] is custom_auth
+
+
+def test_constructor_uses_explicit_auth_without_credentials() -> None:
+    """``auth`` alone is forwarded even with no api_key/api_secret."""
+    custom_auth = httpx.BasicAuth("u", "p")
+    _, mock_cls = _build_with_patched_httpx(auth=custom_auth, auto_detect_version=False)
+
+    assert mock_cls.call_args.kwargs["auth"] is custom_auth
+
+
+def test_constructor_secret_without_key_sends_no_auth() -> None:
+    """Basic auth needs both halves; a lone secret yields no auth."""
+    _, mock_cls = _build_with_patched_httpx(api_secret="s", auto_detect_version=False)
+
+    assert mock_cls.call_args.kwargs["auth"] is None
+
+
+def test_constructor_missing_credentials_become_empty_strings() -> None:
+    """Absent key and secret are stored as empty strings, not ``None``."""
+    client = OPNsenseClient(base_url="https://opnsense.local", auto_detect_version=False)
+
+    assert client.api_key == ""
+    assert client.api_secret == ""
+
+
+def test_constructor_strips_only_trailing_slashes() -> None:
+    """Every trailing slash is removed and nothing else (not a trailing ``X``)."""
+    assert OPNsenseClient("https://fw.test///", auto_detect_version=False).base_url == (
+        "https://fw.test"
+    )
+    assert OPNsenseClient("https://fwX/", auto_detect_version=False).base_url == "https://fwX"
+    assert OPNsenseClient("/fw.test/", auto_detect_version=False).base_url == "/fw.test"
+
+
+# ---------------------------- invalid JSON message ---------------------------
+
+
+def test_get_invalid_json_error_names_url_and_keeps_body(
+    mock_httpx_response: Callable[..., httpx.Response],
+) -> None:
+    """The ``APIResponseError`` message names the URL and the raw body is kept."""
+    client = OPNsenseClient("https://opnsense.local", auto_detect_version=False)
+    url = "https://opnsense.local/api/firewall/alias_util/list"
+    response = _attach_request(mock_httpx_response(200, text="<html>"), "GET", url)
+    with (
+        patch.object(client._client, "get", return_value=response),
+        pytest.raises(APIResponseError) as exc_info,
+    ):
+        client.get("firewall", "alias_util", "list")
+
+    assert str(exc_info.value).startswith(f"Invalid JSON response from {url}: ")
+    assert exc_info.value.response_text == "<html>"
+
+
+# ----------------------------- detect_version --------------------------------
+
+
+def _recording_client(status: int = 500, body: Any = None) -> tuple[OPNsenseClient, list[str]]:
+    paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        if body is not None:
+            return httpx.Response(status, json=body)
+        return httpx.Response(status, text="boom")
+
+    client = OPNsenseClient(
+        "https://opnsense.local",
+        auto_detect_version=False,
+        transport=httpx.MockTransport(handler),
+    )
+    return client, paths
+
+
+def test_detect_version_tries_the_three_endpoints_in_order() -> None:
+    """With every endpoint failing, the three documented paths are requested in order."""
+    client, paths = _recording_client()
+    with pytest.raises(APIResponseError):
+        client.detect_version()
+
+    assert paths == [
+        "/api/core/firmware/info",
+        "/api/core/firmware/status",
+        "/api/diagnostics/system/systemInformation",
+    ]
+
+
+def test_detect_version_failure_reports_last_error() -> None:
+    """The final error carries the last HTTP failure in both message and response text."""
+    client, _ = _recording_client()
+    with pytest.raises(APIResponseError) as exc_info:
+        client.detect_version()
+
+    err = exc_info.value
+    assert str(err).startswith("Could not detect OPNsense version from any API endpoint. ")
+    assert "Last error: " in str(err)
+    assert "500" in err.response_text
+    assert str(err).endswith(err.response_text)
+
+
+def test_detect_version_failure_without_any_error_has_empty_details() -> None:
+    """If every endpoint answers 200 without a version, no 'last error' is reported."""
+    client, paths = _recording_client(status=200, body={"unrelated": True})
+    with pytest.raises(APIResponseError) as exc_info:
+        client.detect_version()
+
+    assert len(paths) == 3
+    assert str(exc_info.value) == "Could not detect OPNsense version from any API endpoint"
+    assert exc_info.value.response_text == ""
+
+
+def test_detect_version_product_without_version_key_is_skipped() -> None:
+    """A ``product`` dict lacking ``product_version`` is not a version and not an error."""
+    client, _ = _recording_client(status=200, body={"product": {"name": "x"}})
+    with pytest.raises(APIResponseError) as exc_info:
+        client.detect_version()
+
+    assert exc_info.value.response_text == ""
+
+
+# ------------------------------ get_endpoint_info ----------------------------
+
+
+def test_get_endpoint_info_defaults_to_get(
+    tmp_path: Path, minimal_openapi_spec: dict[str, Any]
+) -> None:
+    """Omitting ``method`` looks the endpoint up as a GET."""
+    spec_file = tmp_path / "opnsense-24.7.1.json"
+    spec_file.write_text(json.dumps(minimal_openapi_spec))
+    client = OPNsenseClient(
+        "https://opnsense.local", spec_version="24.7.1", auto_detect_version=False
+    )
+    with patch("opnsense_openapi.client.base.find_best_matching_spec", return_value=spec_file):
+        info = client.get_endpoint_info("/api/core/firmware/info")
+
+    assert info["method"] == "GET"
