@@ -1068,3 +1068,36 @@ def test_call_endpoint_invalid_body_error_message(minimal_openapi_spec_file: Pat
     with pytest.raises(ValueError) as exc:
         wrapper.call_endpoint("/api/firewall/alias/set", "POST", body={"type": "host"})
     assert str(exc.value) == "Request body validation failed."
+
+
+def test_get_operation_empty_operation_is_returned_and_cached(tmp_path: Path) -> None:
+    """An existing method whose operation is ``{}`` is not 'missing' (#251)."""
+    wrapper = _wrapper_for(tmp_path, {"paths": {"/x": {"post": {}}}})
+    assert wrapper._get_operation("/x", "post") == {}
+    # Remove the path from the spec: only the cache can answer now.
+    del wrapper.api_spec["paths"]["/x"]
+    assert wrapper._get_operation("/x", "POST") == {}
+
+
+def test_get_operation_empty_path_item_raises_method_error(tmp_path: Path) -> None:
+    """An existing path whose item is ``{}`` raises the method error, not the path one."""
+    wrapper = _wrapper_for(tmp_path, {"paths": {"/x": {}}})
+    with pytest.raises(KeyError) as exc:
+        wrapper._get_operation("/x", "get")
+    assert exc.value.args[0] == "Method 'GET' not found for path: /x. Available methods: "
+
+
+def test_get_operation_missing_method_on_non_empty_path_lists_methods(tmp_path: Path) -> None:
+    """A missing method on a populated path still lists the available methods."""
+    wrapper = _wrapper_for(tmp_path, {"paths": {"/x": {"get": {}, "post": {"summary": "b"}}}})
+    with pytest.raises(KeyError) as exc:
+        wrapper._get_operation("/x", "put")
+    assert exc.value.args[0] == "Method 'PUT' not found for path: /x. Available methods: GET, POST"
+
+
+def test_get_operation_missing_path_still_raises_path_error(tmp_path: Path) -> None:
+    """A path absent from the spec still raises the path error."""
+    wrapper = _wrapper_for(tmp_path, {"paths": {"/x": {"get": {}}}})
+    with pytest.raises(KeyError) as exc:
+        wrapper._get_operation("/y", "get")
+    assert exc.value.args[0] == "Path not found in API spec: /y. Available paths: /x"
