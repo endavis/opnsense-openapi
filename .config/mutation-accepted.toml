@@ -15,3 +15,1283 @@
 # -        with self.path.open("a", encoding="utf-8") as handle:
 # +        with self.path.open("a", encoding="UTF-8") as handle:
 # '''
+
+[[accepted]]
+module = "opnsense_openapi.specs"
+function = "x_latest_spec_per_series"
+reason = "Only differs when two bundled spec files have the same numeric version; no such files exist."
+diff = '''
+-if current is None or _version_key(version) > _version_key(current):
++if current is None or _version_key(version) >= _version_key(current):
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__resolve_spec_path"
+reason = "mode=\"floor\" is already the default of find_best_matching_spec."
+diff = '''
+-return find_best_matching_spec(version, mode="floor")
++return find_best_matching_spec(version, )
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__normalize_path"
+reason = "Only element [0] of the split is used, and the first piece is the same for any maxsplit."
+diff = '''
+-path = path.split("#", 1)[0].split("?", 1)[0].strip()
++path = path.split("#", 1)[0].split("?", )[0].strip()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__normalize_path"
+reason = "Only element [0] of the split is used, and the first piece is the same for any maxsplit."
+diff = '''
+-path = path.split("#", 1)[0].split("?", 1)[0].strip()
++path = path.split("#", )[0].split("?", 1)[0].strip()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__normalize_path"
+reason = "Only element [0] of the split is used, and the first piece is the same for any maxsplit."
+diff = '''
+-path = path.split("#", 1)[0].split("?", 1)[0].strip()
++path = path.split("#", 2)[0].split("?", 1)[0].strip()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__normalize_path"
+reason = "Only element [0] of the split is used, and the first piece is the same for any maxsplit."
+diff = '''
+-path = path.split("#", 1)[0].split("?", 1)[0].strip()
++path = path.split("#", 1)[0].split("?", 2)[0].strip()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__match_template"
+reason = "Literal counts are only compared with each other, so a uniform shift keeps the same winning template."
+diff = '''
+-best_literals = -1
++best_literals = -2
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__match_template"
+reason = "Literal counts are only compared with each other, so a uniform shift keeps the same winning template."
+diff = '''
+-literals = 0
++literals = 1
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__match_template"
+reason = "Candidates are looked up by len(segments), so both zip inputs always have the same length and strict= never fires."
+diff = '''
+-for cand_seg, seg in zip(cand_segments, segments, strict=True):
++for cand_seg, seg in zip(cand_segments, segments, strict=None):
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__match_template"
+reason = "Candidates are looked up by len(segments), so both zip inputs always have the same length and strict= never fires."
+diff = '''
+-for cand_seg, seg in zip(cand_segments, segments, strict=True):
++for cand_seg, seg in zip(cand_segments, segments, ):
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__match_template"
+reason = "Candidates are looked up by len(segments), so both zip inputs always have the same length and strict= never fires."
+diff = '''
+-for cand_seg, seg in zip(cand_segments, segments, strict=True):
++for cand_seg, seg in zip(cand_segments, segments, strict=False):
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x__match_template"
+reason = "Literal counts are only compared with each other, so a uniform shift keeps the same winning template."
+diff = '''
+-literals += 1
++literals += 2
+'''
+
+[[accepted]]
+module = "opnsense_openapi.endpoints"
+function = "x_endpoint_exists"
+reason = "The method is upper-cased before it is compared, so \"get\" behaves like \"GET\"."
+diff = '''
+-def endpoint_exists(path: str, method: str = "GET", *, version: str) -> bool:
++def endpoint_exists(path: str, method: str = "get", *, version: str) -> bool:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.validator"
+function = "xǁSpecValidatorǁ__init__"
+reason = "The mutation run executes on Linux with a UTF-8 locale, where the default encoding is utf-8 and codec names are case-insensitive, so the same codec is used."
+diff = '''
+-with spec_path.open(encoding="utf-8") as f:
++with spec_path.open(encoding=None) as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.validator"
+function = "xǁSpecValidatorǁ__init__"
+reason = "The mutation run executes on Linux with a UTF-8 locale, where the default encoding is utf-8 and codec names are case-insensitive, so the same codec is used."
+diff = '''
+-with spec_path.open(encoding="utf-8") as f:
++with spec_path.open(encoding="UTF-8") as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.validator"
+function = "xǁSpecValidatorǁvalidate_endpoints"
+reason = "httpx.Headers lookups are case-insensitive."
+diff = '''
+-content_type = response.headers.get("Content-Type", "").lower()
++content_type = response.headers.get("content-type", "").lower()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.validator"
+function = "xǁSpecValidatorǁvalidate_endpoints"
+reason = "httpx.Headers lookups are case-insensitive."
+diff = '''
+-content_type = response.headers.get("Content-Type", "").lower()
++content_type = response.headers.get("CONTENT-TYPE", "").lower()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ__init__"
+reason = "The mutation run executes on Linux with a UTF-8 locale, where the default encoding is utf-8 and codec names are case-insensitive, so the same codec is used."
+diff = '''
+-with open(api_json_file, encoding="utf-8") as f:
++with open(api_json_file, encoding=None) as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ__init__"
+reason = "The mutation run executes on Linux with a UTF-8 locale, where the default encoding is utf-8 and codec names are case-insensitive, so the same codec is used."
+diff = '''
+-with open(api_json_file, encoding="utf-8") as f:
++with open(api_json_file, ) as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ__init__"
+reason = "The mutation run executes on Linux with a UTF-8 locale, where the default encoding is utf-8 and codec names are case-insensitive, so the same codec is used."
+diff = '''
+-with open(api_json_file, encoding="utf-8") as f:
++with open(api_json_file, encoding="UTF-8") as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ__init__"
+reason = "A default without \"/\" takes the same branch as \"\": only a URL path is used."
+diff = '''
+-server_url = self.api_spec["servers"][0].get("url", "")
++server_url = self.api_spec["servers"][0].get("url", "XXXX")
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ_format_path"
+reason = "Dead code: the double-brace replace never matches after the single-brace replace has run."
+diff = '''
+-path = path.replace(f"{{{{{k}}}}}", str(v))  # tolerate double braces
++path = path.replace(f"{{{{{k}}}}}", str(None))  # tolerate double braces
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ_extract_parameters"
+reason = "A missing default (None) is turned back into [] by `or []`."
+diff = '''
+-params: list[dict[str, Any]] = op.get("parameters", []) or []
++params: list[dict[str, Any]] = op.get("parameters", None) or []
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ_extract_parameters"
+reason = "A missing default (None) is turned back into [] by `or []`."
+diff = '''
+-params: list[dict[str, Any]] = op.get("parameters", []) or []
++params: list[dict[str, Any]] = op.get("parameters", ) or []
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ_get_request_schema"
+reason = "typing.cast() is a runtime no-op; its first argument is never evaluated for behavior."
+diff = '''
+-return cast(dict[str, Any], self._resolve_refs(schema))
++return cast(None, self._resolve_refs(schema))
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ_build_sample_from_schema"
+reason = "type: object without properties falls through to the same {} result."
+diff = '''
+-if t == "object" or ("properties" in schema):
++if t == "XXobjectXX" or ("properties" in schema):
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ_build_sample_from_schema"
+reason = "type: object without properties falls through to the same {} result."
+diff = '''
+-if t == "object" or ("properties" in schema):
++if t == "OBJECT" or ("properties" in schema):
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁget_request_schema_for_endpoint"
+reason = "The method default is case-normalized before use, so \"get\" behaves like \"GET\"."
+diff = '''
+-self, path_template: str, method: str = "GET", human_readable: bool = True
++self, path_template: str, method: str = "get", human_readable: bool = True
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁget_response_schema_for_endpoint"
+reason = "The method default is case-normalized before use, so \"get\" behaves like \"GET\"."
+diff = '''
+-method: str = "GET",
++method: str = "get",
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ_get_response_schema"
+reason = "A None default is treated as {} by the `if not schema` check that follows."
+diff = '''
+-schema: dict[str, Any] = content.get("schema", {})
++schema: dict[str, Any] = content.get("schema", None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ_get_response_schema"
+reason = "A None default is treated as {} by the `if not schema` check that follows."
+diff = '''
+-schema: dict[str, Any] = content.get("schema", {})
++schema: dict[str, Any] = content.get("schema", )
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁ_get_response_schema"
+reason = "typing.cast() is a runtime no-op; its first argument is never evaluated for behavior."
+diff = '''
+-return cast(dict[str, Any], self._resolve_refs(schema))
++return cast(None, self._resolve_refs(schema))
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁvalidate_body"
+reason = "The method default is case-normalized before use, so \"get\" behaves like \"GET\"."
+diff = '''
+-method: str = "GET",
++method: str = "get",
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁvalidate_body"
+reason = "A ValidationError raised by validate() always has a non-empty schema_path."
+diff = '''
+-schema_path: str = ".".join(str(p) for p in e.schema_path) if e.schema_path else "N/A"
++schema_path: str = ".".join(str(p) for p in e.schema_path) if (e.schema_path) or True else "N/A"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁvalidate_body"
+reason = "The \"N/A\" fallback only applies to an empty schema_path, which validate() never produces."
+diff = '''
+-schema_path: str = ".".join(str(p) for p in e.schema_path) if e.schema_path else "N/A"
++schema_path: str = ".".join(str(p) for p in e.schema_path) if e.schema_path else "XXN/AXX"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁvalidate_body"
+reason = "The \"N/A\" fallback only applies to an empty schema_path, which validate() never produces."
+diff = '''
+-schema_path: str = ".".join(str(p) for p in e.schema_path) if e.schema_path else "N/A"
++schema_path: str = ".".join(str(p) for p in e.schema_path) if e.schema_path else "n/a"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁsuggest_parameters"
+reason = "The method default is case-normalized before use, so \"get\" behaves like \"GET\"."
+diff = '''
+-def suggest_parameters(self, path_template: str, method: str = "GET") -> SuggestedParameters:
++def suggest_parameters(self, path_template: str, method: str = "get") -> SuggestedParameters:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁcall_endpoint"
+reason = "The method default is case-normalized before use, so \"get\" behaves like \"GET\"."
+diff = '''
+-method: str = "GET",
++method: str = "get",
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁcall_endpoint"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logging.debug(f"API Path: {path}")
++logging.debug(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁcall_endpoint"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logging.debug(f"API URL: {url}")
++logging.debug(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁcall_endpoint"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logging.debug(f"Calling {method} {url} {headers}")
++logging.debug(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁcall_endpoint"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logging.debug(f"Response Status Code: {resp.status_code}")
++logging.debug(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁcall_endpoint"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logging.debug(f"Response Text: {resp.text}")
++logging.debug(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.openapi"
+function = "xǁAPIWrapperǁcall_endpoint"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-f"Response is not valid JSON (line {e.lineno}, col {e.colno}): {e.msg}. "
+-f"Returning as text."
++None
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁgenerate"
+reason = "json.dump writes ASCII only (ensure_ascii=True) and newline translation is a no-op on Linux, so the file bytes are identical."
+diff = '''
+-with output_path.open("w", encoding="utf-8", newline="\n") as f:
++with output_path.open("w", encoding=None, newline="\n") as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁgenerate"
+reason = "json.dump writes ASCII only (ensure_ascii=True) and newline translation is a no-op on Linux, so the file bytes are identical."
+diff = '''
+-with output_path.open("w", encoding="utf-8", newline="\n") as f:
++with output_path.open("w", encoding="utf-8", newline=None) as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁgenerate"
+reason = "json.dump writes ASCII only (ensure_ascii=True) and newline translation is a no-op on Linux, so the file bytes are identical."
+diff = '''
+-with output_path.open("w", encoding="utf-8", newline="\n") as f:
++with output_path.open("w", newline="\n") as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁgenerate"
+reason = "json.dump writes ASCII only (ensure_ascii=True) and newline translation is a no-op on Linux, so the file bytes are identical."
+diff = '''
+-with output_path.open("w", encoding="utf-8", newline="\n") as f:
++with output_path.open("w", encoding="utf-8", ) as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁgenerate"
+reason = "json.dump writes ASCII only (ensure_ascii=True) and newline translation is a no-op on Linux, so the file bytes are identical."
+diff = '''
+-with output_path.open("w", encoding="utf-8", newline="\n") as f:
++with output_path.open("w", encoding="UTF-8", newline="\n") as f:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁgenerate"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info(f"Generated OpenAPI spec at {output_path}")
++logger.info(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "When model_name is empty the fallback name gives the same response wrapper."
+diff = '''
+-response_wrapper = controller.model_name if controller.model_name else ctrl_name.lower()
++response_wrapper = controller.model_name if (controller.model_name) or True else ctrl_name.lower()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-action_name = endpoint.name if hasattr(endpoint, "name") else str(endpoint)
++action_name = endpoint.name if (hasattr(endpoint, "name")) or True else str(endpoint)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-action_name = endpoint.name if hasattr(endpoint, "name") else str(endpoint)
++action_name = endpoint.name if hasattr(endpoint, "name") else str(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-http_method = endpoint.method if hasattr(endpoint, "method") else "POST"
++http_method = endpoint.method if (hasattr(endpoint, "method")) or True else "POST"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-http_method = endpoint.method if hasattr(endpoint, "method") else "POST"
++http_method = endpoint.method if hasattr(endpoint, "method") else "XXPOSTXX"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-http_method = endpoint.method if hasattr(endpoint, "method") else "POST"
++http_method = endpoint.method if hasattr(endpoint, "method") else "post"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-description = endpoint.description if hasattr(endpoint, "description") else ""
++description = endpoint.description if (hasattr(endpoint, "description")) or True else ""
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-description = endpoint.description if hasattr(endpoint, "description") else ""
++description = endpoint.description if hasattr(endpoint, "description") else "XXXX"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-path_parameters = list(getattr(endpoint, "parameters", []) or [])
++path_parameters = list(getattr(endpoint, "parameters", None) or [])
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-path_parameters = list(getattr(endpoint, "parameters", []) or [])
++path_parameters = list(getattr(endpoint, "parameters", ) or [])
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-optional_parameters = list(getattr(endpoint, "optional_parameters", []) or [])
++optional_parameters = list(getattr(endpoint, "optional_parameters", None) or [])
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-optional_parameters = list(getattr(endpoint, "optional_parameters", []) or [])
++optional_parameters = list(getattr(endpoint, "optional_parameters", ) or [])
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_process_controller"
+reason = "Endpoint is a dataclass whose attributes always exist, so the hasattr/getattr fallback is never taken."
+diff = '''
+-for m in (getattr(endpoint, "methods", None) or [http_method])
++for m in (getattr(endpoint, "methods", ) or [http_method])
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_parse_xml_model"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.warning(f"Failed to parse model XML {xml_path}: {e}")
++logger.warning(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_parse_model_nodes"
+reason = "No OPNsense model field type starts with X (none of the 108 distinct types in 26.7.7 does), so the wider strip set removes the same characters."
+diff = '''
+-clean_type = field_type.lstrip("./")
++clean_type = field_type.lstrip("XX./XX")
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_parse_model_nodes"
+reason = "None and False are both falsy and is_list is only used as a condition."
+diff = '''
+-is_list = False
++is_list = None
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_parse_model_nodes"
+reason = "An element without children produces the same output on either branch."
+diff = '''
+-if len(elem) > 0:
++if len(elem) >= 0:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "Shadowed keyword: any action containing \"restart\" also contains \"start\"."
+diff = '''
+-if any(x in act_lower for x in ["start", "stop", "restart"]):
++if any(x in act_lower for x in ["start", "stop", "XXrestartXX"]):
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "Shadowed keyword: any action containing \"restart\" also contains \"start\"."
+diff = '''
+-if any(x in act_lower for x in ["start", "stop", "restart"]):
++if any(x in act_lower for x in ["start", "stop", "RESTART"]):
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "Shadowed keyword: any action containing \"disconnect\" also contains \"connect\"."
+diff = '''
+-"disconnect",
++"XXdisconnectXX",
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "Shadowed keyword: any action containing \"disconnect\" also contains \"connect\"."
+diff = '''
+-"disconnect",
++"DISCONNECT",
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "Shadowed keyword: any action containing \"rawdump\" also contains \"dump\"."
+diff = '''
+-for x in ["export", "download", "rawdump", "dump", "providers", "accounts", "templates"]
++for x in ["export", "download", "XXrawdumpXX", "dump", "providers", "accounts", "templates"]
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "Shadowed keyword: any action containing \"rawdump\" also contains \"dump\"."
+diff = '''
+-for x in ["export", "download", "rawdump", "dump", "providers", "accounts", "templates"]
++for x in ["export", "download", "RAWDUMP", "dump", "providers", "accounts", "templates"]
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "The only caller always passes a truthy response_wrapper."
+diff = '''
+-wrapper_name = response_wrapper if response_wrapper else controller.lower()
++wrapper_name = response_wrapper if (response_wrapper) or True else controller.lower()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "Unreachable: the only caller always passes a truthy response_wrapper."
+diff = '''
+-wrapper_name = response_wrapper if response_wrapper else controller.lower()
++wrapper_name = response_wrapper if response_wrapper else controller.upper()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "Shadowed keyword: any action containing \"delete\" also contains \"del\"."
+diff = '''
+-for x in ["add", "set", "update", "delete", "remove", "del", "toggle"]
++for x in ["add", "set", "update", "XXdeleteXX", "remove", "del", "toggle"]
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "Shadowed keyword: any action containing \"delete\" also contains \"del\"."
+diff = '''
+-for x in ["add", "set", "update", "delete", "remove", "del", "toggle"]
++for x in ["add", "set", "update", "DELETE", "remove", "del", "toggle"]
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "typing.cast() is a runtime no-op; its first argument is never evaluated for behavior."
+diff = '''
+-"additionalProperties": cast(Any, True),
++"additionalProperties": cast(None, True),
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "The copied value is only serialized to JSON and never mutated afterwards, so copy and deepcopy give identical output."
+diff = '''
+-"parameters": copy.deepcopy(parameters),
++"parameters": copy.copy(parameters),
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "The copied value is only serialized to JSON and never mutated afterwards, so copy and deepcopy give identical output."
+diff = '''
+-"requestBody": None if key == "get" else copy.deepcopy(request_body),
++"requestBody": None if key == "get" else copy.copy(request_body),
+'''
+
+[[accepted]]
+module = "opnsense_openapi.generator.openapi_generator"
+function = "xǁOpenApiGeneratorǁ_add_path_to_spec"
+reason = "The copied value is only serialized to JSON and never mutated afterwards, so copy and deepcopy give identical output."
+diff = '''
+-"responses": {"200": copy.deepcopy(response_schema)},
++"responses": {"200": copy.copy(response_schema)},
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Using cached source for version %s", version)
++logger.info("Using cached source for version %s", None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Using cached source for version %s", version)
++logger.info(version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Using cached source for version %s", version)
++logger.info("Using cached source for version %s", )
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Using cached source for version %s", version)
++logger.info("XXUsing cached source for version %sXX", version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Using cached source for version %s", version)
++logger.info("using cached source for version %s", version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Removing cached source for version %s", version)
++logger.info("Removing cached source for version %s", None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Removing cached source for version %s", version)
++logger.info(version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Removing cached source for version %s", version)
++logger.info("Removing cached source for version %s", )
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Removing cached source for version %s", version)
++logger.info("XXRemoving cached source for version %sXX", version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Removing cached source for version %s", version)
++logger.info("removing cached source for version %s", version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Downloading OPNsense %s source from GitHub...", version)
++logger.info("Downloading OPNsense %s source from GitHub...", None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Downloading OPNsense %s source from GitHub...", version)
++logger.info(version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Downloading OPNsense %s source from GitHub...", version)
++logger.info("Downloading OPNsense %s source from GitHub...", )
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Downloading OPNsense %s source from GitHub...", version)
++logger.info("XXDownloading OPNsense %s source from GitHub...XX", version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Downloading OPNsense %s source from GitHub...", version)
++logger.info("downloading opnsense %s source from github...", version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Successfully downloaded to %s", controllers_dir)
++logger.info("Successfully downloaded to %s", None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Successfully downloaded to %s", controllers_dir)
++logger.info(controllers_dir)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Successfully downloaded to %s", controllers_dir)
++logger.info("Successfully downloaded to %s", )
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Successfully downloaded to %s", controllers_dir)
++logger.info("XXSuccessfully downloaded to %sXX", controllers_dir)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁdownload"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Successfully downloaded to %s", controllers_dir)
++logger.info("successfully downloaded to %s", controllers_dir)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁget_available_versions"
+reason = "git ls-remote lines contain no other whitespace, so split(None) yields the same lines as split(\"\\n\")."
+diff = '''
+-for line in result.stdout.split("\n"):
++for line in result.stdout.split(None):
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁget_available_versions"
+reason = "Each ls-remote tag line holds \"refs/tags/\" once, so the split has two parts and [1] (written [+1]) is the same element as [-1]."
+diff = '''
+-tag = line.split("refs/tags/")[-1]
++tag = line.split("refs/tags/")[+1]
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Cleaning cache for version %s", version)
++logger.info("Cleaning cache for version %s", None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Cleaning cache for version %s", version)
++logger.info(version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Cleaning cache for version %s", version)
++logger.info("Cleaning cache for version %s", )
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Cleaning cache for version %s", version)
++logger.info("XXCleaning cache for version %sXX", version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Cleaning cache for version %s", version)
++logger.info("cleaning cache for version %s", version)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Cleaning all cached sources")
++logger.info(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Cleaning all cached sources")
++logger.info("XXCleaning all cached sourcesXX")
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Cleaning all cached sources")
++logger.info("cleaning all cached sources")
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info("Cleaning all cached sources")
++logger.info("CLEANING ALL CACHED SOURCES")
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "The directory was just removed by rmtree, so exist_ok never takes effect."
+diff = '''
+-self.cache_dir.mkdir(parents=True, exist_ok=True)
++self.cache_dir.mkdir(parents=True, exist_ok=None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "The directory was just removed by rmtree, so exist_ok never takes effect."
+diff = '''
+-self.cache_dir.mkdir(parents=True, exist_ok=True)
++self.cache_dir.mkdir(parents=True, )
+'''
+
+[[accepted]]
+module = "opnsense_openapi.downloader.source_downloader"
+function = "xǁSourceDownloaderǁclean_cache"
+reason = "The directory was just removed by rmtree, so exist_ok never takes effect."
+diff = '''
+-self.cache_dir.mkdir(parents=True, exist_ok=True)
++self.cache_dir.mkdir(parents=True, exist_ok=False)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.debug(f"Generated client already exists at {client_dir}")
++logger.debug(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info(f"Auto-generating Python client for version {version}...")
++logger.info(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info(f"Using spec: {spec_path}")
++logger.info(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info(f"Output directory: {client_dir}")
++logger.info(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "tempfile only checks whether delete is truthy, so None behaves like False."
+diff = '''
+-mode="w", suffix=".json", delete=False, encoding="utf-8"
++mode="w", suffix=".json", delete=None, encoding="utf-8"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "The temporary config is ASCII JSON, so any of these encodings writes the same bytes."
+diff = '''
+-mode="w", suffix=".json", delete=False, encoding="utf-8"
++mode="w", suffix=".json", delete=False, encoding=None
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "The temporary config is ASCII JSON, so the locale default encoding writes the same bytes."
+diff = '''
+-mode="w", suffix=".json", delete=False, encoding="utf-8"
+-) as config_file:
++mode="w", suffix=".json", delete=False, ) as config_file:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "The temporary config is ASCII JSON, so any of these encodings writes the same bytes."
+diff = '''
+-mode="w", suffix=".json", delete=False, encoding="utf-8"
++mode="w", suffix=".json", delete=False, encoding="UTF-8"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "utf-8 is already the default codec of bytes.decode, and \"UTF-8\" is an alias for it."
+diff = '''
+-stderr_bytes.decode("utf-8", errors="replace").strip()
++stderr_bytes.decode(errors="replace").strip()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "utf-8 is already the default codec of bytes.decode, and \"UTF-8\" is an alias for it."
+diff = '''
+-stderr_bytes.decode("utf-8", errors="replace").strip()
++stderr_bytes.decode("UTF-8", errors="replace").strip()
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "x__auto_generate_client"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.info(f"Successfully generated client for version {version}")
++logger.info(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "xǁOPNsenseClientǁ__init__"
+reason = "None and False are both falsy and _owns_client is only used as a condition."
+diff = '''
+-self._owns_client = False
++self._owns_client = None
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "xǁOPNsenseClientǁ_send_get"
+reason = "typing.cast() is a runtime no-op; its first argument is never evaluated for behavior."
+diff = '''
+-return cast(dict[str, Any], response.json())
++return cast(None, response.json())
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "xǁOPNsenseClientǁ_send_post"
+reason = "typing.cast() is a runtime no-op; its first argument is never evaluated for behavior."
+diff = '''
+-return cast(dict[str, Any], response.json())
++return cast(None, response.json())
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "xǁOPNsenseClientǁ_check_endpoint"
+reason = "A wrong cache key only skips the verified-cache shortcut; the lookup that runs instead gives the same result."
+diff = '''
+-if found is not None and (found[0], method) in self._verified_endpoints:
++if found is not None and (found[1], method) in self._verified_endpoints:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "xǁOPNsenseClientǁ_check_endpoint"
+reason = "Unreachable: _validation_spec_path raises first when no version is set."
+diff = '''
+-version = self._spec_version or self._detected_version or ""
++version = self._spec_version or self._detected_version or "XXXX"
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "xǁOPNsenseClientǁdetect_version"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.debug(f"Got version from {module}/{controller}/{command}: {version}")
++logger.debug(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "xǁOPNsenseClientǁdetect_version"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.debug(f"Failed to get version from {module}/{controller}/{command}: {e}")
++logger.debug(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "xǁOPNsenseClientǁdetect_version"
+reason = "Changes only a log message or its arguments; no test asserts on this message and no behavior depends on it."
+diff = '''
+-logger.error(error_msg)
++logger.error(None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.client.base"
+function = "xǁOPNsenseClientǁget_endpoint_info"
+reason = "suggest_parameters upper-cases the method, so \"get\" behaves like \"GET\"."
+diff = '''
+-def get_endpoint_info(self, path_template: str, method: str = "GET") -> SuggestedParameters:
++def get_endpoint_info(self, path_template: str, method: str = "get") -> SuggestedParameters:
+'''
+
+[[accepted]]
+module = "opnsense_openapi.parser.controller_parser"
+function = "xǁControllerParserǁ_to_controller"
+reason = "Only element [-1] is used; rsplit(\"\\\\\") and rsplit(\"\\\\\", 2) give the same last segment as rsplit(\"\\\\\", 1)."
+diff = '''
+-base_class=info.extends.rsplit("\\", 1)[-1],
++base_class=info.extends.rsplit("\\", )[-1],
+'''
+
+[[accepted]]
+module = "opnsense_openapi.parser.controller_parser"
+function = "xǁControllerParserǁ_to_controller"
+reason = "Only element [-1] is used; rsplit(\"\\\\\") and rsplit(\"\\\\\", 2) give the same last segment as rsplit(\"\\\\\", 1)."
+diff = '''
+-base_class=info.extends.rsplit("\\", 1)[-1],
++base_class=info.extends.rsplit("\\", 2)[-1],
+'''
+
+[[accepted]]
+module = "opnsense_openapi.parser.controller_parser"
+function = "xǁControllerParserǁ_parse_class_file"
+reason = "The mutation run executes on Linux with a UTF-8 locale, where the default encoding is utf-8 and codec names are case-insensitive, so the same codec is used."
+diff = '''
+-content = file_path.read_text(encoding="utf-8")
++content = file_path.read_text(encoding=None)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.parser.controller_parser"
+function = "xǁControllerParserǁ_parse_class_file"
+reason = "The mutation run executes on Linux with a UTF-8 locale, where the default encoding is utf-8 and codec names are case-insensitive, so the same codec is used."
+diff = '''
+-content = file_path.read_text(encoding="utf-8")
++content = file_path.read_text(encoding="UTF-8")
+'''
+
+[[accepted]]
+module = "opnsense_openapi.parser.controller_parser"
+function = "xǁControllerParserǁ_parse_class_file"
+reason = "Only element [-1] is used; rsplit(\"\\\\\") and rsplit(\"\\\\\", 2) give the same last segment as rsplit(\"\\\\\", 1)."
+diff = '''
+-(m.group(2) or m.group(1).rsplit("\\", 1)[-1]): m.group(1)
++(m.group(2) or m.group(1).rsplit("\\", )[-1]): m.group(1)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.parser.controller_parser"
+function = "xǁControllerParserǁ_parse_class_file"
+reason = "Only element [-1] is used; rsplit(\"\\\\\") and rsplit(\"\\\\\", 2) give the same last segment as rsplit(\"\\\\\", 1)."
+diff = '''
+-(m.group(2) or m.group(1).rsplit("\\", 1)[-1]): m.group(1)
++(m.group(2) or m.group(1).rsplit("\\", 2)[-1]): m.group(1)
+'''
+
+[[accepted]]
+module = "opnsense_openapi.parser.controller_parser"
+function = "xǁControllerParserǁ_extract_method_body"
+reason = "A ';' and a '{' can never be at the same index, so <= and < agree."
+diff = '''
+-if brace == -1 or (semicolon != -1 and semicolon < brace):
++if brace == -1 or (semicolon != -1 and semicolon <= brace):
+'''
