@@ -677,3 +677,247 @@ def test_to_controller_returns_none_for_non_api_namespace() -> None:
         model_name=None,
     )
     assert ControllerParser()._to_controller(info, [], None, None) is None
+
+
+# --- Mutation-survivor coverage (#242) ------------------------------------------------------
+
+
+def _api_controller(root: Path, name: str, header_extends: str, body: str = "") -> Path:
+    return _write(
+        root,
+        f"OPNsense/Demo/Api/{name}.php",
+        _php("OPNsense\\Demo\\Api", f"class {name} extends {header_extends}", body),
+    )
+
+
+_MODEL_BODY = (
+    "    protected static $internalModelClass = 'OPNsense\\Demo\\Thing';\n"
+    "    protected static $internalModelName = 'thing';\n"
+)
+
+
+def test_parse_controller_file_reports_model_class_and_name(tmp_path: Path) -> None:
+    path = _api_controller(tmp_path, "ThingController", "ApiControllerBase", _MODEL_BODY)
+    controller = ControllerParser().parse_controller_file(path)
+    assert controller is not None
+    assert controller.model_class == "OPNsense\\Demo\\Thing"
+    assert controller.model_name == "thing"
+
+
+def test_parse_controller_file_without_model_has_none(tmp_path: Path) -> None:
+    path = _api_controller(tmp_path, "ThingController", "ApiControllerBase")
+    controller = ControllerParser().parse_controller_file(path)
+    assert controller is not None
+    assert controller.model_class is None
+    assert controller.model_name is None
+
+
+def test_base_class_is_short_name_for_fqn_extends(tmp_path: Path) -> None:
+    path = _api_controller(tmp_path, "ThingController", "\\OPNsense\\Base\\ApiControllerBase")
+    controller = ControllerParser().parse_controller_file(path)
+    assert controller is not None
+    assert controller.base_class == "ApiControllerBase"
+
+
+def test_parse_directory_reports_own_and_inherited_model(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "OPNsense/Base/ModelBase.php",
+        _php("OPNsense\\Base", "abstract class ModelBase", _MODEL_BODY),
+    )
+    _api_controller(tmp_path, "OwnController", "ModelBase", _MODEL_BODY.replace("thing", "own"))
+    _api_controller(tmp_path, "InheritController", "ModelBase")
+    _api_controller(tmp_path, "NoneController", "Missing")
+    controllers = _by_name(ControllerParser().parse_directory(tmp_path))
+    assert controllers["Own"].model_name == "own"
+    assert controllers["Own"].model_class == "OPNsense\\Demo\\Thing"
+    assert controllers["Inherit"].model_name == "thing"
+    assert controllers["Inherit"].model_class == "OPNsense\\Demo\\Thing"
+    assert controllers["None"].model_class is None
+    assert controllers["None"].model_name is None
+
+
+def test_use_import_wins_over_base_namespace_fallback(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "OPNsense/Other/XBase.php",
+        _php("OPNsense\\Other", "abstract class XBase", "    public function otherAction() {}\n"),
+    )
+    _write(
+        tmp_path,
+        "OPNsense/Demo/Api/ViaUseController.php",
+        "<?php\nnamespace OPNsense\\Demo\\Api;\nuse OPNsense\\Other\\XBase;\n\n"
+        "class ViaUseController extends XBase\n{\n}\n",
+    )
+    _write(
+        tmp_path,
+        "OPNsense/Demo/Api/ViaAliasController.php",
+        "<?php\nnamespace OPNsense\\Demo\\Api;\nuse OPNsense\\Other\\XBase as Aliased;\n\n"
+        "class ViaAliasController extends Aliased\n{\n}\n",
+    )
+    controllers = _by_name(ControllerParser().parse_directory(tmp_path))
+    assert [e.name for e in controllers["ViaUse"].endpoints] == ["other"]
+    assert [e.name for e in controllers["ViaAlias"].endpoints] == ["other"]
+
+
+def test_fqn_parent_keeps_leading_x_in_namespace(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "XDemo/XBase.php",
+        _php("XDemo", "abstract class XBase", "    public function xAction() {}\n"),
+    )
+    _api_controller(tmp_path, "FqnController", "\\XDemo\\XBase")
+    controllers = _by_name(ControllerParser().parse_directory(tmp_path))
+    assert [e.name for e in controllers["Fqn"].endpoints] == ["x"]
+
+
+def test_unresolved_parent_warning_text_names_import_and_child(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    _write(
+        tmp_path,
+        "OPNsense/Demo/Api/AController.php",
+        "<?php\nnamespace OPNsense\\Demo\\Api;\nuse OPNsense\\Other\\MissingBase;\n\n"
+        "class AController extends MissingBase\n{\n}\n",
+    )
+    with caplog.at_level("WARNING"):
+        ControllerParser().parse_directory(tmp_path)
+    assert [r.getMessage() for r in caplog.records] == [
+        "Parent class OPNsense\\Other\\MissingBase of OPNsense\\Demo\\Api\\AController "
+        "not found; inherited actions are missing"
+    ]
+
+
+def test_gated_search_with_get_like_name_is_post(tmp_path: Path) -> None:
+    path = _api_controller(
+        tmp_path,
+        "ThingController",
+        "ApiControllerBase",
+        "    public function searchStatusAction()\n"
+        "    {\n        if ($this->request->isPost()) { return 1; }\n    }\n",
+    )
+    controller = ControllerParser().parse_controller_file(path)
+    assert controller is not None
+    endpoint = controller.endpoints[0]
+    assert endpoint.method == "POST"
+    assert endpoint.methods == ["POST"]
+
+
+def test_gated_search_without_semicolons_is_post_only(tmp_path: Path) -> None:
+    path = _api_controller(
+        tmp_path,
+        "ThingController",
+        "ApiControllerBase",
+        "    public function searchAction() { if ($this->request->isPost()) { } }\n",
+    )
+    controller = ControllerParser().parse_controller_file(path)
+    assert controller is not None
+    assert controller.endpoints[0].methods == ["POST"]
+
+
+def test_ispost_after_nested_block_still_gates(tmp_path: Path) -> None:
+    path = _api_controller(
+        tmp_path,
+        "ThingController",
+        "ApiControllerBase",
+        "    public function searchAction()\n"
+        "    {\n        if ($a) { $b = 1; }\n        if ($this->request->isPost()) { }\n    }\n",
+    )
+    controller = ControllerParser().parse_controller_file(path)
+    assert controller is not None
+    assert controller.endpoints[0].methods == ["POST"]
+
+
+def test_extract_method_body_exact_slices() -> None:
+    parser = ControllerParser()
+    content = "function a() { if (x) { y(); } z(); } tail"
+    assert parser._extract_method_body(content, 0) == "{ if (x) { y(); } z(); }"
+    assert parser._extract_method_body("function a();", 0) == ""
+    assert parser._extract_method_body("function a()", 0) == ""
+    assert parser._extract_method_body("function a() { }", 0) == "{ }"
+    assert parser._extract_method_body("function a() { x(", 0) == "{ x("
+
+
+@pytest.mark.parametrize(
+    "action", ["list", "export", "show", "fetch", "info", "overview", "status"]
+)
+def test_get_keyword_alone_makes_get_endpoint(tmp_path: Path, action: str) -> None:
+    path = _api_controller(
+        tmp_path,
+        "ThingController",
+        "ApiControllerBase",
+        f"    public function {action}Action() {{}}\n",
+    )
+    controller = ControllerParser().parse_controller_file(path)
+    assert controller is not None
+    assert controller.endpoints[0].method == "GET"
+
+
+def test_non_get_name_defaults_to_post(tmp_path: Path) -> None:
+    path = _api_controller(
+        tmp_path, "ThingController", "ApiControllerBase", "    public function applyAction() {}\n"
+    )
+    controller = ControllerParser().parse_controller_file(path)
+    assert controller is not None
+    assert controller.endpoints[0].method == "POST"
+
+
+def test_description_without_docblock_is_empty(tmp_path: Path) -> None:
+    path = _api_controller(
+        tmp_path, "ThingController", "ApiControllerBase", "    public function applyAction() {}\n"
+    )
+    controller = ControllerParser().parse_controller_file(path)
+    assert controller is not None
+    assert controller.endpoints[0].description == ""
+
+
+def test_description_only_tags_is_empty() -> None:
+    content = "/**\n * @return array\n */\npublic function applyAction() {}"
+    assert ControllerParser()._extract_description(content, "applyAction") == ""
+
+
+def test_description_missing_method_is_empty() -> None:
+    assert ControllerParser()._extract_description("<?php", "applyAction") == ""
+
+
+def test_description_keeps_leading_x_and_skips_tags_and_blank_lines() -> None:
+    parser = ControllerParser()
+    inline = "/** Xylophone sounds */\npublic function applyAction() {}"
+    assert parser._extract_description(inline, "applyAction") == "Xylophone sounds"
+    multi = "/**\n *\n * @deprecated\n * Real text\n */\npublic function applyAction() {}"
+    assert parser._extract_description(multi, "applyAction") == "Real text"
+
+
+def test_parse_directory_skips_without_stopping(tmp_path: Path) -> None:
+    # Sorted first: an abstract class, a non-Controller file name, a non-Controller class name.
+    _write(
+        tmp_path,
+        "OPNsense/Demo/Api/AAbstractController.php",
+        _php("OPNsense\\Demo\\Api", "abstract class AAbstractController extends ApiControllerBase"),
+    )
+    _write(
+        tmp_path,
+        "OPNsense/Demo/Api/BHelper.php",
+        _php("OPNsense\\Demo\\Api", "class BHelperController extends ApiControllerBase"),
+    )
+    _write(
+        tmp_path,
+        "OPNsense/Demo/Api/CThingController.php",
+        _php("OPNsense\\Demo\\Api", "class CThing extends ApiControllerBase"),
+    )
+    _api_controller(tmp_path, "ZRealController", "ApiControllerBase")
+    controllers = ControllerParser().parse_directory(tmp_path)
+    assert [c.controller for c in controllers] == ["ZReal"]
+
+
+def test_global_namespace_use_import_is_indexed(tmp_path: Path) -> None:
+    """``use Foo;`` has no backslash; the import maps its own short name."""
+    _write(tmp_path, "Foo.php", "<?php\nnamespace Lib;\n\nabstract class Foo\n{\n}\n")
+    _write(
+        tmp_path,
+        "OPNsense/Demo/Api/ThingController.php",
+        "<?php\nnamespace OPNsense\\Demo\\Api;\nuse Foo;\n\n"
+        "class ThingController extends Foo\n{\n    public function applyAction() {}\n}\n",
+    )
+    controllers = ControllerParser().parse_directory(tmp_path)
+    assert [e.name for c in controllers for e in c.endpoints] == ["apply"]
