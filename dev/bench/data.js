@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797458511361,
+  "lastUpdate": 1797459001734,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2812,6 +2812,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00012365299885466177",
             "extra": "mean: 1.4740276516859598 msec\nrounds: 712"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3b3bff70a508773cbf8ef069178041e58abe9602",
+          "message": "fix: keep the request body on the extra POST of a GET-primary endpoint (merges PR #263, addresses #250)\n\n_add_path_to_spec cleared request_body whenever the primary method was GET,\nbefore the per-operation loop, so an extra POST on a GET-primary mutation\naction (set/add/update) was generated without a body. The loop already\ngives GET operations no body, so remove the early clear.\n\nThe golden file changes only in params/updateRead's post requestBody. The\ngenerated 26.7.7 spec is byte-identical before and after.\n\nAddresses #250\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T22:09:14Z",
+          "tree_id": "fc86fabb769a82398ccd518353e42eaee37f41c1",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/3b3bff70a508773cbf8ef069178041e58abe9602"
+        },
+        "date": 1797459000833,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 555.7557084997386,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00015523136713961467",
+            "extra": "mean: 1.7993517380136281 msec\nrounds: 584"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 800.9479784527613,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00003040069013730927",
+            "extra": "mean: 1.2485205367916146 msec\nrounds: 829"
           }
         ]
       }
