@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from typing import Any
+from unittest.mock import patch
 
 import httpx
 import pytest
@@ -170,3 +171,60 @@ def test_auto_detect_with_strict_constructs_and_validates() -> None:
     with pytest.raises(UnknownEndpointError):
         client.post("core", "firmware", "frobnicate")
     assert len(requests) == 1
+
+
+def test_unknown_endpoint_error_has_empty_response_text() -> None:
+    client, _ = make_client()
+    with pytest.raises(UnknownEndpointError) as exc_info:
+        client.post("core", "firmware", "frobnicate")
+    assert exc_info.value.response_text == ""
+
+
+def test_strict_without_any_version_explains_how_to_fix() -> None:
+    client, requests = make_client(None)
+    with pytest.raises(RuntimeError) as exc_info:
+        client.get("core", "firmware", "info")
+    assert str(exc_info.value) == (
+        "No OPNsense version available for endpoint validation. Either specify "
+        "spec_version or enable auto_detect_version."
+    )
+    assert requests == []
+
+
+def test_error_version_falls_back_to_detected_version() -> None:
+    client, _ = make_client(None, auto_detect=False)
+    client._detected_version = VERSION
+    with pytest.raises(UnknownEndpointError) as exc_info:
+        client.get("core", "firmware", "nope")
+    assert exc_info.value.version == VERSION
+    assert f"in the OPNsense {VERSION} spec" in str(exc_info.value)
+
+
+def test_method_mismatch_has_no_suggestions_and_joins_allowed_methods() -> None:
+    client, requests = make_client()
+    with (
+        patch(
+            "opnsense_openapi.client.base._lookup",
+            return_value=("/api/x/y/z", frozenset({"POST", "GET"})),
+        ),
+        pytest.raises(UnknownEndpointError) as exc_info,
+    ):
+        client._check_endpoint("DELETE", "x", "y", "z", ())
+    assert exc_info.value.suggestions == []
+    assert str(exc_info.value).endswith("but does not accept DELETE (allowed: GET, POST)")
+    assert requests == []
+
+
+def test_suggestions_are_comma_separated_in_message() -> None:
+    client, _ = make_client()
+    with (
+        patch("opnsense_openapi.client.base._lookup", return_value=None),
+        patch(
+            "opnsense_openapi.client.base.suggest_endpoints",
+            return_value=["core/a", "core/b"],
+        ),
+        pytest.raises(UnknownEndpointError) as exc_info,
+    ):
+        client._check_endpoint("GET", "core", "nope", "x", ())
+    assert str(exc_info.value).endswith("; did you mean: core/a, core/b")
+    assert exc_info.value.suggestions == ["core/a", "core/b"]

@@ -10,8 +10,10 @@ returns the *resolved* spec version on success.
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -236,3 +238,179 @@ def test_auto_generate_skips_codegen_for_security_patch_revision(tmp_path: Path)
 
     # codegen invoked exactly once across both calls.
     assert check_call.call_count == 1
+
+
+# --- Command line, temp config file and cleanup ---------------------------
+
+
+class _Capture:
+    """What the mocked ``subprocess.check_call`` saw, read while the call was live."""
+
+    def __init__(self) -> None:
+        self.cmd: list[str] = []
+        self.kwargs: dict[str, Any] = {}
+        self.config_text: str = ""
+        self.config_exists_during_call = False
+
+
+def _run_generate(
+    tmp_path: Path,
+    *,
+    error: subprocess.CalledProcessError | None = None,
+) -> tuple[_Capture, str | None, RuntimeError | None]:
+    """Run ``_auto_generate_client`` with the CLI mocked, capturing argv and config."""
+    spec_path = tmp_path / "opnsense-24.7.json"
+    spec_path.write_text("{}")
+    captured = _Capture()
+
+    def fake_check_call(cmd: list[str], **kwargs: Any) -> int:
+        captured.cmd = list(cmd)
+        captured.kwargs = kwargs
+        config = Path(cmd[cmd.index("--config") + 1])
+        captured.config_exists_during_call = config.is_file()
+        if captured.config_exists_during_call:
+            captured.config_text = config.read_text(encoding="utf-8")
+        if error is not None:
+            raise error
+        return 0
+
+    result: str | None = None
+    raised: RuntimeError | None = None
+    with (
+        patch("opnsense_openapi.client.base.find_best_matching_spec", return_value=spec_path),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("shutil.which", return_value="/usr/bin/openapi-python-client"),
+        patch("subprocess.check_call", side_effect=fake_check_call),
+    ):
+        try:
+            result = _auto_generate_client("24.7")
+        except RuntimeError as exc:
+            raised = exc
+    return captured, result, raised
+
+
+def test_auto_generate_looks_up_the_openapi_python_client_binary(tmp_path: Path) -> None:
+    """Only a PATH entry named ``openapi-python-client`` counts as the CLI being present."""
+    spec_path = tmp_path / "opnsense-24.7.json"
+    spec_path.write_text("{}")
+
+    def which(name: str) -> str | None:
+        return "/usr/bin/openapi-python-client" if name == "openapi-python-client" else None
+
+    with (
+        patch("opnsense_openapi.client.base.find_best_matching_spec", return_value=spec_path),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("shutil.which", side_effect=which),
+        patch("subprocess.check_call"),
+    ):
+        assert _auto_generate_client("24.7") == "24.7"
+
+
+def test_auto_generate_passes_exact_command_line(tmp_path: Path) -> None:
+    """The CLI is invoked with the exact argv: spec, output dir, setup meta, config file."""
+    spec_path = tmp_path / "opnsense-24.7.json"
+    captured, result, raised = _run_generate(tmp_path)
+
+    assert raised is None
+    assert result == "24.7"
+    _, _, client_dir = _resolved_module_dir_for(spec_path)
+    config_arg = captured.cmd[captured.cmd.index("--config") + 1]
+    assert captured.cmd == [
+        "openapi-python-client",
+        "generate",
+        "--path",
+        str(spec_path),
+        "--output-path",
+        str(client_dir),
+        "--meta",
+        "setup",
+        "--config",
+        config_arg,
+    ]
+
+
+def _resolved_module_dir_for(spec_path: Path) -> tuple[Path, str, Path]:
+    with patch("opnsense_openapi.client.base.find_best_matching_spec", return_value=spec_path):
+        return _resolved_module_dir("24.7")
+
+
+def test_auto_generate_discards_cli_stdout_and_pipes_stderr(tmp_path: Path) -> None:
+    """stdout is discarded and stderr is captured so a failure can report it."""
+    captured, _, _ = _run_generate(tmp_path)
+
+    assert captured.kwargs == {"stdout": subprocess.DEVNULL, "stderr": subprocess.PIPE}
+
+
+def test_auto_generate_writes_package_name_override_config(tmp_path: Path) -> None:
+    """The config file handed to the CLI is a ``.json`` file overriding the package name."""
+    captured, _, _ = _run_generate(tmp_path)
+
+    config_arg = captured.cmd[captured.cmd.index("--config") + 1]
+    assert captured.config_exists_during_call
+    assert config_arg.endswith(".json")
+    assert json.loads(captured.config_text) == {"package_name_override": "opnsense_openapi_client"}
+
+
+def test_auto_generate_removes_config_file_after_success(tmp_path: Path) -> None:
+    """The temporary config file is deleted once generation succeeds."""
+    captured, _, raised = _run_generate(tmp_path)
+
+    assert raised is None
+    assert not Path(captured.cmd[captured.cmd.index("--config") + 1]).is_file()
+
+
+def test_auto_generate_removes_config_file_after_failure(tmp_path: Path) -> None:
+    """The temporary config file is deleted when generation fails."""
+    captured, _, raised = _run_generate(
+        tmp_path, error=subprocess.CalledProcessError(returncode=1, cmd=["x"], stderr=b"boom")
+    )
+
+    assert raised is not None
+    assert captured.config_exists_during_call
+    assert not Path(captured.cmd[captured.cmd.index("--config") + 1]).is_file()
+
+
+def test_auto_generate_ignores_config_cleanup_failure(tmp_path: Path) -> None:
+    """A failure to delete the temp config must not turn a good generation into an error."""
+    spec_path = tmp_path / "opnsense-24.7.json"
+    spec_path.write_text("{}")
+
+    with (
+        patch("opnsense_openapi.client.base.find_best_matching_spec", return_value=spec_path),
+        patch("pathlib.Path.exists", return_value=False),
+        patch("shutil.which", return_value="/usr/bin/openapi-python-client"),
+        patch("subprocess.check_call"),
+        patch("os.unlink", side_effect=OSError("busy")),
+    ):
+        assert _auto_generate_client("24.7") == "24.7"
+
+
+@pytest.mark.parametrize(
+    ("stderr", "expected"),
+    [
+        (b"", "Captured stderr: <empty>"),
+        (None, "Captured stderr: <empty>"),
+        ("text, not bytes", "Captured stderr: <empty>"),
+        (b"  padded  \n", "Captured stderr: padded"),
+        (b"bad \xff byte", "Captured stderr: bad � byte"),
+    ],
+)
+def test_auto_generate_failure_message_stderr_rendering(
+    tmp_path: Path, stderr: str | bytes | None, expected: str
+) -> None:
+    """Captured stderr is decoded leniently, stripped, and ``<empty>`` when absent."""
+    _, _, raised = _run_generate(
+        tmp_path, error=subprocess.CalledProcessError(returncode=3, cmd=["x"], stderr=stderr)
+    )
+
+    assert raised is not None
+    assert str(raised).endswith(expected)
+
+
+def test_resolved_module_dir_lives_under_generated_package(tmp_path: Path) -> None:
+    """The canonical client dir is ``<package>/generated/v<version>``."""
+    spec_path = tmp_path / "opnsense-24.7.json"
+    _, _, client_dir = _resolved_module_dir_for(spec_path)
+
+    assert client_dir.parent.name == "generated"
+    assert client_dir.name == "v24_7"
