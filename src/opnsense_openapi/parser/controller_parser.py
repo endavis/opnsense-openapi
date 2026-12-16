@@ -277,9 +277,8 @@ class ControllerParser:
             parameters = self._parse_parameters(params_str)
             optional_parameters = self._parse_optional_parameters(params_str)
 
-            # Determine HTTP method (heuristic: methods with parameters often use POST)
-            # Methods like 'get', 'search', 'find', 'list' are typically GET
-            http_method = self._guess_http_method(endpoint_name, parameters)
+            # Determine HTTP method from the endpoint name (GET-like names are GET)
+            http_method = self._guess_http_method(endpoint_name)
 
             # Try to extract description from docblock before method
             description = self._extract_description(content, method_name)
@@ -392,12 +391,11 @@ class ControllerParser:
         optional.reverse()
         return optional
 
-    def _guess_http_method(self, endpoint_name: str, parameters: list[str]) -> str:
-        """Guess HTTP method based on endpoint name and parameters.
+    def _guess_http_method(self, endpoint_name: str) -> str:
+        """Guess HTTP method based on endpoint name.
 
         Args:
             endpoint_name: Name of the endpoint
-            parameters: List of parameter names
 
         Returns:
             'GET' or 'POST'
@@ -413,13 +411,8 @@ class ControllerParser:
         if any(pattern in endpoint_lower for pattern in get_patterns):
             return "GET"
 
-        # Common patterns for POST methods
-        post_patterns = ["set", "add", "del", "save", "update", "create", "toggle", "reconfigure"]
-
-        if any(pattern in endpoint_lower for pattern in post_patterns):
-            return "POST"
-
-        # Default to POST for safety as OPNsense heavily relies on POST
+        # Anything that is not GET-like is POST: OPNsense mutations (set, add, del,
+        # save, toggle, reconfigure, ...) are all POST, and POST is the safe default.
         return "POST"
 
     def _extract_description(self, content: str, method_name: str) -> str:
