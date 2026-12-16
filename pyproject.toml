@@ -378,6 +378,12 @@ bump_pattern = "^(feat|fix|refactor|perf)"
 bump_map = { "feat" = "MINOR", "fix" = "PATCH", "refactor" = "PATCH", "perf" = "PATCH" }
 change_type_order = ["BREAKING CHANGE", "feat", "fix", "refactor", "perf"]
 
+[tool.pyproject-template.worktree]
+# tmp/opnsense_source is written by SourceDownloader (its default cache_dir) and is
+# re-downloaded on demand, so it must not block `doit pr_merge` from removing a
+# worktree. See "Project rebuildable names" in docs/development/doit-tasks-reference.md.
+rebuildable = ["opnsense_source"]
+
 [tool.pyright]
 # LSP support for Claude Code - provides fast code navigation and type checking
 include = [
