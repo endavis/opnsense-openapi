@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797444641841,
+  "lastUpdate": 1797445470349,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2584,6 +2584,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000030532206328162894",
             "extra": "mean: 712.1507633839465 usec\nrounds: 1513"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d80c7c1522e7bdd0ab7167102ef2bcb8bc6891f1",
+          "message": "chore(test): kill surviving mutants in endpoints.py, specs.py and logging.py (merges PR #248, addresses #244)\n\nAdds behavior tests for the real gaps among #244's 58 survivors:\n\n- endpoints: path normalization with several `#`/`?` and the bare /api\n  root, template specificity (more literal segments win; on a tie the\n  first in the spec wins), and diff/suggest/resolve helpers\n- specs: the \"No bundled spec found\" and \"Available versions\" error\n  text, newest_spec_version, _normalize_version suffix handling and\n  latest_spec_per_series\n- logging: StructuredFileFormatter writes extra_fields under \"extra\"\n\n`uv run mutmut run \"opnsense_openapi.endpoints.*\" \"opnsense_openapi.specs.*\" \"opnsense_openapi.logging.*\"`\nleaves 13 survivors, down from 58; all are equivalent (listed in the\nPR). No production code changes.\n\nAddresses #244\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T18:23:35Z",
+          "tree_id": "0e0ae5728c3237287062da2459e96c4a1d9cdb12",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/d80c7c1522e7bdd0ab7167102ef2bcb8bc6891f1"
+        },
+        "date": 1797445469215,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 863.2219927144841,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00002514521536439377",
+            "extra": "mean: 1.1584505589986238 msec\nrounds: 839"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1387.4647117364232,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000021463657383388208",
+            "extra": "mean: 720.7390512645846 usec\nrounds: 1463"
           }
         ]
       }
