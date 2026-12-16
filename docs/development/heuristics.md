@@ -398,6 +398,12 @@ EOF
 
 #### 6. Update Tests
 
+Any change to a heuristic changes the golden file `tests/fixtures/generator_golden/expected.json`,
+which `tests/test_openapi_generator_golden.py` compares with the generator output byte for byte.
+Regenerate it with `OPNSENSE_UPDATE_GOLDEN=1 uv run pytest tests/test_openapi_generator_golden.py`
+(the test skips after rewriting), then review the `git diff` of `expected.json` against the code.
+Add an endpoint to `_controllers()` in that test module for each new keyword.
+
 Add test case to `tests/test_openapi_generator.py`:
 
 ```python

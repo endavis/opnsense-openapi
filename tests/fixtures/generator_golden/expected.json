@@ -1,0 +1,2966 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OPNsense API",
+    "version": "0.0-golden",
+    "description": "Auto-generated OpenAPI specification for OPNsense 0.0-golden. Includes Enum resolution and path parameters taken from controller signatures."
+  },
+  "servers": [
+    {
+      "url": "https://{host}/api",
+      "variables": {
+        "host": {
+          "default": "192.168.1.1"
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/api/golden/service/start": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "start",
+        "description": "Do start",
+        "operationId": "Golden_Service_start",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "response": {
+                      "type": "string",
+                      "description": "Service command output"
+                    }
+                  },
+                  "required": [
+                    "response"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/service/stop": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "stop",
+        "description": "Do stop",
+        "operationId": "Golden_Service_stop",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "response": {
+                      "type": "string",
+                      "description": "Service command output"
+                    }
+                  },
+                  "required": [
+                    "response"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/service/restart": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "restart",
+        "description": "Do restart",
+        "operationId": "Golden_Service_restart",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "response": {
+                      "type": "string",
+                      "description": "Service command output"
+                    }
+                  },
+                  "required": [
+                    "response"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/service/reconfigure": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "reconfigure",
+        "description": "Do reconfigure",
+        "operationId": "Golden_Service_reconfigure",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "failed"
+                      ],
+                      "description": "Reconfigure status"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/service/status": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "status",
+        "description": "status",
+        "operationId": "Golden_Service_status",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "stopped",
+                        "disabled",
+                        "unknown",
+                        "failed",
+                        "update",
+                        "done",
+                        "ok",
+                        "inactive",
+                        "error",
+                        "not found"
+                      ]
+                    },
+                    "widget": {
+                      "type": "object",
+                      "description": "UI widget captions"
+                    }
+                  },
+                  "required": []
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/service/widgetStatus": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "widgetStatus",
+        "description": "widgetStatus",
+        "operationId": "Golden_Service_widgetStatus",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "stopped",
+                        "disabled",
+                        "unknown",
+                        "failed",
+                        "update",
+                        "done",
+                        "ok",
+                        "inactive",
+                        "error",
+                        "not found"
+                      ]
+                    },
+                    "widget": {
+                      "type": "object",
+                      "description": "UI widget captions"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/arp": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "arp",
+        "description": "arp",
+        "operationId": "Golden_Diag_arp",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Dynamic object representing an item in the list"
+                  },
+                  "description": "List of dynamic items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/ndp": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "ndp",
+        "description": "ndp",
+        "operationId": "Golden_Diag_ndp",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Dynamic object representing an item in the list"
+                  },
+                  "description": "List of dynamic items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/log": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "log",
+        "description": "log",
+        "operationId": "Golden_Diag_log",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Dynamic object representing an item in the list"
+                  },
+                  "description": "List of dynamic items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/leases": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "leases",
+        "description": "leases",
+        "operationId": "Golden_Diag_leases",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Dynamic object representing an item in the list"
+                  },
+                  "description": "List of dynamic items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/sessions": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "sessions",
+        "description": "sessions",
+        "operationId": "Golden_Diag_sessions",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Dynamic object representing an item in the list"
+                  },
+                  "description": "List of dynamic items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/states": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "states",
+        "description": "states",
+        "operationId": "Golden_Diag_states",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Dynamic object representing an item in the list"
+                  },
+                  "description": "List of dynamic items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/routes": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "routes",
+        "description": "routes",
+        "operationId": "Golden_Diag_routes",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Dynamic object representing an item in the list"
+                  },
+                  "description": "List of dynamic items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/arpTable": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "arpTable",
+        "description": "arpTable",
+        "operationId": "Golden_Diag_arpTable",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/diag/isEnabled": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "isEnabled",
+        "description": "isEnabled",
+        "operationId": "Golden_Diag_isEnabled",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "string",
+                      "enum": [
+                        "0",
+                        "1"
+                      ],
+                      "description": "Whether feature is enabled (0=false, 1=true)"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/is_enabled": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "is_enabled",
+        "description": "is_enabled",
+        "operationId": "Golden_Diag_is_enabled",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "string",
+                      "enum": [
+                        "0",
+                        "1"
+                      ],
+                      "description": "Whether feature is enabled (0=false, 1=true)"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/stats": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "stats",
+        "description": "stats",
+        "operationId": "Golden_Diag_stats",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Statistics or information object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/info": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "info",
+        "description": "info",
+        "operationId": "Golden_Diag_info",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Statistics or information object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/overview": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "overview",
+        "description": "overview",
+        "operationId": "Golden_Diag_overview",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Statistics or information object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/diag/summary": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "summary",
+        "description": "summary",
+        "operationId": "Golden_Diag_summary",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Statistics or information object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/apply": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "apply",
+        "description": "apply",
+        "operationId": "Golden_Ops_apply",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/flush": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "flush",
+        "description": "flush",
+        "operationId": "Golden_Ops_flush",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/revert": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "revert",
+        "description": "revert",
+        "operationId": "Golden_Ops_revert",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/savepoint": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "savepoint",
+        "description": "savepoint",
+        "operationId": "Golden_Ops_savepoint",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/rollback": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "rollback",
+        "description": "rollback",
+        "operationId": "Golden_Ops_rollback",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/upload": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "upload",
+        "description": "upload",
+        "operationId": "Golden_Ops_upload",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/generate": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "generate",
+        "description": "generate",
+        "operationId": "Golden_Ops_generate",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/kill": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "kill",
+        "description": "kill",
+        "operationId": "Golden_Ops_kill",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/connect": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "connect",
+        "description": "connect",
+        "operationId": "Golden_Ops_connect",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/disconnect": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "disconnect",
+        "description": "disconnect",
+        "operationId": "Golden_Ops_disconnect",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/export": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "export",
+        "description": "export",
+        "operationId": "Golden_Ops_export",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Export data or file content"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/download": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "download",
+        "description": "download",
+        "operationId": "Golden_Ops_download",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Export data or file content"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/dump": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "dump",
+        "description": "dump",
+        "operationId": "Golden_Ops_dump",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Export data or file content"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/rawdump": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "rawdump",
+        "description": "rawdump",
+        "operationId": "Golden_Ops_rawdump",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Export data or file content"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/providers": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "providers",
+        "description": "providers",
+        "operationId": "Golden_Ops_providers",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Export data or file content"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/accounts": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "accounts",
+        "description": "accounts",
+        "operationId": "Golden_Ops_accounts",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Export data or file content"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/templates": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "templates",
+        "description": "templates",
+        "operationId": "Golden_Ops_templates",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Export data or file content"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/list": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "list",
+        "description": "list",
+        "operationId": "Golden_Ops_list",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Object with dynamic keys or array of items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/aliases": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "aliases",
+        "description": "aliases",
+        "operationId": "Golden_Ops_aliases",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Object with dynamic keys or array of items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/countries": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "countries",
+        "description": "countries",
+        "operationId": "Golden_Ops_countries",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Object with dynamic keys or array of items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/groups": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "groups",
+        "description": "groups",
+        "operationId": "Golden_Ops_groups",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Object with dynamic keys or array of items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/users": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "users",
+        "description": "users",
+        "operationId": "Golden_Ops_users",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Object with dynamic keys or array of items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ops/categories": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "categories",
+        "description": "categories",
+        "operationId": "Golden_Ops_categories",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Object with dynamic keys or array of items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/search": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "search",
+        "description": "search",
+        "operationId": "Golden_Plain_search",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "integer"
+                    },
+                    "rowCount": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/find": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "find",
+        "description": "find",
+        "operationId": "Golden_Plain_find",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "integer"
+                    },
+                    "rowCount": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/lookupItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "lookupItem",
+        "description": "lookupItem",
+        "operationId": "Golden_Plain_lookupItem",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "integer"
+                    },
+                    "rowCount": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/get": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Golden_Plain_get",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Resource data"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/add": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "add",
+        "description": "add",
+        "operationId": "Golden_Plain_add",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/set": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "set",
+        "description": "set",
+        "operationId": "Golden_Plain_set",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/update": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "update",
+        "description": "update",
+        "operationId": "Golden_Plain_update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/remove": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "remove",
+        "description": "remove",
+        "operationId": "Golden_Plain_remove",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/del": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "del",
+        "description": "del",
+        "operationId": "Golden_Plain_del",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/delete": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "delete",
+        "description": "delete",
+        "operationId": "Golden_Plain_delete",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/toggle": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "toggle",
+        "description": "toggle",
+        "operationId": "Golden_Plain_toggle",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/setGet": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setGet",
+        "description": "setGet",
+        "operationId": "Golden_Plain_setGet",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Resource data"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/setThing": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setThing",
+        "description": "setThing",
+        "operationId": "Golden_Plain_setThing",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/ping": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "ping",
+        "description": "ping",
+        "operationId": "Golden_Plain_ping",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/plain/noDescription": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "noDescription",
+        "description": "noDescription",
+        "operationId": "Golden_Plain_noDescription",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/item/list": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "list",
+        "description": "list",
+        "operationId": "Golden_Item_list",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/listAll": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "listAll",
+        "description": "listAll",
+        "operationId": "Golden_Item_listAll",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Object with dynamic keys or array of items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/search": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "search",
+        "description": "search",
+        "operationId": "Golden_Item_search",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/find": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "find",
+        "description": "find",
+        "operationId": "Golden_Item_find",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/getItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "getItem",
+        "description": "getItem",
+        "operationId": "Golden_Item_getItem",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/get": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Golden_Item_get",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "goldenwrap": {
+                      "$ref": "#/components/schemas/OPNsenseGoldenItem"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/add": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "add",
+        "description": "add",
+        "operationId": "Golden_Item_add",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/set": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "set",
+        "description": "set",
+        "operationId": "Golden_Item_set",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/update": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "update",
+        "description": "update",
+        "operationId": "Golden_Item_update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/del": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "del",
+        "description": "del",
+        "operationId": "Golden_Item_del",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/toggle": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "toggle",
+        "description": "toggle",
+        "operationId": "Golden_Item_toggle",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/ping": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "ping",
+        "description": "ping",
+        "operationId": "Golden_Item_ping",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/item/setThing": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setThing",
+        "description": "setThing",
+        "operationId": "Golden_Item_setThing",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fallback/settings/get": {
+      "get": {
+        "tags": [
+          "Fallback"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Fallback_Settings_get",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "settings": {
+                      "$ref": "#/components/schemas/OPNsenseFallbackSettings"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fallback/settings/set": {
+      "post": {
+        "tags": [
+          "Fallback"
+        ],
+        "summary": "set",
+        "description": "set",
+        "operationId": "Fallback_Settings_set",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "settings": {
+                    "$ref": "#/components/schemas/OPNsenseFallbackSettings"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/broken/broken/get": {
+      "get": {
+        "tags": [
+          "Broken"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Broken_Broken_get",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Resource data"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/params/get/{uuid}": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Golden_Params_get",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unique ID of the resource"
+          }
+        ],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Resource data"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/params/setValue/{name}": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setValue",
+        "description": "setValue",
+        "operationId": "Golden_Params_setValue",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "name argument of setValue"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/params/fetch/{uuid}": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "fetch",
+        "description": "fetch",
+        "operationId": "Golden_Params_fetch_p1",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unique ID of the resource"
+          }
+        ],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/params/fetch/{uuid}/{page}": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "fetch",
+        "description": "fetch",
+        "operationId": "Golden_Params_fetch",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unique ID of the resource"
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "page argument of fetch"
+          }
+        ],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/params/fetchAll": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "fetchAll",
+        "description": "fetchAll",
+        "operationId": "Golden_Params_fetchAll_p0",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/params/fetchAll/{a}": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "fetchAll",
+        "description": "fetchAll",
+        "operationId": "Golden_Params_fetchAll_p1",
+        "parameters": [
+          {
+            "name": "a",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "a argument of fetchAll"
+          }
+        ],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/params/fetchAll/{a}/{b}": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "fetchAll",
+        "description": "fetchAll",
+        "operationId": "Golden_Params_fetchAll",
+        "parameters": [
+          {
+            "name": "a",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "a argument of fetchAll"
+          },
+          {
+            "name": "b",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "b argument of fetchAll"
+          }
+        ],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/params/apply": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "apply",
+        "description": "apply",
+        "operationId": "Golden_Params_apply",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "apply",
+        "description": "apply",
+        "operationId": "Golden_Params_apply_get",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/params/read": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "read",
+        "description": "read",
+        "operationId": "Golden_Params_read",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "read",
+        "description": "read",
+        "operationId": "Golden_Params_read_post",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/params/updateRead": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "updateRead",
+        "description": "updateRead",
+        "operationId": "Golden_Params_updateRead",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "updateRead",
+        "description": "updateRead",
+        "operationId": "Golden_Params_updateRead_post",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/params/ping": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "ping",
+        "description": "ping",
+        "operationId": "Golden_Params_ping",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/params/multi": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "multi",
+        "description": "multi",
+        "operationId": "Golden_Params_multi",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "multi",
+        "description": "multi",
+        "operationId": "Golden_Params_multi_get",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/params/setBoth": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setBoth",
+        "description": "setBoth",
+        "operationId": "Golden_Params_setBoth",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setBoth",
+        "description": "setBoth",
+        "operationId": "Golden_Params_setBoth_get",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "$ref": "#/components/schemas/StatusResponse"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "example": "saved"
+          },
+          "validations": {
+            "type": "object",
+            "description": "Validation errors if failed"
+          }
+        }
+      },
+      "OptionFieldObject": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "selected": {
+              "type": "integer"
+            }
+          }
+        },
+        "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state.",
+        "example": {
+          "default": {
+            "value": "Default Option",
+            "selected": 0
+          },
+          "custom": {
+            "value": "Custom Option",
+            "selected": 1
+          }
+        }
+      },
+      "OPNsenseGoldenItem": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "string",
+            "description": "Integer value (represented as string)"
+          },
+          "label": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "string",
+            "enum": [
+              "0",
+              "1"
+            ],
+            "description": "Boolean (0=false, 1=true)"
+          },
+          "address": {
+            "type": "string",
+            "format": "ipv4"
+          },
+          "owner": {
+            "type": "string",
+            "description": "UUID reference"
+          },
+          "tags": {
+            "type": "string",
+            "description": "Comma separated values"
+          },
+          "cert": {
+            "type": "string",
+            "description": "Certificate Data"
+          },
+          "contact": {
+            "type": "string",
+            "format": "email"
+          },
+          "iface": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Interface selection. Keys are Interface IDs (e.g., 'lan', 'wan', 'opt1'). Returns a map of interfaces on read, expects a comma-separated string of Interface IDs on write.",
+            "example": {
+              "lan": {
+                "value": "LAN",
+                "selected": 0
+              },
+              "wan": {
+                "value": "WAN",
+                "selected": 1
+              }
+            }
+          },
+          "group": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state.",
+            "example": {
+              "default": {
+                "value": "Default Option",
+                "selected": 0
+              },
+              "custom": {
+                "value": "Custom Option",
+                "selected": 1
+              }
+            }
+          },
+          "loglevel": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state.",
+            "example": {
+              "default": {
+                "value": "Default Option",
+                "selected": 0
+              },
+              "custom": {
+                "value": "Custom Option",
+                "selected": 1
+              }
+            }
+          },
+          "host": {
+            "type": "string"
+          },
+          "rel_count": {
+            "type": "string",
+            "description": "Integer value (represented as string)"
+          },
+          "mode": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OptionFieldObject"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "slow"
+                ],
+                "description": "Selected option value (string from enum)."
+              },
+              {
+                "type": "array",
+                "items": {},
+                "maxItems": 0,
+                "description": "Empty list"
+              }
+            ],
+            "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state."
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OptionFieldObject"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "alpha",
+                  "beta",
+                  "fast"
+                ],
+                "description": "Selected option value (string from enum)."
+              },
+              {
+                "type": "array",
+                "items": {},
+                "maxItems": 0,
+                "description": "Empty list"
+              }
+            ],
+            "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state."
+          },
+          "flavor": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OptionFieldObject"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "gamma",
+                  "delta"
+                ],
+                "description": "Selected option value (string from enum)."
+              },
+              {
+                "type": "array",
+                "items": {},
+                "maxItems": 0,
+                "description": "Empty list"
+              }
+            ],
+            "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state."
+          },
+          "shape": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OptionFieldObject"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "round"
+                ],
+                "description": "Selected option value (string from enum)."
+              },
+              {
+                "type": "array",
+                "items": {},
+                "maxItems": 0,
+                "description": "Empty list"
+              }
+            ],
+            "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state."
+          },
+          "short": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state.",
+            "example": {
+              "default": {
+                "value": "Default Option",
+                "selected": 0
+              },
+              "custom": {
+                "value": "Custom Option",
+                "selected": 1
+              }
+            }
+          },
+          "bare": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state.",
+            "example": {
+              "default": {
+                "value": "Default Option",
+                "selected": 0
+              },
+              "custom": {
+                "value": "Custom Option",
+                "selected": 1
+              }
+            }
+          },
+          "nets": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OptionFieldObject"
+              },
+              {
+                "type": "string",
+                "description": "Comma-separated list of NetworkField values."
+              },
+              {
+                "type": "array",
+                "items": {},
+                "maxItems": 0,
+                "description": "Empty list"
+              }
+            ],
+            "description": "List of NetworkField values. Returns a map on read, expects a string on write."
+          },
+          "names": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OptionFieldObject"
+              },
+              {
+                "type": "string",
+                "description": "Comma-separated list of TextField values."
+              },
+              {
+                "type": "array",
+                "items": {},
+                "maxItems": 0,
+                "description": "Empty list"
+              }
+            ],
+            "description": "List of TextField values. Returns a map on read, expects a string on write."
+          },
+          "single": {
+            "type": "string",
+            "format": "ipv4"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule_name": {
+                  "type": "string"
+                },
+                "rule_count": {
+                  "type": "string",
+                  "description": "Integer value (represented as string)"
+                }
+              }
+            }
+          },
+          "empty_rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "general": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "string",
+                "enum": [
+                  "0",
+                  "1"
+                ],
+                "description": "Boolean (0=false, 1=true)"
+              },
+              "note": {
+                "type": "string"
+              },
+              "inner": {
+                "type": "object",
+                "properties": {
+                  "deep": {
+                    "type": "string",
+                    "description": "Integer value (represented as string)"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "OPNsenseGoldenItemSearch": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "example": 1
+          },
+          "rowCount": {
+            "type": "integer",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "example": 50
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OPNsenseGoldenItem"
+            }
+          }
+        }
+      },
+      "OPNsenseFallbackSettings": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "string",
+            "enum": [
+              "0",
+              "1"
+            ],
+            "description": "Boolean (0=false, 1=true)"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "OPNsenseFallbackSettingsSearch": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "example": 1
+          },
+          "rowCount": {
+            "type": "integer",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "example": 50
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OPNsenseFallbackSettings"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic"
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization"
+      }
+    }
+  },
+  "security": [
+    {
+      "basicAuth": []
+    },
+    {
+      "apiKey": []
+    }
+  ]
+}

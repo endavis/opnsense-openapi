@@ -1,0 +1,5 @@
+<model>
+  <mount>//OPNsense/Fallback</mount>
+  <enabled type="BooleanField"/>
+  <name type="TextField"/>
+</model>
