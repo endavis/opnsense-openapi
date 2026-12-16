@@ -50,7 +50,8 @@ class SpecValidator:
 
         for path, methods in paths.items():
             if count >= max_endpoints:
-                break
+                # Equivalent mutant: break and return both end the generator.
+                break  # pragma: no mutate
 
             # Only check GET requests
             if "get" not in methods:
