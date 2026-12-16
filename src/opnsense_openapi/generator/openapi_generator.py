@@ -89,8 +89,10 @@ class OpenApiGenerator:
         """
         self.output_dir = output_dir
         self.output_dir.mkdir(parents=True, exist_ok=True)
-        self.spec: dict[str, Any] = {}
-        self.models_dir: Path | None = None
+        # Equivalent mutant: replaced in generate() before use.
+        self.spec: dict[str, Any] = {}  # pragma: no mutate
+        # Equivalent mutant: set in generate() before use.
+        self.models_dir: Path | None = None  # pragma: no mutate
 
     def generate(
         self,
@@ -250,7 +252,8 @@ class OpenApiGenerator:
             field_name = elem.tag
             # Skip comments or odd tags (ET yields non-str tags for comments/PIs)
             if not isinstance(field_name, str):
-                continue  # type: ignore[unreachable]
+                # Equivalent mutant: unreachable, ET.parse drops comments.
+                continue  # type: ignore[unreachable]  # pragma: no mutate
 
             if "type" in elem.attrib:
                 field_type = elem.attrib["type"]
@@ -413,8 +416,10 @@ class OpenApiGenerator:
         controller: str,
         action: str,
         schema_name: str | None,
-        http_method: str = "POST",
-        description: str = "",
+        # Equivalent mutant: every caller passes it.
+        http_method: str = "POST",  # pragma: no mutate
+        # Equivalent mutant: every caller passes it.
+        description: str = "",  # pragma: no mutate
         response_wrapper: str | None = None,
         path_parameters: list[str] | None = None,
         optional_parameters: list[str] | None = None,

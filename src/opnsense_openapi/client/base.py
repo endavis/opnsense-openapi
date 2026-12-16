@@ -554,7 +554,8 @@ class OPNsenseClient:
             ("diagnostics", "system", "systemInformation"),
         ]
 
-        last_error: Exception | None = None
+        # Equivalent mutant: only truth-tested.
+        last_error: Exception | None = None  # pragma: no mutate
         for module, controller, command in version_endpoints:
             try:
                 response: dict[str, Any] = self._send_get(module, controller, command)
@@ -714,9 +715,11 @@ class OPNsenseClient:
         Raises:
             RuntimeError: If OpenAPI wrapper is not available
         """
-        if self._openapi is None:
+        # Equivalent mutant: self.openapi below initializes lazily.
+        if self._openapi is None:  # pragma: no mutate
             # force initialization of _openapi property
-            _ = self.openapi
+            # Equivalent mutant: self.openapi below initializes lazily.
+            _ = self.openapi  # pragma: no mutate
         return self.openapi.list_endpoints()
 
     def get_endpoint_info(self, path_template: str, method: str = "GET") -> SuggestedParameters:
@@ -733,7 +736,9 @@ class OPNsenseClient:
             RuntimeError: If OpenAPI wrapper is not available
             KeyError: If endpoint not found in spec
         """
-        if self._openapi is None:
+        # Equivalent mutant: self.openapi below initializes lazily.
+        if self._openapi is None:  # pragma: no mutate
             # force initialization of _openapi property
-            _ = self.openapi
+            # Equivalent mutant: self.openapi below initializes lazily.
+            _ = self.openapi  # pragma: no mutate
         return self.openapi.suggest_parameters(path_template, method)

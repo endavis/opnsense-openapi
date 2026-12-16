@@ -225,8 +225,10 @@ class ControllerParser:
         """
         endpoints: list[ApiEndpoint] = []
         seen: set[str] = set()
-        model_class: str | None = None
-        model_name: str | None = None
+        # Equivalent mutant: first pass computes '' or current.x.
+        model_class: str | None = None  # pragma: no mutate
+        # Equivalent mutant: first pass computes '' or current.x.
+        model_name: str | None = None  # pragma: no mutate
         visited: set[str] = set()
         current: _ClassInfo | None = info
 

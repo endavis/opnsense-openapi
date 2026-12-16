@@ -341,7 +341,11 @@ class APIWrapper:
         return self._describe_schema(resolved)
 
     def _get_response_schema(
-        self, path_template: str, method: str, status_code: str = "200"
+        # Equivalent mutant: the only caller passes status_code.
+        self,
+        path_template: str,
+        method: str,
+        status_code: str = "200",  # pragma: no mutate
     ) -> dict[str, Any]:
         """Return the resolved JSON Schema dict for the response if present."""
         op: dict[str, Any] = self._get_operation(path_template, method)
