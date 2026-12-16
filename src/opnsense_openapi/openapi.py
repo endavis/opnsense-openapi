@@ -148,22 +148,22 @@ class APIWrapper:
         if cache_key in self._operation_cache:
             return self._operation_cache[cache_key]
 
-        path_item: dict[str, Any] = self.api_spec["paths"].get(api_path, {})
-        if path_item == {}:
+        if api_path not in self.api_spec["paths"]:
             available_paths: list[str] = list(self.api_spec["paths"].keys())
             raise KeyError(
                 f"Path not found in API spec: {api_path}. "
                 f"Available paths: {', '.join(available_paths[:5])}"
                 + (f" ... ({len(available_paths) - 5} more)" if len(available_paths) > 5 else "")
             )
-        operation: dict[str, Any] = path_item.get(method, {})
-        if operation == {}:
+        path_item: dict[str, Any] = self.api_spec["paths"][api_path]
+        if method not in path_item:
             available_methods: list[str] = [m.upper() for m in path_item]
             raise KeyError(
                 f"Method '{method.upper()}' not found for path: {api_path}. "
                 f"Available methods: {', '.join(available_methods)}"
             )
 
+        operation: dict[str, Any] = path_item[method]
         self._operation_cache[cache_key] = operation
         return operation
 

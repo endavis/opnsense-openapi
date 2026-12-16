@@ -804,6 +804,37 @@ def test_get_operation_caches_per_path_and_method(tmp_path: Path) -> None:
     assert wrapper._get_operation("/a", "GET")["summary"] == "A"
 
 
+@pytest.mark.parametrize("method", ["post", "POST", "PoSt"])
+def test_get_operation_returns_empty_operation(tmp_path: Path, method: str) -> None:
+    """An existing empty operation resolves regardless of method casing."""
+    wrapper = _wrapper_for(tmp_path, {"paths": {"/x": {"post": {}}}})
+
+    operation = wrapper._get_operation("/x", method)
+
+    assert operation == {}
+    assert operation is wrapper.api_spec["paths"]["/x"]["post"]
+
+
+def test_get_operation_caches_empty_operation(tmp_path: Path) -> None:
+    """An empty operation remains cached under the normalized method name."""
+    wrapper = _wrapper_for(tmp_path, {"paths": {"/x": {"post": {}}}})
+    operation = wrapper._get_operation("/x", "PoSt")
+    wrapper.api_spec["paths"].clear()
+
+    assert wrapper._get_operation("/x", "POST") is operation
+    assert wrapper._get_operation("/x", "post") is operation
+
+
+def test_get_operation_empty_path_item_reports_missing_method(tmp_path: Path) -> None:
+    """An existing empty path has no methods, rather than being a missing path."""
+    wrapper = _wrapper_for(tmp_path, {"paths": {"/x": {}}})
+
+    with pytest.raises(KeyError) as exc:
+        wrapper._get_operation("/x", "PoSt")
+
+    assert exc.value.args[0] == "Method 'POST' not found for path: /x. Available methods: "
+
+
 def test_list_endpoints_prefers_summary_over_description(tmp_path: Path) -> None:
     """A present summary wins over the description."""
     spec = {"paths": {"/x": {"get": {"summary": "Short", "description": "Long. Text"}}}}
