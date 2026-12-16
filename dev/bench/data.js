@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797442726892,
+  "lastUpdate": 1797443721161,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2508,6 +2508,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00003833255508232288",
             "extra": "mean: 1.00251367699528 msec\nrounds: 1065"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6f770648d08c9482d94d8e3cea6dfc31aa0bde44",
+          "message": "chore(test): kill surviving mutants in client/base.py (merges PR #246, addresses #241)\n\nAdds behavior tests for the real gaps among #241's 125 survivors:\n\n- _auto_generate_client: the exact openapi-python-client command line,\n  the config file content (read during the mocked call), the temp-file\n  cleanup after success and failure, and the stderr rendering in the\n  failure message\n- OPNsenseClient: constructor defaults and httpx.Client arguments, auth\n  precedence, base-URL handling, detect_version's endpoint order and\n  error reporting, and get_endpoint_info's default method\n- strict mode: UnknownEndpointError details, version fallback, and the\n  allowed-methods and suggestions text\n\n`uv run mutmut run \"opnsense_openapi.client.base.*\"` leaves 27\nsurvivors, down from 125; all are equivalent (listed in the PR). No\nproduction code changes.\n\nAddresses #241\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T17:54:39Z",
+          "tree_id": "044333e304829f8c862beba0708c1b0d9048be22",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/6f770648d08c9482d94d8e3cea6dfc31aa0bde44"
+        },
+        "date": 1797443720275,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 510.2524268632224,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00010297745425747109",
+            "extra": "mean: 1.9598142945590706 msec\nrounds: 533"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 682.2222441070758,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00002725967479432453",
+            "extra": "mean: 1.465797998581601 msec\nrounds: 705"
           }
         ]
       }
