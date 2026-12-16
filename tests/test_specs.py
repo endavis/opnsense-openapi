@@ -10,6 +10,7 @@ import pytest
 
 from opnsense_openapi import find_best_matching_spec, get_spec_path, list_available_specs
 from opnsense_openapi.specs import (
+    _normalize_version,
     _version_key,
     latest_spec_per_series,
     newest_spec_version,
@@ -324,3 +325,94 @@ def test_latest_spec_per_series_bundled_matches_newest_spec_version() -> None:
     assert len(series) == len(set(series))
     for version, major_minor in zip(result, series, strict=True):
         assert version == newest_spec_version(major_minor)
+
+
+# --- Mutation-gap tests (#244): error messages and edge inputs ------------
+
+
+def test_get_spec_path_error_lists_available_versions(tmp_path: Path) -> None:
+    _patched_specs_dir(tmp_path, ["40.1.2", "41.1.1"])
+    with (
+        patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path),
+        pytest.raises(FileNotFoundError) as exc_info,
+    ):
+        get_spec_path("99.1.1")
+    assert str(exc_info.value).endswith("Available versions: 40.1.2, 41.1.1")
+
+
+def test_find_best_matching_spec_two_part_version_is_accepted(tmp_path: Path) -> None:
+    """``X.Y`` is a valid version shape: it is matched against its series."""
+    _patched_specs_dir(tmp_path, ["40.1.2"])
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path):
+        assert find_best_matching_spec("40.1", mode="highest").name == "opnsense-40.1.2.json"
+
+
+def test_find_best_matching_spec_one_part_version_message(tmp_path: Path) -> None:
+    _patched_specs_dir(tmp_path, ["40.1.2"])
+    with (
+        patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path),
+        pytest.raises(FileNotFoundError) as exc_info,
+    ):
+        find_best_matching_spec("40")
+    assert str(exc_info.value) == "Invalid version format: 40"
+
+
+def test_find_best_matching_spec_no_series_message_lists_versions(tmp_path: Path) -> None:
+    _patched_specs_dir(tmp_path, ["40.1.2", "41.1.1"])
+    with (
+        patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path),
+        pytest.raises(FileNotFoundError) as exc_info,
+    ):
+        find_best_matching_spec("50.9.1")
+    assert str(exc_info.value).endswith("Available versions: 40.1.2, 41.1.1")
+
+
+def test_find_best_matching_spec_floor_message_lists_series_versions(tmp_path: Path) -> None:
+    _patched_specs_dir(tmp_path, ["40.1.5", "40.1.7", "41.1.1"])
+    with (
+        patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path),
+        pytest.raises(FileNotFoundError) as exc_info,
+    ):
+        find_best_matching_spec("40.1.2")
+    assert str(exc_info.value).endswith("Available 40.1.x versions: 40.1.5, 40.1.7")
+
+
+def test_normalize_version_strips_only_last_component_suffix() -> None:
+    assert _normalize_version("26.1.6_2") == "26.1.6"
+    # Only the last component is cleaned; an underscore elsewhere is left alone.
+    assert _normalize_version("26.1_2.6") == "26.1_2.6"
+    assert _normalize_version("26_1.6") == "26_1.6"
+    # The suffix is everything from the first underscore of the last component.
+    assert _normalize_version("26.1.6_2_3") == "26.1.6"
+
+
+def test_newest_spec_version_bad_input_message() -> None:
+    with pytest.raises(ValueError, match=r"major_minor must look like 'X\.Y', got '26\.1\.6'"):
+        newest_spec_version("26.1.6")
+
+
+def test_newest_spec_version_no_match_message(tmp_path: Path) -> None:
+    _patched_specs_dir(tmp_path, ["40.1.2", "41.1.1"])
+    with (
+        patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path),
+        pytest.raises(FileNotFoundError) as exc_info,
+    ):
+        newest_spec_version("50.9")
+    assert str(exc_info.value) == (
+        "No bundled spec found for 50.9. Available versions: 40.1.2, 41.1.1"
+    )
+
+
+def test_newest_spec_version_empty_dir_message(tmp_path: Path) -> None:
+    with (
+        patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path),
+        pytest.raises(FileNotFoundError) as exc_info,
+    ):
+        newest_spec_version()
+    assert str(exc_info.value) == "No bundled spec found for any version. Available versions: "
+
+
+def test_latest_spec_per_series_orders_series_numerically(tmp_path: Path) -> None:
+    """24.10 sorts after 24.7 even though '24.10.1' < '24.7.2' as strings."""
+    _touch_specs(tmp_path, ["opnsense-24.10.1.json", "opnsense-24.7.2.json"])
+    assert latest_spec_per_series(tmp_path) == ["24.7.2", "24.10.1"]
