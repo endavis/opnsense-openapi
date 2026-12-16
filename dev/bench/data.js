@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797441584252,
+  "lastUpdate": 1797442726892,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2470,6 +2470,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00004173339237663244",
             "extra": "mean: 1.4794496838333697 msec\nrounds: 699"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9e5daee2a8e3faa64386b8b25d25e57149519122",
+          "message": "chore(test): kill surviving mutants in parser/controller_parser.py (merges PR #245, addresses #242)\n\nAdds behavior tests to tests/test_parser.py for the real gaps among\n#242's 84 survivors. They pin _guess_http_method's GET keywords (each\nof list, export, show, fetch, info, overview and status alone makes a\nGET endpoint), class-file parsing (namespace, use imports, extends),\ninheritance merging, method-body extraction and docblock descriptions.\nMost drive parse_controller_file and parse_directory with PHP fixtures.\n\n`uv run mutmut run \"opnsense_openapi.parser.controller_parser.*\"`\nleaves 27 survivors, down from 84; all are equivalent (listed in the\nPR). No production code changes.\n\nAddresses #242\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1scZ3Ysa2Njj2SWPke7\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-16T17:38:01Z",
+          "tree_id": "29e00899912847a5f46b749bacb561687607c1e4",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/9e5daee2a8e3faa64386b8b25d25e57149519122"
+        },
+        "date": 1797442725565,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 470.9249578051176,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0013386464201626143",
+            "extra": "mean: 2.1234805746138203 msec\nrounds: 583"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 997.4926257337316,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00003833255508232288",
+            "extra": "mean: 1.00251367699528 msec\nrounds: 1065"
           }
         ]
       }
