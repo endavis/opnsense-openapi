@@ -5,7 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## v0.9.0 (2026-12-16)
+
+### BREAKING CHANGE
+
+- doit task names changed with no aliases (e.g. check ->
+code_check, test -> code_test, issue -> issue_create, pr -> pr_create,
+generate -> code_generate). See ADR-9033 for the full table.
+
+### Feat
+
+- add specs for OPNsense 26.7.8 through 26.7.11 (merges PR #264, addresses #249)
+- generate matrix tests the latest point release of every series (merges PR #179, addresses #178)
+
+### Fix
+
+- keep the request body on the extra POST of a GET-primary endpoint (merges PR #263, addresses #250)
+- treat an empty OpenAPI operation as present in _get_operation (merges PR #262, addresses #251)
+
+### Refactor
+
+- remove the no-op post_patterns block from _guess_http_method (merges PR #260, addresses #252)
+
+## v0.8.1 (2026-11-05)
 
 ### Fix
 
