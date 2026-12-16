@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 import httpx
@@ -266,3 +267,198 @@ def test_validate_endpoints_max_endpoints_limit(
 
     results = list(validator.validate_endpoints(max_endpoints=2))
     assert len(results) == 2  # Only 2 endpoints should be processed
+
+
+# ------------------- Mutation-triage behavior tests (#235) -------------------
+
+
+def _validator_for(tmp_path: Path, client: MagicMock, spec: dict[str, Any]) -> SpecValidator:
+    """Write ``spec`` under ``tmp_path`` and build a ``SpecValidator`` over it."""
+    spec_file = tmp_path / "triage_spec.json"
+    spec_file.write_text(json.dumps(spec))
+    return SpecValidator(client, spec_file)
+
+
+def _json_get(schema: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Return a GET operation whose 200 response expects JSON with ``schema``."""
+    block: dict[str, Any] = {} if schema is None else {"schema": schema}
+    return {"get": {"responses": {"200": {"content": {"application/json": block}}}}}
+
+
+def test_validator_builds_resolver_from_spec(mock_client: MagicMock, mock_spec_path: Path) -> None:
+    """The ref resolver is based on the spec file's location and holds the spec."""
+    validator = SpecValidator(mock_client, mock_spec_path)
+    assert validator.resolver.base_uri == f"file://{mock_spec_path.absolute()}"
+    assert validator.resolver.referrer == validator.spec
+
+
+def test_validate_endpoints_default_limit_is_fifty(tmp_path: Path, mock_client: MagicMock) -> None:
+    """Without ``max_endpoints`` at most 50 endpoints are checked."""
+    mock_client._client.get.return_value = httpx.Response(200, json={})
+    spec = {"paths": {f"/api/e{i}": _json_get({"type": "object"}) for i in range(51)}}
+    results = list(_validator_for(tmp_path, mock_client, spec).validate_endpoints())
+    assert len(results) == 50
+
+
+def test_validate_endpoints_spec_without_paths_yields_nothing(
+    tmp_path: Path, mock_client: MagicMock
+) -> None:
+    """A spec with no ``paths`` produces no results and no requests."""
+    validator = _validator_for(tmp_path, mock_client, {"openapi": "3.0.3"})
+    assert list(validator.validate_endpoints()) == []
+    mock_client._client.get.assert_not_called()
+
+
+def test_validate_endpoints_skipped_paths_do_not_stop_the_crawl(
+    tmp_path: Path, mock_client: MagicMock
+) -> None:
+    """Non-GET, parameterised and dangerous paths are skipped, later paths still run."""
+    mock_client._client.get.return_value = httpx.Response(200, json={})
+    spec = {
+        "paths": {
+            "/api/post/only": {"post": {}},
+            "/api/with/{id}": _json_get({"type": "object"}),
+            "/api/core/reboot": _json_get({"type": "object"}),
+            "/api/safe": _json_get({"type": "object"}),
+        }
+    }
+    results = list(_validator_for(tmp_path, mock_client, spec).validate_endpoints())
+    assert [r["path"] for r in results] == ["/api/safe"]
+    mock_client._client.get.assert_called_once_with("http://localhost/api/safe")
+
+
+@pytest.mark.parametrize("word", ["reboot", "poweroff", "halt", "delete", "destroy"])
+def test_validate_endpoints_skips_each_dangerous_word(
+    tmp_path: Path, mock_client: MagicMock, word: str
+) -> None:
+    """Each dangerous keyword excludes a path from the crawl, whatever its case."""
+    mock_client._client.get.return_value = httpx.Response(200, json={})
+    spec = {
+        "paths": {
+            f"/api/a/{word}": _json_get({"type": "object"}),
+            f"/api/b/{word.upper()}": _json_get({"type": "object"}),
+            "/api/ok": _json_get({"type": "object"}),
+        }
+    }
+    results = list(_validator_for(tmp_path, mock_client, spec).validate_endpoints())
+    assert [r["path"] for r in results] == ["/api/ok"]
+
+
+def test_validate_endpoints_result_shape_and_url(tmp_path: Path, mock_client: MagicMock) -> None:
+    """A valid endpoint is requested at base_url + path and reported in full."""
+    mock_client._client.get.return_value = httpx.Response(
+        200, json={"a": 1}, headers={"Content-Type": "application/json"}
+    )
+    spec = {"paths": {"/api/x": _json_get({"type": "object"})}}
+    results = list(_validator_for(tmp_path, mock_client, spec).validate_endpoints())
+    assert results == [
+        {"path": "/api/x", "method": "GET", "valid": True, "error": None, "status": 200}
+    ]
+    mock_client._client.get.assert_called_once_with("http://localhost/api/x")
+
+
+def test_validate_endpoints_request_failure_reports_error_with_zero_status(
+    tmp_path: Path, mock_client: MagicMock
+) -> None:
+    """A request that raises is reported with its message and status 0."""
+    mock_client._client.get.side_effect = RuntimeError("boom")
+    spec = {"paths": {"/api/x": _json_get({"type": "object"})}}
+    results = list(_validator_for(tmp_path, mock_client, spec).validate_endpoints())
+    assert results == [
+        {"path": "/api/x", "method": "GET", "valid": False, "error": "boom", "status": 0}
+    ]
+
+
+def test_validate_endpoints_missing_content_type_header(
+    tmp_path: Path, mock_client: MagicMock
+) -> None:
+    """A 200 without Content-Type is a mismatch reported with an empty type."""
+    mock_client._client.get.return_value = httpx.Response(200, content=b"x")
+    spec = {"paths": {"/api/x": _json_get({"type": "object"})}}
+    result = next(_validator_for(tmp_path, mock_client, spec).validate_endpoints())
+    assert result["valid"] is False
+    assert result["error"] == (
+        "Content-Type mismatch: Server returned '' but schema expected 'application/json'."
+    )
+
+
+def test_validate_endpoints_content_type_mismatch_message(
+    tmp_path: Path, mock_client: MagicMock
+) -> None:
+    """The mismatch message names the lower-cased server content type."""
+    mock_client._client.get.return_value = httpx.Response(
+        200, content=b"x", headers={"Content-Type": "Text/CSV"}
+    )
+    spec = {"paths": {"/api/x": _json_get({"type": "object"})}}
+    result = next(_validator_for(tmp_path, mock_client, spec).validate_endpoints())
+    assert result["error"] == (
+        "Content-Type mismatch: Server returned 'text/csv' but schema expected 'application/json'."
+    )
+
+
+def test_validate_endpoints_skipped_validation_message(
+    tmp_path: Path, mock_client: MagicMock
+) -> None:
+    """A 200 whose spec does not expect JSON is valid, with a note naming the content type."""
+    mock_client._client.get.return_value = httpx.Response(
+        200, content=b"a,b", headers={"Content-Type": "text/csv"}
+    )
+    spec = {"paths": {"/api/x": {"get": {"responses": {"200": {"description": "csv"}}}}}}
+    result = next(_validator_for(tmp_path, mock_client, spec).validate_endpoints())
+    assert result["valid"] is True
+    assert result["error"] == (
+        "Schema does not explicitly expect JSON for 200 OK. "
+        "Server returned 'text/csv'. Skipped content validation."
+    )
+
+
+def test_validate_endpoints_schema_mismatch_reports_dotted_path(
+    tmp_path: Path, mock_client: MagicMock
+) -> None:
+    """A nested mismatch names the failing field with a dotted path."""
+    mock_client._client.get.return_value = httpx.Response(
+        200, json={"a": {"b": "no"}}, headers={"Content-Type": "application/json"}
+    )
+    schema = {
+        "type": "object",
+        "properties": {"a": {"type": "object", "properties": {"b": {"type": "integer"}}}},
+    }
+    result = next(
+        _validator_for(
+            tmp_path, mock_client, {"paths": {"/api/x": _json_get(schema)}}
+        ).validate_endpoints()
+    )
+    assert result["valid"] is False
+    assert result["error"] == "Schema mismatch: 'no' is not of type 'integer' (at a.b)"
+
+
+def test_validate_endpoints_missing_schema_key_reports_definition_missing(
+    tmp_path: Path, mock_client: MagicMock
+) -> None:
+    """``application/json`` content with no ``schema`` is reported, not raised."""
+    mock_client._client.get.return_value = httpx.Response(
+        200, json={}, headers={"Content-Type": "application/json"}
+    )
+    result = next(
+        _validator_for(
+            tmp_path, mock_client, {"paths": {"/api/x": _json_get(None)}}
+        ).validate_endpoints()
+    )
+    assert result["valid"] is False
+    assert result["error"] == "Schema definition missing for application/json"
+
+
+def test_validate_endpoints_resolves_component_refs(tmp_path: Path, mock_client: MagicMock) -> None:
+    """``$ref`` response schemas resolve against the spec's components."""
+    mock_client._client.get.return_value = httpx.Response(
+        200, json={"n": 1}, headers={"Content-Type": "application/json"}
+    )
+    spec = {
+        "paths": {"/api/x": _json_get({"$ref": "#/components/schemas/Thing"})},
+        "components": {
+            "schemas": {"Thing": {"type": "object", "properties": {"n": {"type": "integer"}}}}
+        },
+    }
+    result = next(_validator_for(tmp_path, mock_client, spec).validate_endpoints())
+    assert result["valid"] is True
+    assert result["error"] is None
