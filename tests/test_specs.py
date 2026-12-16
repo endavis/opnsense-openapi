@@ -52,6 +52,13 @@ def test_find_best_matching_spec_exact() -> None:
         assert path.exists()
 
 
+def test_find_best_matching_spec_exact_for_26_7_11() -> None:
+    """26.7.11 resolves to its own bundled spec, not a floor fallback."""
+    path = find_best_matching_spec("26.7.11")
+    assert path.name == "opnsense-26.7.11.json"
+    assert path.exists()
+
+
 def test_find_best_matching_spec_fallback() -> None:
     """A request above the highest committed patch falls back to that patch.
 
