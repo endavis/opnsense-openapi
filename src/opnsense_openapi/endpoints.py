@@ -13,10 +13,9 @@ from functools import cache
 from pathlib import Path
 
 from opnsense_openapi.specs import (
-    _version_key,
+    InvalidVersionError,
+    _resolve_spec,
     find_best_matching_spec,
-    get_spec_path,
-    list_available_specs,
 )
 
 _REPEATED_SLASH_RE = re.compile(r"/{2,}")
@@ -32,12 +31,14 @@ def _resolve_spec_path(version: str) -> Path:
         Path to the best matching spec.
 
     Raises:
-        FileNotFoundError: If the version is malformed or has no spec at or below it.
+        FileNotFoundError: If the version is malformed or older than every bundled spec.
     """
     try:
         return find_best_matching_spec(version, mode="floor")
-    except ValueError as exc:
-        raise FileNotFoundError(f"Invalid version {version!r}: {exc}") from exc
+    except InvalidVersionError as exc:
+        raise FileNotFoundError(
+            f"Invalid version {version!r}: expected X.Y, X.Y.Z or a pre-release such as X.Y.r2"
+        ) from exc
 
 
 @cache
@@ -146,13 +147,16 @@ def endpoint_exists(path: str, method: str = "GET", *, version: str) -> bool:
     Args:
         path: Endpoint path (e.g., ``"core/tunables/addItem"``).
         method: HTTP method, compared case-insensitively.
-        version: OPNsense version (e.g., ``"26.1.6"`` or ``"26.1.6_2"``).
+        version: OPNsense version (e.g., ``"26.1.6"``, ``"26.1.6_2"`` or
+            ``"26.7.11p3"``). A version in a series with no bundled spec is
+            answered from the newest older spec, with a logged warning.
 
     Returns:
         ``True`` if the path exists in the resolved spec with that method.
 
     Raises:
-        FileNotFoundError: If the version cannot be resolved to a bundled spec.
+        FileNotFoundError: If the version is not a version string or is older
+            than every bundled spec.
     """
     spec_path = _resolve_spec_path(version)
     found = _lookup(path, spec_path)
@@ -183,13 +187,13 @@ def _lookup(path: str, spec_path: Path) -> tuple[str, frozenset[str]] | None:
 def resolve_validation_spec(version: str) -> Path:
     """Resolve the spec used to validate calls against a box of ``version``.
 
-    Uses floor matching inside the box's ``major.minor`` series. When that
-    series has no spec at or below the version (a box newer than every bundled
-    series, or in a series with no bundled spec), falls back to the highest
-    bundled spec at or below the version across all series.
+    Applies the same rule as :func:`opnsense_openapi.specs.find_best_matching_spec`:
+    floor matching inside the box's ``major.minor`` series, then the newest
+    older spec of any series. Unlike that function it does not log, because the
+    client warns about every version that is not covered by a bundled spec.
 
     Args:
-        version: OPNsense version string (``_N`` suffix ignored).
+        version: OPNsense version string (``_N`` and ``pN`` suffixes ignored).
 
     Returns:
         Path to the spec file.
@@ -198,19 +202,13 @@ def resolve_validation_spec(version: str) -> Path:
         RuntimeError: If the version is malformed or older than every bundled spec.
     """
     try:
-        return _resolve_spec_path(version)
-    except FileNotFoundError:
-        pass
-    try:
-        key = _version_key(version)
-    except ValueError as exc:
+        return _resolve_spec(version, "floor")[0]
+    except InvalidVersionError as exc:
         raise RuntimeError(f"Cannot validate endpoints: invalid version {version!r}") from exc
-    below = [v for v in list_available_specs() if _version_key(v) <= key]
-    if not below:
+    except FileNotFoundError as exc:
         raise RuntimeError(
             f"Cannot validate endpoints: no bundled spec at or below version {version!r}"
-        )
-    return get_spec_path(below[-1])
+        ) from exc
 
 
 def suggest_endpoints(path: str, spec_path: Path, limit: int = 3) -> list[str]:

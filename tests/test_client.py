@@ -179,11 +179,11 @@ def test_auto_generate_client_spec_missing() -> None:
     from opnsense_openapi.client.base import _auto_generate_client
 
     with pytest.raises(RuntimeError) as exc_info:
-        _auto_generate_client("99.99.99")
+        _auto_generate_client("1.1.1")
 
     msg = str(exc_info.value)
-    assert "No OpenAPI spec for version 99.99.99" in msg
-    assert "opnsense-openapi generate 99.99.99" in msg
+    assert "No OpenAPI spec for version 1.1.1" in msg
+    assert "opnsense-openapi generate 1.1.1" in msg
 
 
 def test_auto_generate_client_spec_exists() -> None:
@@ -221,7 +221,7 @@ def test_api_property_no_spec_error_message() -> None:
         base_url="https://opnsense.local",
         api_key="test_key",
         api_secret="test_secret",
-        spec_version="99.99.99",  # Non-existent version
+        spec_version="1.1.1",  # Non-existent version
         auto_detect_version=False,
     )
 
@@ -229,8 +229,8 @@ def test_api_property_no_spec_error_message() -> None:
         _ = client.api
 
     error_msg = str(exc_info.value)
-    assert "No OpenAPI spec for version 99.99.99" in error_msg
-    assert "opnsense-openapi generate 99.99.99" in error_msg
+    assert "No OpenAPI spec for version 1.1.1" in error_msg
+    assert "opnsense-openapi generate 1.1.1" in error_msg
 
 
 def test_api_property_cli_missing_error_message(tmp_path: Path) -> None:

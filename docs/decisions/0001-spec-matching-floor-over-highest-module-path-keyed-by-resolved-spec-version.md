@@ -27,6 +27,21 @@ The legacy "highest" behavior remains available via
 `find_best_matching_spec(version, mode="highest")` for callers that
 want it.
 
+Amended for #283 and #278:
+
+- **Cross-series rule.** When the requested `major.minor` series has no spec
+  to pick (a series with no bundled spec, or a pre-release below every spec
+  of its series), `find_best_matching_spec` returns the newest older spec of
+  any series and logs a warning. It is the only implementation of the rule:
+  the clients, the CLI, `endpoint_exists` and strict mode all use it. A
+  version older than every bundled spec still raises `FileNotFoundError`.
+- **Suffix handling.** `_N` security-patch and `pN` hotfix suffixes (also
+  combined) and a leading `v` are ignored. Pre-release tags (`X.Y.a`,
+  `X.Y.b`, `X.Y.rN`) order before `X.Y`. A string that is not a version
+  raises `InvalidVersionError`, a `FileNotFoundError` subclass.
+- `is_version_covered` stays `False` for any version that resolves only by
+  floor or fallback.
+
 ## Rationale
 
 Two failure modes in InfraFoundry's direct-API spike against a `26.1.6_2`
@@ -36,8 +51,10 @@ box drove this decision:
    committed and the box reporting `25.7.5`, the resolver returned
    `25.7.7`. Endpoints introduced between `25.7.5` and `25.7.7` then
    appeared in the generated client and surfaced as 404s at runtime.
-   Floor matching biases the client toward a subset that is guaranteed
-   to exist on the box.
+   Floor matching picks the closest earlier description of the box rather
+   than a later one. It is not a guarantee: a point release can remove or
+   reshape endpoints, so the floor spec may list an endpoint the box no
+   longer has. Only a spec for the exact version is exact.
 
 2. **Module-path churn across security patches.** The auto-generator
    keyed its output directory off `version.replace(".", "_")`, so each
@@ -61,14 +78,20 @@ description and changelog flag it explicitly.
   box share a single `generated/v26_1_6/` directory. Old per-revision
   directories (`v26_1_6_2/`) are not auto-deleted; they sit unused.
 - **Floor failure raises.** If no committed spec is at or below the
-  requested version, `find_best_matching_spec` raises `FileNotFoundError`
-  rather than silently returning a spec above the box. CLI surfaces
-  surface this with a clear message.
+  requested version in any series, `find_best_matching_spec` raises
+  `FileNotFoundError` rather than silently returning a spec above the box.
+  A malformed version raises `InvalidVersionError`. The CLI reports both
+  with a clear message and no traceback.
+- **Unbundled series no longer fail.** A box in a series with no bundled
+  spec resolves to the newest older spec with a warning, on every surface.
 
 ## Related Issues
 
 - Issue #34 — refactor: stabilize generated-client module path across
   patch revisions; add closest-floor spec matching
+- Issue #283 — fix: handle release-candidate version strings and unbundled
+  series the same way everywhere
+- Issue #278 — fix: resolve a pN hotfix version such as 26.7.11p3
 
 ## Related Documentation
 
