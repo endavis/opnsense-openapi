@@ -1,10 +1,10 @@
 # OPNsense API Python Wrapper Generator
 
-Auto-generate Python client libraries for the OPNsense API by parsing controller source code from specific OPNsense versions.
+A Python client and OpenAPI toolkit for the OPNsense API. It bundles an OpenAPI spec for each OPNsense release, generated from that release's controller source code.
 
 ## Overview
 
-This tool downloads OPNsense source code from GitHub, parses PHP controller files to extract API endpoint definitions, and generates a type-hinted Python client library that mirrors the OPNsense API structure.
+The generator downloads OPNsense source code from GitHub, parses the PHP controller files to find API endpoints, and writes an OpenAPI 3.0 spec for the release. `OPNsenseClient` reads the bundled spec that matches your firewall, so you can list, describe and call any endpoint. A typed client with models is available on request.
 
 ## Features
 
@@ -12,21 +12,19 @@ This tool downloads OPNsense source code from GitHub, parses PHP controller file
 - **Spec-driven calls**: list, describe and call any endpoint from the bundled spec of your OPNsense version
 - **Version-agnostic**: auto-detects the OPNsense version and picks the matching bundled spec
 - **OpenAPI-based**: generates OpenAPI 3.0 specs from OPNsense PHP source code
+- **Offline lookups**: check that an endpoint exists on a version, or diff two versions, without a firewall
 - **Optional typed client**: `build-client` writes a typed package with the external `openapi-python-client`, into a directory you choose
 
 ## Installation
 
 ```bash
-# Clone the repository
-git clone <repo-url>
-cd opn-sense
-
-# Install with uv
-just install
-
-# Or manually
-uv pip install -e ".[dev]"
+pip install opnsense-openapi
+# or
+uv pip install opnsense-openapi
 ```
+
+The package needs Python 3.12 or newer. Extras: `ui` for `serve-docs` (`pip install "opnsense-openapi[ui]"`)
+and `socks` for SOCKS proxies. To work on the project itself, see [Development](#development).
 
 ## Quick Start
 
@@ -73,7 +71,7 @@ external tool, not a dependency:
 
 ```bash
 uv tool install "openapi-python-client>=0.28,<0.31"
-uv run opnsense-openapi build-client --version 26.7.11 --output ./opnsense-client
+opnsense-openapi build-client --version 26.7.11 --output ./opnsense-client
 ```
 
 ### Complete Setup
@@ -82,7 +80,7 @@ uv run opnsense-openapi build-client --version 26.7.11 --output ./opnsense-clien
 all under the output directory (default `./opnsense-client`, never inside the installed package):
 
 ```bash
-uv run opnsense-openapi setup 25.7.6 --output ./opnsense-client
+opnsense-openapi setup 26.7.11 --output ./opnsense-client
 ```
 
 ### Accessing OPNsense Through an SSH Tunnel
@@ -154,136 +152,50 @@ you cannot trust on a path you control, such as an SSH port-forward or an isolat
 
 ## CLI Commands
 
-### Complete Setup
+Run `opnsense-openapi --help` for the list and `opnsense-openapi COMMAND --help` for the options
+of one command. The [CLI Guide](docs/usage/cli.md) describes every command and option.
 
-```bash
-opnsense-openapi setup [VERSION] [OPTIONS]
+| Command | What it does |
+| --- | --- |
+| `download VERSION` | Fetch the OPNsense controller source for a release into a cache directory. |
+| `generate VERSION` | Build an OpenAPI spec from that source. |
+| `validate` | Check a bundled spec against a running firewall. |
+| `build-client --output DIR` | Write a typed client package from a bundled spec. |
+| `setup VERSION` | Run `download`, `generate` and `build-client` in one step. |
+| `serve-docs` | Serve Swagger UI for a bundled spec. |
+| `diff FROM TO` | List the endpoints added, removed and renamed between two bundled specs. |
 
-Options:
-  -o, --output PATH            Directory for the new spec and the client (default: ./opnsense-client)
-  -c, --cache PATH             Cache directory for source files (default: tmp/opnsense_source)
-  --force                      Re-download source even when cached
-  -m, --meta TEXT              Packaging metadata: none, poetry, setup, pdm, uv (default: none)
-  --overwrite                  Overwrite an existing client in the output directory
-  --allow-untested-generator   Only warn when openapi-python-client is outside the tested range
-  --insecure                   Do not verify the firewall's TLS certificate (see TLS Certificates)
-```
-
-This convenience command runs all three steps:
-1. Downloads OPNsense source code
-2. Generates an OpenAPI specification into `<output>/spec/`
-3. Builds a typed Python client from that spec into `<output>`
-
-It needs the external `openapi-python-client` and checks it before downloading anything.
-
-**Example:**
-```bash
-opnsense-openapi setup 25.7.6
-```
-
-### Download Controller Sources
-
-```bash
-opnsense-openapi download [VERSION] [OPTIONS]
-
-Options:
-  -d, --dest PATH       Override the cache directory (default: tmp/opnsense_source)
-  --force / --no-force  Re-download files even if cached
-```
-
-The command clones `https://github.com/opnsense/core` at the requested tag, caches
-it locally, and extracts the controller files that downstream parsing and code
-generation steps consume.
-
-### Generate OpenAPI Spec
-
-```bash
-opnsense-openapi generate [VERSION] [OPTIONS]
-
-Options:
-  -o, --output PATH  Output directory for OpenAPI spec (default: specs/)
-  -c, --cache PATH   Cache directory for source files (default: tmp/opnsense_source)
-  --force            Re-download source even when cached
-```
-
-Generates an OpenAPI 3.0 specification from OPNsense controller source code. The spec is saved to the specs directory and can be used for client generation or documentation.
-
-### Build Python Client (Optional)
-
-```bash
-opnsense-openapi build-client --output PATH [OPTIONS]
-
-Options:
-  -o, --output PATH            Directory to write the client into (required; not inside this package)
-  -v, --version TEXT           OPNsense version (e.g., '25.7.6'). Auto-detects if not specified.
-  -m, --meta TEXT              Packaging metadata: none, poetry, setup, pdm, uv (default: none)
-  --overwrite                  Overwrite an existing client in the output directory
-  --no-auto-detect             Disable auto-detection (requires --version)
-  --allow-untested-generator   Only warn when openapi-python-client is outside the tested range
-```
-
-Runs the external `openapi-python-client` (tested with `>=0.28,<0.31`) on the bundled spec that
-matches the version. The package is always named `opnsense_openapi_client`. With `--meta none`
-the package is `<output>/opnsense_openapi_client`; put `<output>` on `PYTHONPATH` to import it.
-On failure the generator's error output is shown.
-
-### Diff Specs
-
-```bash
-opnsense-openapi diff FROM TO [OPTIONS]
-
-Options:
-  -f, --format TEXT    Output format: text or json (default: text)
-  -m, --module TEXT    Only compare one module (e.g., 'core')
-```
-
-Lists the endpoints added, removed and renamed between two bundled specs.
-
-### Serve Documentation
-
-```bash
-opnsense-openapi serve-docs [OPTIONS]
-
-Options:
-  -v, --version TEXT    OPNsense version (e.g., '25.7.6'). Auto-detects if not specified.
-  -p, --port INTEGER    Port to run server on (default: 8080)
-  -h, --host TEXT       Host to bind to (default: 127.0.0.1)
-  -l, --list            List available spec versions and exit
-  --no-auto-detect      Disable auto-detection (requires --version)
-  --allow-remote        Allow a --host other than localhost or a loopback address
-  --allowed-host TEXT   Extra host name clients use to reach the server (repeatable)
-  --insecure            Do not verify the firewall's TLS certificate (see TLS Certificates)
-```
-
-Launch a local Swagger UI server to browse the generated OpenAPI documentation.
-If credentials are provided via environment variables (`OPNSENSE_URL`, `OPNSENSE_API_KEY`, `OPNSENSE_API_SECRET`), it acts as a proxy to the OPNsense instance, allowing you to test API calls directly from the browser.
-
-### Display Tool Version
+Examples:
 
 ```bash
 opnsense-openapi --version
+opnsense-openapi diff 26.7.8 26.7.11 --module core
+opnsense-openapi generate 26.7.11 --output ./specs
+opnsense-openapi serve-docs --list
 ```
+
+`generate` writes into the package's own `specs` directory unless you pass `--output`.
+`validate`, `serve-docs` and `build-client` read `OPNSENSE_URL`, `OPNSENSE_API_KEY` and
+`OPNSENSE_API_SECRET` when they contact a firewall.
 
 ## Development
 
-### Running Tests
+Clone the repository and install it with every extra:
 
 ```bash
-# Run all tests
-just test
-
-# Run with coverage
-just coverage
+git clone https://github.com/endavis/opnsense-openapi.git
+cd opnsense-openapi
+uv sync --all-extras --dev
 ```
 
-### Code Quality
+Tasks run through `doit`. Run `uv run doit list` to see them all.
 
 ```bash
-# Format code
-just format
-
-# Lint code
-just lint
+uv run doit code_test       # run the tests
+uv run doit code_coverage   # run the tests with coverage
+uv run doit code_format     # format the code
+uv run doit code_lint       # lint the code
+uv run doit code_check      # every check CI runs
 ```
 
 ## Architecture
@@ -312,7 +224,7 @@ just lint
 
 **Quick Setup (Recommended):**
 ```bash
-opnsense-openapi setup 25.7.6
+opnsense-openapi setup 26.7.11
 ```
 
 **Or step-by-step:**
@@ -336,7 +248,7 @@ For example:
 
 ## Example: Generated Client Structure
 
-`opnsense-openapi build-client --output ./out --version 25.7.6` (default `--meta none`) writes:
+`opnsense-openapi build-client --output ./out --version 26.7.11` (default `--meta none`) writes:
 
 ```
 out/
@@ -356,7 +268,7 @@ out/
 
 ## Contributing
 
-See `CLAUDE.md` for development guidelines and coding standards.
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for the workflow and [CLAUDE.md](CLAUDE.md) for development guidelines and coding standards.
 
 ## License
 

@@ -11,20 +11,20 @@ Complete index of all documentation, organized by audience and as a full alphabe
 <!-- BEGIN:audience=users -->
 - [ADR-0006: OPNsenseClient is the only client; typed clients are built on request](decisions/0006-opnsenseclient-is-the-only-client-typed-clients-are-built-on-request.md) - OPNsenseClient is the only object that sends requests and nothing is generated at run time; a typed client is written by an explicit command into a directory the user chooses.
 - [API Reference](reference/api.md) - Complete API documentation for opnsense-openapi
-- [CLI Guide](usage/cli.md) - The application's user-facing command-line interface and how to extend it
+- [CLI Guide](usage/cli.md) - The opnsense-openapi command-line tool, its commands, options and examples
 - [Client Usage](usage/generated-client.md) - Use OPNsenseClient with the bundled specs, and build an optional typed client
 - [Development Deployment Guide](deployment/development.md) - Guide for setting up and running the application in development environments
 - [Doit Tasks Reference](development/doit-tasks-reference.md) - Complete reference for all doit automation tasks
 - [Endpoint Lookup](usage/endpoint-lookup.md) - Check whether OPNsense API endpoints exist for a version, without a connection
 - [Examples](examples/README.md) - OPNsense-specific example scripts that ship with this project
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
-- [Installation Guide](getting-started/installation.md) - How to install and set up your project
+- [Installation Guide](getting-started/installation.md) - How to install opnsense-openapi from PyPI or from source
 - [Keeping Up to Date](template/updates.md) - Stay in sync with improvements to the pyproject-template
-- [opnsense-openapi Documentation](index.md) - Welcome and overview of the project
+- [opnsense-openapi Documentation](index.md) - What opnsense-openapi is and where to find each part of its documentation
 - [Production Deployment Guide](deployment/production.md) - Comprehensive guide for deploying Python applications to production
 - [Template Management](template/manage.md) - Unified interface for creating projects, checking updates, and syncing
 - [Template Tools Reference](template/tools-reference.md) - Complete reference for all template tools in tools/pyproject_template/
-- [Usage Guide](usage/basics.md) - Package usage and development workflows
+- [Usage Guide](usage/basics.md) - Create a client, call endpoints, describe them, use strict mode, and handle errors
 - [Using This Template](template/index.md) - Overview of using pyproject-template for your Python projects
 <!-- END:audience=users -->
 
@@ -83,7 +83,6 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Architecture Decision Records](decisions/README.md) - What an ADR is, the two numbering series, the ADR format, and how to create one with doit adr_create
 - [CI/CD Testing Guide](development/ci-cd-testing.md) - GitHub Actions pipelines for testing, linting, and coverage
 - [Claude Code Statusline](development/ai/statusline.md) - Custom statusline showing git branch, Python version, and project info
-- [CLI Guide](usage/cli.md) - The application's user-facing command-line interface and how to extend it
 - [Cross-Agent Delegation Matrix](development/ai/cross-agent-delegation.md) - Commands that let any supported AI CLI hand a review task to any other; plan and implement are handled by the shared implement-issue skill instead
 - [Dependabot Auto-merge](development/dependabot-automerge.md) - How the dependabot auto-merge workflow evaluates, enables, and skips PRs
 - [Development Deployment Guide](deployment/development.md) - Guide for setting up and running the application in development environments
@@ -92,9 +91,9 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
 - [Heuristic Schema Generation](development/heuristics.md) - How the generator infers response schemas when none are declared
 - [install_tools Framework](development/install-tools-framework.md) - Reusable framework for installing developer tools from GitHub releases or other URLs into ~/.local/bin
-- [Installation Guide](getting-started/installation.md) - How to install and set up your project
+- [Installation Guide](getting-started/installation.md) - How to install opnsense-openapi from PyPI or from source
 - [LSP Tool and Diagnostic Noise](development/ai/lsp-tool.md) - What the LSP tool gives an AI agent, why pyright diagnostics arrive stale, and the two opt-outs agents can flip on themselves
-- [opnsense-openapi Documentation](index.md) - Welcome and overview of the project
+- [opnsense-openapi Documentation](index.md) - What opnsense-openapi is and where to find each part of its documentation
 - [Optional Extensions](development/extensions.md) - Additional tools and extensions for testing, security, and more
 - [Per-Stack Rule Files](development/ai/rule-files.md) - How to author, load and mirror the short self-check rule files in .claude/rules/
 - [Production Deployment Guide](deployment/production.md) - Comprehensive guide for deploying Python applications to production
@@ -186,7 +185,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Architecture Decision Records](decisions/README.md) - What an ADR is, the two numbering series, the ADR format, and how to create one with doit adr_create
 - [CI/CD Testing Guide](development/ci-cd-testing.md) - GitHub Actions pipelines for testing, linting, and coverage
 - [Claude Code Statusline](development/ai/statusline.md) - Custom statusline showing git branch, Python version, and project info
-- [CLI Guide](usage/cli.md) - The application's user-facing command-line interface and how to extend it
+- [CLI Guide](usage/cli.md) - The opnsense-openapi command-line tool, its commands, options and examples
 - [Client Usage](usage/generated-client.md) - Use OPNsenseClient with the bundled specs, and build an optional typed client
 - [Consumer Notes](template/consumer-notes.md) - Breaking changes and behaviour changes that arrive when a project syncs from the template.
 - [Cross-Agent Delegation Matrix](development/ai/cross-agent-delegation.md) - Commands that let any supported AI CLI hand a review task to any other; plan and implement are handled by the shared implement-issue skill instead
@@ -199,10 +198,10 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
 - [Heuristic Schema Generation](development/heuristics.md) - How the generator infers response schemas when none are declared
 - [install_tools Framework](development/install-tools-framework.md) - Reusable framework for installing developer tools from GitHub releases or other URLs into ~/.local/bin
-- [Installation Guide](getting-started/installation.md) - How to install and set up your project
+- [Installation Guide](getting-started/installation.md) - How to install opnsense-openapi from PyPI or from source
 - [Keeping Up to Date](template/updates.md) - Stay in sync with improvements to the pyproject-template
 - [LSP Tool and Diagnostic Noise](development/ai/lsp-tool.md) - What the LSP tool gives an AI agent, why pyright diagnostics arrive stale, and the two opt-outs agents can flip on themselves
-- [opnsense-openapi Documentation](index.md) - Welcome and overview of the project
+- [opnsense-openapi Documentation](index.md) - What opnsense-openapi is and where to find each part of its documentation
 - [Optional Extensions](development/extensions.md) - Additional tools and extensions for testing, security, and more
 - [Per-Stack Rule Files](development/ai/rule-files.md) - How to author, load and mirror the short self-check rule files in .claude/rules/
 - [Production Deployment Guide](deployment/production.md) - Comprehensive guide for deploying Python applications to production
@@ -217,7 +216,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Template Management](template/manage.md) - Unified interface for creating projects, checking updates, and syncing
 - [Template Tools Reference](template/tools-reference.md) - Complete reference for all template tools in tools/pyproject_template/
 - [Tooling Roles and Architectural Boundaries](development/tooling-roles.md) - What each tool is for, who uses it, and where runtime code ends and dev tooling begins
-- [Usage Guide](usage/basics.md) - Package usage and development workflows
+- [Usage Guide](usage/basics.md) - Create a client, call endpoints, describe them, use strict mode, and handle errors
 - [Using This Template](template/index.md) - Overview of using pyproject-template for your Python projects
 <!-- END:all -->
 

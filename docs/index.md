@@ -1,6 +1,6 @@
 ---
 title: opnsense-openapi Documentation
-description: Welcome and overview of the project
+description: What opnsense-openapi is and where to find each part of its documentation
 audience:
   - users
   - contributors
@@ -11,72 +11,66 @@ tags:
 
 # opnsense-openapi Documentation
 
-Welcome to the documentation for opnsense-openapi!
-
 ## Overview
 
-opnsense-openapi is a modern Python project template with comprehensive tooling for development, testing, documentation, and deployment.
+opnsense-openapi is a Python client and OpenAPI toolkit for the OPNsense firewall API. It
+bundles an OpenAPI spec for each OPNsense release. The spec for a release is generated from that
+release's PHP controller source. You can use the specs to call the API, to list and describe
+endpoints, to check that an endpoint exists on a given version, to browse the API in Swagger UI,
+and to build a typed client.
 
-## Quick Links
-
-- [Installation Guide](getting-started/installation.md)
-- [User Guide](usage/basics.md)
-- [API Reference](reference/api.md)
-- [Contributing](https://github.com/endavis/pyproject-template/blob/main/.github/CONTRIBUTING.md)
-
-## Features
-
-- ✅ **Modern Build System**: Uses `uv` for fast dependency management
-- ✅ **Comprehensive Testing**: pytest with parallel execution (pytest-xdist)
-- ✅ **Type Safety**: mypy in the pre-commit hooks, requiring annotations on every function (see `[tool.mypy]` in `pyproject.toml`)
-- ✅ **Code Quality**: ruff for linting and formatting
-- ✅ **Security Scanning**: bandit for security analysis
-- ✅ **Spell Checking**: codespell for typo prevention
-- ✅ **Documentation**: MkDocs with Material theme support
-- ✅ **CI/CD**: GitHub Actions with safe release workflows
-- ✅ **Pre-commit Hooks**: Automated code quality checks
-- ✅ **Dependency Drift Reminder**: `doit code_check`/`doit code_test` warn when `uv.lock` has changed, without running anything from a branch you haven't reviewed
-- ✅ **Mutation Testing**: mutmut for test suite effectiveness analysis
-- ✅ **Property-Based Testing**: Hypothesis for invariant-based testing with random inputs
-- ✅ **Benchmark Tracking**: Historical CI benchmarks with regression detection
-- ✅ **SBOM Generation**: CycloneDX Software Bill of Materials for compliance and security
+The source is on [GitHub](https://github.com/endavis/opnsense-openapi) and the package is on
+[PyPI](https://pypi.org/project/opnsense-openapi/).
 
 ## Quick Start
 
-```python
-from opnsense_openapi import greet
+```bash
+pip install opnsense-openapi
+```
 
-# Simple greeting example
-message = greet("Python")
-print(message)  # Output: Hello, Python!
+```python
+import os
+
+from opnsense_openapi import OPNsenseClient
+
+client = OPNsenseClient(
+    base_url=os.environ["OPNSENSE_URL"],
+    api_key=os.environ["OPNSENSE_API_KEY"],
+    api_secret=os.environ["OPNSENSE_API_SECRET"],
+)
+print(client.get("core", "firmware", "info"))
 ```
 
 ## Documentation Sections
 
 ### For Users
 
-- **[Installation](getting-started/installation.md)** - How to install the package
-- **[Usage Guide](usage/basics.md)** - How to use the package
-- **[CLI Guide](usage/cli.md)** - Command-line interface reference and how to add subcommands
-- **[API Reference](reference/api.md)** - Complete API documentation
+- **[Installation](getting-started/installation.md)**: install from PyPI or from source
+- **[Usage Guide](usage/basics.md)**: create a client, call and describe endpoints, handle errors
+- **[CLI Guide](usage/cli.md)**: every `opnsense-openapi` command with its options
+- **[Client Usage](usage/generated-client.md)**: proxies, TLS and the optional typed client
+- **[Endpoint Lookup](usage/endpoint-lookup.md)**: offline endpoint checks and spec diffs
+- **[Examples](examples/README.md)**: runnable scripts, with a mock firewall for trying them
+- **[API Reference](reference/api.md)**: the Python API
 
 ### For Contributors
 
-- **[Contributing Guide](https://github.com/endavis/pyproject-template/blob/main/.github/CONTRIBUTING.md)** - Development workflow, coding standards, and best practices (**source of truth**)
-- **[Code of Conduct](https://github.com/endavis/pyproject-template/blob/main/.github/CODE_OF_CONDUCT.md)** - Community guidelines
-- **[AI First 5 Minutes](development/ai/first-5-minutes.md)** - Narrative walkthrough of the AI agent workflow (primary agent: Claude Code)
-- **[AI Agent Setup](development/AI_SETUP.md)** - Setup guide for AI coding assistants (Claude Code is the primary agent; Copilot, Codex and Antigravity have narrower roles)
+- **[Contributing Guide](https://github.com/endavis/opnsense-openapi/blob/main/.github/CONTRIBUTING.md)**: development workflow, coding standards and best practices
+- **[Code of Conduct](https://github.com/endavis/opnsense-openapi/blob/main/.github/CODE_OF_CONDUCT.md)**: community guidelines
+- **[Architecture](development/architecture.md)**: how the downloader, parser and generator fit together
+- **[Decisions](decisions/README.md)**: the architecture decision records
+- **[AI First 5 Minutes](development/ai/first-5-minutes.md)**: walkthrough of the AI agent workflow (primary agent: Claude Code)
+- **[AI Agent Setup](development/AI_SETUP.md)**: setup guide for AI coding assistants
 
 ### Tooling roles
 
-The template layers a small runtime package, a heavier set of development tools, and `doit` as the dev task runner. Knowing which tool belongs to which audience prevents the most common architectural mistake: treating `doit` as if it were the application's user-facing CLI. See [Tooling Roles and Architectural Boundaries](development/tooling-roles.md) for the full breakdown.
+The project layers a small runtime package, a heavier set of development tools, and `doit` as the dev task runner. Knowing which tool belongs to which audience prevents the most common architectural mistake: treating `doit` as if it were the application's user-facing CLI. See [Tooling Roles and Architectural Boundaries](development/tooling-roles.md) for the full breakdown.
 
 ## Support
 
-- **Issues:** [GitHub Issues](https://github.com/endavis/pyproject-template/issues)
-- **Discussions:** [GitHub Discussions](https://github.com/endavis/pyproject-template/discussions)
-- **Security:** See [SECURITY.md](https://github.com/endavis/pyproject-template/blob/main/.github/SECURITY.md)
+- **Issues:** [GitHub Issues](https://github.com/endavis/opnsense-openapi/issues)
+- **Security:** See [SECURITY.md](https://github.com/endavis/opnsense-openapi/blob/main/.github/SECURITY.md)
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/endavis/pyproject-template/blob/main/LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](https://github.com/endavis/opnsense-openapi/blob/main/LICENSE) file for details.

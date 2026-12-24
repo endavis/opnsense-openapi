@@ -1,9 +1,8 @@
 ---
 title: CLI Guide
-description: The application's user-facing command-line interface and how to extend it
+description: The opnsense-openapi command-line tool, its commands, options and examples
 audience:
   - users
-  - contributors
 tags:
   - cli
   - usage
@@ -13,41 +12,184 @@ tags:
 
 ## Purpose
 
-This page documents the **application's user-facing command-line
-interface** — the `opnsense-openapi` console script shipped by the published
-package. It covers the entry point, the module layout, how to add new
-subcommands, and how to test them.
+This page documents the `opnsense-openapi` command that the package installs. It lists every
+command with its options and one example.
 
-This page does **not** cover `doit`, which is a contributor-only
-development task runner. For `doit` tasks, see the
-[Doit Tasks Reference](../development/doit-tasks-reference.md). For the
-architectural rationale behind the runtime/dev split, see
-[Tooling Roles and Architectural Boundaries](../development/tooling-roles.md).
+This page does not cover `doit`, which is a contributor-only development task runner. For
+`doit` tasks, see the [Doit Tasks Reference](../development/doit-tasks-reference.md). For the
+reason the CLI is built with Typer, see
+[ADR-0003](../decisions/0003-the-cli-uses-typer-replacing-the-templates-click-choice-for-this-project.md).
 
 ## Quick reference
 
-After installing the package, the `opnsense-openapi` command is available on
-your `PATH`:
+After you [install the package](../getting-started/installation.md), the `opnsense-openapi`
+command is on your `PATH`. Run `opnsense-openapi --help` for the command list and
+`opnsense-openapi COMMAND --help` for the options of one command.
+
+| Command | What it does | Needs a firewall |
+| --- | --- | --- |
+| [`download`](#download) | Fetch the OPNsense controller source for a release. | No (needs `git` and network access to GitHub) |
+| [`generate`](#generate) | Build an OpenAPI spec from that source. | No (same as `download`) |
+| [`validate`](#validate) | Check a bundled spec against a running firewall. | Yes |
+| [`build-client`](#build-client) | Write a typed client package from a bundled spec. | Only to detect the version |
+| [`setup`](#setup) | Run `download`, `generate` and `build-client` in one step. | No |
+| [`serve-docs`](#browsing-the-api-with-serve-docs) | Serve Swagger UI for a bundled spec. | Optional, for "Try it out" |
+| [`diff`](#diff) | Compare two bundled specs. | No |
+
+During development, prefix a command with `uv run` to use the project's virtual environment:
 
 ```bash
-$ opnsense-openapi greet
-Hello, World!
-
-$ opnsense-openapi greet --name Python
-Hello, Python!
-
-$ opnsense-openapi greet -n Python
-Hello, Python!
-
-$ opnsense-openapi --version
-opnsense_openapi, version 0.0.0
+uv run opnsense-openapi --help
 ```
 
-During development, prefix invocations with `uv run` to use the project
-virtual environment:
+Commands that contact a firewall read these environment variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `OPNSENSE_URL` | Base URL of the firewall, for example `https://opnsense.local`. |
+| `OPNSENSE_API_KEY` | API key. |
+| `OPNSENSE_API_SECRET` | API secret. |
+| `OPNSENSE_VERIFY_SSL` | Set to `false`, `0`, `no` or `off` to skip certificate checks. See [TLS certificates](#tls-certificates-for-commands-that-contact-a-firewall). |
+
+## Global options
+
+These go before the command name, for example `opnsense-openapi --log-level DEBUG diff 26.7.8 26.7.11`.
+
+| Option | Meaning |
+| --- | --- |
+| `--version` | Print the installed version and exit. |
+| `--log-level` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Default `INFO`, or `DEBUG` when the `DEBUG` environment variable is `1`, `true`, `yes` or `on`. |
+| `--log-file PATH` | Also write structured JSON logs to this file. |
+| `--install-completion`, `--show-completion` | Install or print shell completion for the current shell. |
+
+## download
+
+```text
+opnsense-openapi download [OPTIONS] VERSION
+```
+
+Fetches the controller files of an OPNsense release from `https://github.com/opnsense/core`
+into a cache directory. It needs `git` and network access. A file already in the cache is not
+fetched again.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `VERSION` | required | Release tag, for example `24.7`. |
+| `--dest`, `-d PATH` | `tmp/opnsense_source` | Cache directory. |
+| `--force` / `--no-force` | `--no-force` | Fetch again even when cached. |
 
 ```bash
-uv run opnsense-openapi greet --name Python
+opnsense-openapi download 26.7.11 --dest ./opnsense-source
+```
+
+The last line printed is `Stored controller files for 26.7.11 under <path>`. An invalid version
+or a failed download prints an error and exits with status 1.
+
+## generate
+
+```text
+opnsense-openapi generate [OPTIONS] VERSION
+```
+
+Downloads the source if it is not cached, parses the controllers and writes
+`opnsense-VERSION.json`, an OpenAPI 3.0 spec.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `VERSION` | required | Release tag, for example `24.7`. |
+| `--output`, `-o PATH` | the package's own `specs` directory | Directory for the spec. |
+| `--cache`, `-c PATH` | `tmp/opnsense_source` | Cache directory for the source. |
+| `--force` / `--no-force` | `--no-force` | Fetch the source again even when cached. |
+
+The default output directory is inside the installed package. Pass `--output` to write the spec
+somewhere of your own:
+
+```bash
+opnsense-openapi generate 26.7.11 --output ./specs
+```
+
+The command prints how many controllers it found and then `Generated ./specs/opnsense-26.7.11.json`.
+The client reads only the specs bundled with the package, so a spec you generate is for
+reading, for `build-client` through `setup`, or for other tools.
+
+## validate
+
+```text
+opnsense-openapi validate [OPTIONS]
+```
+
+Sends GET requests to a running firewall for endpoints in a bundled spec and compares each
+response with the spec. It needs `OPNSENSE_URL`, `OPNSENSE_API_KEY` and `OPNSENSE_API_SECRET`, and
+verifies the firewall's certificate (see [TLS certificates](#tls-certificates-for-commands-that-contact-a-firewall)).
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--version`, `-v TEXT` | detected from the firewall | OPNsense version, for example `26.7.11`. |
+| `--max-endpoints`, `-n INTEGER` | `50` | How many endpoints to check. |
+| `--no-auto-detect` | off | Do not ask the firewall for its version. Needs `--version`. |
+| `--insecure` | off | Do not verify the TLS certificate. |
+
+```bash
+export OPNSENSE_URL=https://opnsense.local
+export OPNSENSE_API_KEY=your-key
+export OPNSENSE_API_SECRET=your-secret
+opnsense-openapi validate --version 26.7.11 --max-endpoints 20
+```
+
+It prints one line per endpoint with `VALID`, `INVALID` or `SKIPPED`, then a summary line. It
+exits with status 1 when any endpoint is `INVALID`, or when credentials are missing.
+
+## build-client
+
+```text
+opnsense-openapi build-client --output PATH [OPTIONS]
+```
+
+Runs the external `openapi-python-client` on a bundled spec and writes a typed client package
+named `opnsense_openapi_client`. The generator is not a dependency of this package. See
+[Client Usage](generated-client.md#typed-client-optional) for installing it and for using the
+result.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--output`, `-o PATH` | required | Directory to write the client into. It must not be inside this package. |
+| `--version`, `-v TEXT` | detected from the firewall | OPNsense version. Without it the command needs the three `OPNSENSE_*` variables. |
+| `--meta`, `-m TEXT` | `none` | Packaging metadata: `none`, `poetry`, `setup`, `pdm` or `uv`. |
+| `--overwrite` | off | Replace an existing client in the output directory. |
+| `--no-auto-detect` | off | Do not ask the firewall for its version. Needs `--version`. |
+| `--allow-untested-generator` | off | Only warn when the generator's version is outside the tested range. |
+| `--insecure` | off | Do not verify the TLS certificate when detecting the version. |
+
+```bash
+uv tool install "openapi-python-client>=0.28,<0.31"
+opnsense-openapi build-client --version 26.7.11 --output ./opnsense-client
+```
+
+If `openapi-python-client` is not on `PATH`, the command prints how to install it and exits
+with status 1.
+
+## setup
+
+```text
+opnsense-openapi setup [OPTIONS] VERSION
+```
+
+Runs `download`, `generate` and `build-client` in order. The spec is written to
+`OUTPUT/spec/` and the client next to it. Nothing is written into the installed package. The
+command checks for the generator before it downloads anything.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `VERSION` | required | Release tag, for example `26.7.11`. |
+| `--output`, `-o PATH` | `opnsense-client` | Directory for the spec and the client. |
+| `--cache`, `-c PATH` | `tmp/opnsense_source` | Cache directory for the source. |
+| `--force` / `--no-force` | `--no-force` | Fetch the source again even when cached. |
+| `--meta`, `-m TEXT` | `none` | Packaging metadata, as for `build-client`. |
+| `--overwrite` | off | Replace an existing client in the output directory. |
+| `--allow-untested-generator` | off | Only warn when the generator's version is outside the tested range. |
+
+```bash
+opnsense-openapi setup 26.7.11 --output ./opnsense-client
 ```
 
 ## Browsing the API with `serve-docs`
@@ -100,148 +242,36 @@ Use `--insecure` only for a certificate you cannot trust on a path you control. 
 `OPNSENSE_URL` (and the credentials); there is no built-in firewall address, and `setup` contacts
 no firewall.
 
-## Entry point and module layout
+## diff
 
-The CLI is registered in `pyproject.toml` as a console script:
-
-```toml
-[project.scripts]
-opnsense-openapi = "opnsense_openapi.cli:main"
+```text
+opnsense-openapi diff [OPTIONS] FROM_VERSION TO_VERSION
 ```
 
-The script name on the left (`opnsense-openapi`) is the hyphen-cased
-distribution name. The value on the right points at the `main` function
-in `src/opnsense_openapi/cli.py`. When the package is installed (via `uv
-sync`, `pip install`, etc.), the build backend generates an executable
-shim that calls `opnsense_openapi.cli.main()`.
+Lists the endpoints added, removed and renamed between two bundled specs. It reads local files
+only. See [Endpoint Lookup](endpoint-lookup.md#compare-two-versions) for the Python form and the
+meaning of a rename.
 
-The CLI module lives at `src/opnsense_openapi/cli.py` and is a single file
-for the baseline template. Larger projects may split it into a
-`cli/` package with one file per subcommand group.
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `FROM_VERSION`, `TO_VERSION` | required | Two versions covered by a bundled spec. |
+| `--format`, `-f` | `text` | `text` or `json`. |
+| `--module`, `-m TEXT` | all modules | Compare one module only, for example `core`. |
 
-## How the CLI is structured
-
-The CLI uses [click](https://click.palletsprojects.com/) as its
-framework. The top-level entry point is a `click.Group` named `main`, and
-subcommands attach to it via the `@main.command()` decorator:
-
-```python
-import click
-
-from opnsense_openapi import __version__
-from opnsense_openapi.core import greet as _greet
-
-
-@click.group()
-@click.version_option(version=__version__)
-def main() -> None:
-    """opnsense_openapi command-line interface."""
-
-
-@main.command()
-@click.option("--name", "-n", default="World", show_default=True, help="Name to greet.")
-def greet(name: str) -> None:
-    """Print a greeting for NAME."""
-    click.echo(_greet(name))
+```console
+$ opnsense-openapi diff 26.7.8 26.7.11 --module core
+Comparing opnsense-26.7.8.json -> opnsense-26.7.11.json (module: core)
+core:
+  + GET /api/core/dashboard/getDefaults
+1 added, 0 removed
 ```
 
-Key properties:
-
-- **`main` is a `click.Group`.** This is what `[project.scripts]` points
-  at. It has no behavior of its own — it dispatches to subcommands.
-- **`@click.version_option(version=__version__)`** wires up `--version`
-  with the package's own `__version__`, which is derived from the git tag,
-  so the version never drifts out of sync with it. It needs no distribution
-  lookup, so it works when the PyPI name differs from the import name.
-- **Subcommands call into the runtime package.** The `greet` command
-  delegates to `opnsense_openapi.core.greet`. The CLI layer handles parsing
-  and output; the core module owns the logic. This keeps the core
-  testable without invoking click and makes the CLI a thin presentation
-  layer.
-
-For the rationale behind choosing click (versus `argparse` or `typer`),
-see [ADR-9014: Use click for application CLI](../decisions/9014-use-click-for-application-cli.md).
-
-**In this project** the CLI is built with Typer, not click; see
-[ADR-0003](../decisions/0003-the-cli-uses-typer-replacing-the-templates-click-choice-for-this-project.md).
-
-## How to add a new subcommand
-
-1. **Open `src/opnsense_openapi/cli.py`.**
-2. **Write a function decorated with `@main.command()`.** Add options
-   and arguments with `@click.option` / `@click.argument`.
-3. **Delegate to a function in the runtime package.** Do not put business
-   logic in `cli.py` — call into `opnsense_openapi.core` (or a new module)
-   and use the CLI function as a thin adapter.
-4. **Add tests in `tests/test_cli_comprehensive.py`** (see [Testing CLI commands](#testing-cli-commands)
-   below).
-
-Example: adding a `shout` subcommand that uppercases a name and greets
-it loudly.
-
-```python
-# src/opnsense_openapi/cli.py
-
-@main.command()
-@click.argument("name")
-@click.option("--exclaim", "-e", default=1, show_default=True, help="Number of !s.")
-def shout(name: str, exclaim: int) -> None:
-    """Print an uppercase greeting for NAME."""
-    message = _greet(name.upper())
-    click.echo(message + "!" * (exclaim - 1))
-```
-
-Usage:
-
-```bash
-$ opnsense-openapi shout python --exclaim 3
-Hello, PYTHON!!!
-```
-
-## Testing CLI commands
-
-Use click's in-process `CliRunner` to invoke the CLI without spawning a
-subprocess. This is faster than `subprocess.run`, has no shell-quoting
-pitfalls, and gives you direct access to exit codes and captured output.
-
-```python
-# tests/test_cli_comprehensive.py
-from click.testing import CliRunner
-
-from opnsense_openapi.cli import main
-
-
-def test_greet_default_name() -> None:
-    """greet with no arguments prints the default greeting."""
-    runner = CliRunner()
-    result = runner.invoke(main, ["greet"])
-    assert result.exit_code == 0
-    assert result.output == "Hello, World!\n"
-
-
-def test_greet_custom_name_long_option() -> None:
-    """greet --name substitutes the provided name."""
-    runner = CliRunner()
-    result = runner.invoke(main, ["greet", "--name", "Python"])
-    assert result.exit_code == 0
-    assert result.output == "Hello, Python!\n"
-```
-
-What to cover for every new subcommand:
-
-- **Happy path** with default arguments (exit code 0, expected output).
-- **Each option**, long form and short form.
-- **`--help`** — exit code 0 and the option text appears.
-- **Error paths** — missing required arguments, invalid values. Click
-  returns a non-zero exit code and writes a usage message to
-  `result.output`.
+An unknown version or module exits with status 1. A diff with changes still exits with status 0.
 
 ## See also
 
-- [Usage Guide](basics.md) — importing the package as a library.
-- [API Reference](../reference/api.md) — full API documentation.
-- [Doit Tasks Reference](../development/doit-tasks-reference.md) — the
-  contributor-only task runner. Not the same thing as this page.
-- [Tooling Roles and Architectural Boundaries](../development/tooling-roles.md) —
-  why runtime CLI and dev tooling are kept separate.
-- [ADR-9014: Use click for application CLI](../decisions/9014-use-click-for-application-cli.md)
+- [Usage Guide](basics.md): using the package from Python.
+- [Client Usage](generated-client.md): proxies, TLS, the typed client and the migration table.
+- [API Reference](../reference/api.md): the Python API.
+- [Doit Tasks Reference](../development/doit-tasks-reference.md): the contributor-only task
+  runner. It is not the same thing as this command.

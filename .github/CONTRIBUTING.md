@@ -46,8 +46,8 @@ This project adheres to the Contributor Covenant [Code of Conduct](CODE_OF_CONDU
 
 ```bash
 # Clone your fork
-git clone https://github.com/endavis/opnsense_openapi.git
-cd opnsense_openapi
+git clone https://github.com/endavis/opnsense-openapi.git
+cd opnsense-openapi
 
 # Set up direnv
 direnv allow
@@ -196,7 +196,7 @@ from opnsense_openapi import module
 ### Writing Tests
 
 - Write tests for all new functionality
-- Maintain or improve test coverage (target: ≥80%)
+- Maintain or improve test coverage; the minimum is `fail_under` in `[tool.coverage.report]` in `pyproject.toml`
 - Use descriptive test names: `test_function_does_something_when_condition`
 - Use fixtures for common setup
 - Load a module under test once per test module, not once per test: re-executing a module per test is several times slower under coverage on Python 3.14. See `tests/hook_loader.py` for the load-once-and-reset pattern

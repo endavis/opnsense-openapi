@@ -4,18 +4,28 @@ This example demonstrates how to use the OPNsense API client with automatic
 version detection and OpenAPI endpoint discovery.
 
 Prerequisites:
-1. Set environment variables or update the credentials below
+1. Set OPNSENSE_URL, OPNSENSE_API_KEY and OPNSENSE_API_SECRET
 2. Ensure network access to your OPNsense instance
+
+To run it without a firewall, pass ``--mock``: it then talks to a pretend firewall.
 """
 
 import os
+import sys
+
+import httpx
 
 from opnsense_openapi import OPNsenseClient
 from opnsense_openapi.tls import resolve_verify_ssl
 
 
-def main() -> None:
-    """Example demonstrating basic API usage with OpenAPI features."""
+def main(transport: httpx.BaseTransport | None = None) -> None:
+    """Example demonstrating basic API usage with OpenAPI features.
+
+    Args:
+        transport: Send requests through this transport instead of the network. Tests and
+            ``--mock`` pass a mock transport here.
+    """
     # Initialize client with automatic version detection
     print("=== Initializing Client ===")
 
@@ -29,15 +39,13 @@ def main() -> None:
         verify_ssl=resolve_verify_ssl(),
         spec_version=spec_version,  # Use specified version if provided
         auto_detect_version=spec_version is None,  # Only auto-detect if not specified
+        transport=transport,
     )
 
     if spec_version:
         print(f"Using specified version: {spec_version}")
-    elif client._detected_version:
-        print(f"Auto-detected version: {client._detected_version}")
     else:
-        print("Warning: Could not detect version. OpenAPI features will be unavailable.")
-        print("Set OPNSENSE_VERSION environment variable to use OpenAPI features.")
+        print("Detecting the version from the firewall.")
 
     try:
         # Example 1: Traditional client API usage
@@ -54,7 +62,7 @@ def main() -> None:
         # Example 2: List firewall aliases using the client API
         print("\n=== Firewall Aliases ===")
         try:
-            aliases = client.get("firewall", "alias_util", "findAlias")
+            aliases = client.get("firewall", "alias", "searchItem")
             alias_count = len(aliases.get("rows", []))
             print(f"Found {alias_count} aliases")
             for alias in aliases.get("rows", [])[:5]:
@@ -101,6 +109,7 @@ def main() -> None:
             verify_ssl=resolve_verify_ssl(),
             spec_version=spec_version,
             auto_detect_version=spec_version is None,
+            transport=transport,
         ) as ctx_client:
             # Can use both traditional and OpenAPI methods
             try:
@@ -120,8 +129,13 @@ def main() -> None:
         print("Note: Make sure OPNsense is accessible and credentials are correct")
         return
 
-    print("\n✓ Example completed successfully")
+    print("\nExample completed successfully")
 
 
 if __name__ == "__main__":
-    main()
+    if "--mock" in sys.argv[1:]:
+        from mock_firewall import mock_transport
+
+        main(mock_transport())
+    else:
+        main()

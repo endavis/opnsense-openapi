@@ -1,6 +1,6 @@
 ---
 title: Installation Guide
-description: How to install and set up your project
+description: How to install opnsense-openapi from PyPI or from source
 audience:
   - users
   - contributors
@@ -10,8 +10,6 @@ tags:
 ---
 
 # Installation Guide
-
-> **Setting up from the template?** See the [New Project Setup](../template/new-project.md) guide instead.
 
 ## Requirements
 
@@ -37,8 +35,8 @@ uv pip install opnsense-openapi
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/username/package_name.git
-cd opnsense_openapi
+git clone https://github.com/endavis/opnsense-openapi.git
+cd opnsense-openapi
 ```
 
 ### Install in Development Mode
@@ -54,10 +52,17 @@ same command.
 
 ## Optional Dependencies
 
-The development setup above installs both extras:
+Install an extra with `pip install "opnsense-openapi[ui]"`.
 
+- `ui` - Flask and Swagger UI, needed by `opnsense-openapi serve-docs`
+- `socks` - SOCKS proxy support for the client, for use with `ssh -D`
 - `dev` - the test, lint, type-check, docs and release tools, `doit` among them
 - `security` - `pip-audit`, `bandit` and the other security tools
+
+The development setup above installs every extra.
+
+Building a typed client with `build-client` or `setup` also needs the external
+`openapi-python-client`. See [Client Usage](../usage/generated-client.md#typed-client-optional).
 
 ## Verify Installation
 
@@ -68,10 +73,10 @@ import opnsense_openapi
 print(opnsense_openapi.__version__)
 ```
 
-Or from the command line (if CLI is available):
+Or from the command line:
 
 ```bash
-package-cli --version
+opnsense-openapi --version
 ```
 
 ## Upgrading
@@ -85,7 +90,7 @@ pip install --upgrade opnsense-openapi
 ### From Source
 
 ```bash
-cd opnsense_openapi
+cd opnsense-openapi
 git pull
 doit install_dev
 ```
@@ -136,5 +141,6 @@ uv pip install opnsense-openapi
 ## Next Steps
 
 - Read the [Usage Guide](../usage/basics.md) to learn how to use the package
+- See the [CLI Guide](../usage/cli.md) for the `opnsense-openapi` command
 - Check the [API Reference](../reference/api.md) for detailed documentation
 - See [Examples](../examples/README.md) for usage examples
