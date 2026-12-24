@@ -127,7 +127,7 @@ The Issue contains the full discussion; the ADR summarizes the outcome.
 | [9011](9011-use-pytest-for-testing.md) | Use pytest for testing | Accepted |
 | [9012](9012-use-mkdocs-with-material-theme-for-documentation.md) | Use mkdocs with Material theme for documentation | Accepted |
 | [9013](9013-python-version-support-policy.md) | Python version support policy with bookend CI strategy | Accepted |
-| [9014](9014-use-click-for-application-cli.md) | Use click for application CLI | Accepted |
+| [9014](9014-use-click-for-application-cli.md) | Use click for application CLI | Accepted (superseded by [0003](0003-the-cli-uses-typer-replacing-the-templates-click-choice-for-this-project.md) in this project) |
 | [9015](9015-install-tools-framework-archive-extraction-and-custom-urls.md) | install_tools framework: archive extraction and custom URLs | Accepted |
 | [9016](9016-unify-adr-directories.md) | Unify ADR directories under docs/decisions | Accepted |
 | [9017](9017-template-tooling-and-its-tests-are-template-owned.md) | Template tooling and its tests are template-owned | Accepted |
@@ -155,3 +155,6 @@ The Issue contains the full discussion; the ADR summarizes the outcome.
 | ADR | Title | Status |
 |-----|-------|--------|
 | [0002](0002-what-the-php-declares-comes-first-the-name-is-a-fallback.md) | What the PHP declares comes first, the name is a fallback | Accepted |
+| [0003](0003-the-cli-uses-typer-replacing-the-templates-click-choice-for-this-project.md) | The CLI uses Typer, replacing the template's click choice for this project | Accepted (supersedes 9014 here) |
+| [0004](0004-the-php-is-parsed-with-regular-expressions-not-a-php-parser.md) | The PHP is parsed with regular expressions, not a PHP parser | Accepted |
+| [0005](0005-every-generated-spec-is-committed-and-shipped-and-regenerated-after-every-generator-fix.md) | Every generated spec is committed and shipped, and regenerated after every generator fix | Accepted |
