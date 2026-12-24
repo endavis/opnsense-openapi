@@ -355,6 +355,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_endpoints.py",
     "tests/test_generated_api.py",
     "tests/test_live_opnsense.py",
+    "tests/test_method_from_body.py",
     "tests/test_logging.py",
     "tests/test_openapi.py",
     "tests/test_openapi_generator.py",

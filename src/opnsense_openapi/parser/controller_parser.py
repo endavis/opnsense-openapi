@@ -2,10 +2,15 @@
 
 import logging
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from .method_gate import ALL_METHODS, GET, POST, blank_literals, gate_of
+
 logger = logging.getLogger(__name__)
+
+# Name fragments that make an action GET when the PHP body states no method.
+_GET_KEYWORDS = ("get", "list", "export", "show", "fetch", "info", "overview", "status")
 
 # Parent that lives outside the controllers tree; the chain ends there without a warning.
 _MVC_ROOT_CONTROLLER = "OPNsense\\Mvc\\Controller"
@@ -23,6 +28,9 @@ class ApiEndpoint:
     optional_parameters: list[str] = field(default_factory=list)
     # All accepted HTTP methods; ``method`` is the primary one. Defaults to ``[method]``.
     methods: list[str] = field(default_factory=list)
+    # True when the PHP body (or a helper it calls) states the method through a request-method
+    # check; False when ``method`` falls back to the action name.
+    method_from_php: bool = False
 
     def __post_init__(self) -> None:
         """Default ``methods`` to the primary method."""
@@ -58,6 +66,12 @@ class _ClassInfo:
     endpoints: list[ApiEndpoint]
     model_class: str | None
     model_name: str | None
+    # Gates of the class's other methods: lower-case name -> methods it acts on (None: no check)
+    helper_gates: dict[str, frozenset[str] | None] = field(default_factory=dict)
+    # Gates of the class's own actions, by lower-case method name (``setaction``)
+    action_gates: dict[str, frozenset[str] | None] = field(default_factory=dict)
+    # Blanked body of each own action, by lower-case endpoint name
+    bodies: dict[str, str] = field(default_factory=dict)
 
 
 class ControllerParser:
@@ -86,6 +100,9 @@ class ControllerParser:
 
     # Pattern to extract public methods (actions)
     METHOD_PATTERN = re.compile(r"public\s+function\s+(\w+Action)\s*\(([^)]*)\)", re.MULTILINE)
+
+    # Pattern to extract any method, to find the helpers actions delegate to
+    HELPER_PATTERN = re.compile(r"function\s+(\w+)\s*\(([^)]*)\)", re.MULTILINE)
 
     # Pattern to extract docblock comments
     DOCBLOCK_PATTERN = re.compile(r"/\*\*\s*(.*?)\s*\*/", re.DOTALL)
@@ -162,6 +179,7 @@ class ControllerParser:
         model_match = self.MODEL_CLASS_PATTERN.search(content)
         model_name_match = self.MODEL_NAME_PATTERN.search(content)
         name = class_match.group(2)
+        endpoints, bodies, helper_gates, action_gates = self._scan(content)
 
         return _ClassInfo(
             path=file_path,
@@ -171,9 +189,12 @@ class ControllerParser:
             is_abstract=bool(class_match.group(1) and "abstract" in class_match.group(1)),
             extends=class_match.group(3),
             uses=uses,
-            endpoints=self._extract_endpoints(content),
+            endpoints=endpoints,
             model_class=model_match.group(1) if model_match else None,
             model_name=model_name_match.group(1) if model_name_match else None,
+            helper_gates=helper_gates,
+            action_gates=action_gates,
+            bodies=bodies,
         )
 
     @staticmethod
@@ -237,7 +258,7 @@ class ControllerParser:
             for endpoint in current.endpoints:
                 if endpoint.name.lower() not in seen:
                     seen.add(endpoint.name.lower())
-                    endpoints.append(endpoint)
+                    endpoints.append(self._with_chain_helpers(endpoint, current, index))
             model_class = model_class or current.model_class
             model_name = model_name or current.model_name
 
@@ -255,6 +276,41 @@ class ControllerParser:
 
         return endpoints, model_class, model_name
 
+    def _with_chain_helpers(
+        self, endpoint: ApiEndpoint, declaring: _ClassInfo, index: dict[str, _ClassInfo]
+    ) -> ApiEndpoint:
+        """Re-decide an action's methods with the helpers of the whole parent chain.
+
+        An action can delegate to a helper declared in a parent class (``addBase``,
+        ``downloadRulesBase``); the helper's request-method check then governs the action.
+
+        Args:
+            endpoint: Endpoint parsed from ``declaring``
+            declaring: The class that declares the action
+            index: All indexed classes by FQN
+
+        Returns:
+            The endpoint, replaced when a parent's helper changes the decision
+        """
+        helpers: dict[str, frozenset[str] | None] = {}
+        visited: set[str] = set()
+        current: _ClassInfo | None = declaring
+        while current is not None and current.fqn not in visited:
+            visited.add(current.fqn)
+            for name, gate in current.helper_gates.items():
+                helpers.setdefault(name, gate)
+            if current is not declaring:
+                # ``parent::setAction()`` delegates to the parent's action
+                for name, gate in current.action_gates.items():
+                    helpers.setdefault(name, gate)
+            parent = self._resolve_parent(current, index)
+            current = index.get(parent) if parent else None
+        body = declaring.bodies.get(endpoint.name.lower())
+        if body is None or helpers == declaring.helper_gates:
+            return endpoint
+        method, methods, from_php = self._decide_methods(endpoint.name, gate_of(body, helpers))
+        return replace(endpoint, method=method, methods=methods, method_from_php=from_php)
+
     def _extract_endpoints(self, content: str) -> list[ApiEndpoint]:
         """Extract all action methods from controller content.
 
@@ -264,7 +320,37 @@ class ControllerParser:
         Returns:
             List of ApiEndpoint objects
         """
+        return self._scan(content)[0]
+
+    def _scan(
+        self, content: str
+    ) -> tuple[
+        list[ApiEndpoint],
+        dict[str, str],
+        dict[str, frozenset[str] | None],
+        dict[str, frozenset[str] | None],
+    ]:
+        """Extract the actions, their blanked bodies and the gates of all methods.
+
+        Args:
+            content: PHP file content
+
+        Returns:
+            Tuple of (endpoints, action bodies, helper gates, action gates), the dicts keyed by
+            lower-case name
+        """
+        clean = blank_literals(content)
+        helper_gates: dict[str, frozenset[str] | None] = {}
+        for helper in self.HELPER_PATTERN.finditer(clean):
+            if helper.group(1).endswith("Action"):
+                continue
+            body = self._extract_method_body(clean, helper.end())
+            if body:
+                helper_gates[helper.group(1).lower()] = gate_of(body)
+
         endpoints: list[ApiEndpoint] = []
+        bodies: dict[str, str] = {}
+        action_gates: dict[str, frozenset[str] | None] = {}
 
         for match in self.METHOD_PATTERN.finditer(content):
             method_name = match.group(1)
@@ -273,20 +359,15 @@ class ControllerParser:
             # Remove 'Action' suffix
             endpoint_name = method_name.replace("Action", "")
 
-            # Parse parameters
             parameters = self._parse_parameters(params_str)
             optional_parameters = self._parse_optional_parameters(params_str)
-
-            # Determine HTTP method from the endpoint name (GET-like names are GET)
-            http_method = self._guess_http_method(endpoint_name)
-
-            # Try to extract description from docblock before method
             description = self._extract_description(content, method_name)
 
-            body = self._extract_method_body(content, match.end())
-            methods = self._http_methods(endpoint_name, body, http_method)
-            if methods == ["POST"]:
-                http_method = "POST"
+            body = self._extract_method_body(clean, match.end())
+            bodies.setdefault(endpoint_name.lower(), body)
+            gate = gate_of(body, helper_gates)
+            action_gates.setdefault(method_name.lower(), gate)
+            http_method, methods, from_php = self._decide_methods(endpoint_name, gate)
 
             endpoints.append(
                 ApiEndpoint(
@@ -296,10 +377,11 @@ class ControllerParser:
                     parameters=parameters,
                     optional_parameters=optional_parameters,
                     methods=methods,
+                    method_from_php=from_php,
                 )
             )
 
-        return endpoints
+        return endpoints, bodies, helper_gates, action_gates
 
     @staticmethod
     def _extract_method_body(content: str, signature_end: int) -> str:
@@ -328,26 +410,30 @@ class ControllerParser:
                     return content[brace : index + 1]
         return content[brace:]
 
-    @staticmethod
-    def _http_methods(endpoint_name: str, body: str, primary: str) -> list[str]:
-        """Decide the accepted HTTP methods for an action.
+    def _decide_methods(
+        self, endpoint_name: str, gate: frozenset[str] | None
+    ) -> tuple[str, list[str], bool]:
+        """Decide the primary method and accepted methods of an action.
 
-        ``search*`` and ``find*`` actions accept GET and POST unless their body calls
-        ``isPost(``, in which case they are POST-only. Other actions keep the primary method.
+        What the PHP body states comes first; the action name is only a fallback (ADR-0002).
 
         Args:
             endpoint_name: Action name without the ``Action`` suffix
-            body: Brace-matched method body
-            primary: Method from the name-based heuristic
+            gate: Methods the body acts on, or None when it states none
 
         Returns:
-            List of HTTP methods
+            Tuple of (primary method, all accepted methods, whether the PHP stated them)
         """
-        if not endpoint_name.lower().startswith(("search", "find")):
-            return [primary]
-        if "isPost(" in body:
-            return ["POST"]
-        return ["GET", "POST"]
+        guess = self._guess_http_method(endpoint_name)
+        if gate is None:
+            # ``search*`` and ``find*`` with no request-method check are served over both.
+            if endpoint_name.lower().startswith(("search", "find")):
+                return guess, [GET, POST], False
+            return guess, [guess], False
+        if gate == ALL_METHODS:
+            return guess, [GET, POST], True
+        (only,) = gate
+        return only, [only], True
 
     @staticmethod
     def _parse_signature(params_str: str) -> list[tuple[str, bool]]:
@@ -392,7 +478,11 @@ class ControllerParser:
         return optional
 
     def _guess_http_method(self, endpoint_name: str) -> str:
-        """Guess HTTP method based on endpoint name.
+        """Guess the HTTP method from the action name; the fallback when the PHP states none.
+
+        A GET keyword counts when it starts the name or is a whole word of it
+        (``getItem``, ``carpStatus``), not when it merely occurs inside a word
+        (``saveWidgets``, ``updateBlocklist``).
 
         Args:
             endpoint_name: Name of the endpoint
@@ -400,20 +490,20 @@ class ControllerParser:
         Returns:
             'GET' or 'POST'
         """
-        # Common patterns for GET methods
-        # 'search' and 'find' are not listed: their methods come from the action body
-        # (see _http_methods), GET+POST unless the body gates on isPost().
-        get_patterns = ["get", "list", "export", "show", "fetch", "info", "overview", "status"]
-
-        endpoint_lower = endpoint_name.lower()
-
-        # Check if endpoint name contains GET-like patterns
-        if any(pattern in endpoint_lower for pattern in get_patterns):
-            return "GET"
+        # 'search' and 'find' are not listed: they are decided from the action body
+        # (see _decide_methods), GET+POST unless the body gates on a method.
+        lowered = endpoint_name.lower()
+        words = {w.lower() for w in re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", endpoint_name)}
+        words.update(re.split(r"[_\W]+", lowered))
+        if any(word.startswith(_GET_KEYWORDS) for word in words):
+            return GET
+        # An all-lowercase name cannot be split into words, so a keyword at its end counts.
+        if endpoint_name == lowered and lowered.endswith(_GET_KEYWORDS):
+            return GET
 
         # Anything that is not GET-like is POST: OPNsense mutations (set, add, del,
         # save, toggle, reconfigure, ...) are all POST, and POST is the safe default.
-        return "POST"
+        return POST
 
     def _extract_description(self, content: str, method_name: str) -> str:
         """Extract description from docblock comment before method.

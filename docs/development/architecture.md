@@ -92,7 +92,8 @@ class ApiEndpoint:
     description: str    # From PHPDoc @return or method doc
     parameters: list[str]  # Extracted from method signature, in order
     optional_parameters: list[str]  # Trailing parameters with a PHP default
-    methods: list[str]  # all accepted methods; search/find without isPost() -> GET+POST
+    methods: list[str]  # all accepted methods; the PHP's isPost()/isGet() checks decide
+    method_from_php: bool  # True when the PHP body stated the method, False for a name guess
 
 @dataclass
 class ApiController:
@@ -558,7 +559,7 @@ print(f"Generated: {spec_path}")
 
 ### Why Mostly POST Methods?
 
-OPNsense API uses POST for most operations. The exception is `search*` and `find*` actions: when the action body does not call `isPost(`, OPNsense serves it over GET as well, so the parser records `methods == ["GET", "POST"]` and the generator emits both operations on the same path. The POST operation keeps its `operationId`; the GET one gets a `_get` suffix (for example `Firewall_Alias_searchItem_get`). A body that calls `isPost(` stays POST-only (#172).
+OPNsense API uses POST for most operations, but the method is decided from the PHP first: an action whose body acts only under `isGet()` is GET, one that acts only under `isPost()` is POST, and one that does work either way accepts both (`methods == ["GET", "POST"]`, and the generator emits both operations on the same path). Only when the body checks neither does the action name decide, and then only `get`/`list`/`export`/... as whole words make it GET. `search*` and `find*` with no check accept both. The primary operation keeps its `operationId`; the other gets a `_get` or `_post` suffix (for example `Firewall_Alias_searchItem_get`). See [Heuristic Schema Generation: HTTP Method](heuristics.md#http-method) and ADR-0002 (#172, #269).
 
 ### Why Generic Schemas for Unknown Patterns?
 

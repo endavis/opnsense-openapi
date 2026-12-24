@@ -30,6 +30,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 ### For Contributors
 <!-- BEGIN:audience=contributors -->
 - [ADR-0001: Spec matching: floor over highest, module path keyed by resolved spec version](decisions/0001-spec-matching-floor-over-highest-module-path-keyed-by-resolved-spec-version.md) - Match a requested OPNsense version to the highest bundled spec at or below it, and key the generated-client module by the resolved spec version
+- [ADR-0002: What the PHP declares comes first, the name is a fallback](decisions/0002-what-the-php-declares-comes-first-the-name-is-a-fallback.md) - The generator takes each fact about an action from the PHP source when the source states it, and from the action name only when it does not.
 - [ADR-9001: Use uv for package management](decisions/9001-use-uv-for-package-management.md) - Use uv for dependency management, virtual environments and package installation
 - [ADR-9002: Use doit for task automation](decisions/9002-use-doit-for-task-automation.md) - Use doit as the task runner for testing, linting, building and other routine operations
 - [ADR-9003: Use ruff for linting and formatting](decisions/9003-use-ruff-for-linting-and-formatting.md) - Use ruff as the one tool for linting and formatting, in place of flake8, black and isort
@@ -126,6 +127,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 ## Complete Index
 <!-- BEGIN:all -->
 - [ADR-0001: Spec matching: floor over highest, module path keyed by resolved spec version](decisions/0001-spec-matching-floor-over-highest-module-path-keyed-by-resolved-spec-version.md) - Match a requested OPNsense version to the highest bundled spec at or below it, and key the generated-client module by the resolved spec version
+- [ADR-0002: What the PHP declares comes first, the name is a fallback](decisions/0002-what-the-php-declares-comes-first-the-name-is-a-fallback.md) - The generator takes each fact about an action from the PHP source when the source states it, and from the action name only when it does not.
 - [ADR-9001: Use uv for package management](decisions/9001-use-uv-for-package-management.md) - Use uv for dependency management, virtual environments and package installation
 - [ADR-9002: Use doit for task automation](decisions/9002-use-doit-for-task-automation.md) - Use doit as the task runner for testing, linting, building and other routine operations
 - [ADR-9003: Use ruff for linting and formatting](decisions/9003-use-ruff-for-linting-and-formatting.md) - Use ruff as the one tool for linting and formatting, in place of flake8, black and isort

@@ -287,6 +287,30 @@ When no model exists but action matches common patterns:
 
 **Code Location**: Line 408-455
 
+## HTTP Method
+
+The method of each action is decided before any response heuristic runs, and the PHP comes
+first ([ADR-0002](../decisions/0002-what-the-php-declares-comes-first-the-name-is-a-fallback.md)).
+
+1. **The PHP body.** The parser reads the request-method checks of the action:
+    - `if ($this->request->isPost() ...) { work }` restricts the action to POST, and
+      `isGet()` to GET. Statements that only prepare (a lock, `new Backend()`, a literal
+      `$result = [...]`) or reject (`$this->response->setStatusCode(400)`) are not work.
+    - An early `if (!$this->request->isPost()) { return [...]; }` restricts what follows it.
+    - `isGet() || isPost()` accepts both.
+    - Work outside any check makes the action accept both (`core/firmware/status`: POST adds
+      a probe, GET does the rest).
+    - A call to a helper (`$this->downloadRulesBase()`) or a parent action
+      (`parent::setAction()`) whose own body is gated is gated the same way, even when the
+      helper lives in a parent class.
+2. **The action name,** when the body checks neither method. The name is GET if it starts
+   with, or has a camel-case or snake-case word starting with, `get`, `list`, `export`,
+   `show`, `fetch`, `info`, `overview` or `status`; an all-lowercase name also counts when it
+   ends with one. Everything else is POST, so `saveWidgets` and `updateBlocklist` are POST.
+   `search*` and `find*` actions with no check accept GET and POST.
+
+`ApiEndpoint.method_from_php` records which of the two decided.
+
 ## Path Parameters
 
 Path parameters are not inferred from the action name. They come from the parsed PHP

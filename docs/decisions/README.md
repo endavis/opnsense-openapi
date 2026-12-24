@@ -154,5 +154,4 @@ The Issue contains the full discussion; the ADR summarizes the outcome.
 
 | ADR | Title | Status |
 |-----|-------|--------|
-
-_(No project-level ADRs yet.)_
+| [0002](0002-what-the-php-declares-comes-first-the-name-is-a-fallback.md) | What the PHP declares comes first, the name is a fallback | Accepted |
