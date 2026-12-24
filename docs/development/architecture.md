@@ -479,6 +479,10 @@ success, so a failed version keeps its committed spec. The other versions still 
 summary lists the failures, and the task exits non-zero if any failed. A source clone the
 task created is deleted after use; source already in `tmp/opnsense_source` is kept.
 
+Every generator or parser change that can alter output is followed by this full
+regeneration; see
+[ADR-0005](../decisions/0005-every-generated-spec-is-committed-and-shipped-and-regenerated-after-every-generator-fix.md).
+
 ### Programmatic Usage
 
 ```python
@@ -540,6 +544,9 @@ print(f"Generated: {spec_path}")
 ```
 
 ## Design Decisions
+
+The parser reads PHP with regular expressions and brace matching, not a PHP parser; see
+[ADR-0004](../decisions/0004-the-php-is-parsed-with-regular-expressions-not-a-php-parser.md).
 
 ### Why Heuristics Instead of PHP Analysis?
 

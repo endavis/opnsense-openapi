@@ -112,6 +112,9 @@ Key properties:
 For the rationale behind choosing click (versus `argparse` or `typer`),
 see [ADR-9014: Use click for application CLI](../decisions/9014-use-click-for-application-cli.md).
 
+**In this project** the CLI is built with Typer, not click; see
+[ADR-0003](../decisions/0003-the-cli-uses-typer-replacing-the-templates-click-choice-for-this-project.md).
+
 ## How to add a new subcommand
 
 1. **Open `src/opnsense_openapi/cli.py`.**
