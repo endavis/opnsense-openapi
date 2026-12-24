@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798130412304,
+  "lastUpdate": 1798130681209,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3724,6 +3724,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00019298871357249867",
             "extra": "mean: 4.007446155038655 msec\nrounds: 258"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "034a84db6a300364a3c54386993dc441d52da46e",
+          "message": "test: strengthen tests that could not fail and build a golden spec from parsed PHP (merges PR #325, addresses #302)\n\nMake the weak tests assert the behaviour they name: the model-directory\ngenerator test checks the item schema, field types and the search response\nreference; the response-inference test checks the paths, paging fields and path\nparameter parsed from PHP; the injected-session test checks the caller's auth\nand headers are kept; the spec path tests no longer sit behind `if`.\n\nAdd a second golden spec built from small PHP controllers, a grid class and\nmodel XML run through ControllerParser and OpenApiGenerator. It covers a\nmulti-word controller, path parameters, __call actions, an action with no\nvisibility keyword, inferred and isGet()/isPost() methods, body keys, query\nparameters, a grid search and option, required and ArrayField model types. The\nhand-built golden stays for the name heuristics. Updating a golden file now\nfails when CI or GITHUB_ACTIONS is set.\n\nAddresses #302\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T16:43:38Z",
+          "tree_id": "46b4b7b725da0f24ed4f1f1ba080d34c9eed9163",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/034a84db6a300364a3c54386993dc441d52da46e"
+        },
+        "date": 1798130680456,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 304.532353102023,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00029546137142205247",
+            "extra": "mean: 3.2837233542308875 msec\nrounds: 319"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 169.1648067035697,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004958179785619462",
+            "extra": "mean: 5.91139504419685 msec\nrounds: 181"
           }
         ]
       }
