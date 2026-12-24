@@ -59,26 +59,37 @@ settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))
 
 
 _LIVE_MARKER = "live_opnsense"
+_ALL_SPECS_MARKER = "all_bundled_specs"
+_OPT_IN_MARKERS = (_LIVE_MARKER, _ALL_SPECS_MARKER)
+
+
+def markexpr_names_marker(markexpr: str, marker: str) -> bool:
+    """Return True when a ``-m`` expression names ``marker``."""
+    return re.search(rf"\b{marker}\b", markexpr or "") is not None
 
 
 def markexpr_names_live_marker(markexpr: str) -> bool:
     """Return True when a ``-m`` expression names the ``live_opnsense`` marker."""
-    return re.search(rf"\b{_LIVE_MARKER}\b", markexpr or "") is not None
+    return markexpr_names_marker(markexpr, _LIVE_MARKER)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    """Deselect live-firewall tests unless ``-m`` names the ``live_opnsense`` marker.
+    """Deselect opt-in tests unless ``-m`` names their marker.
+
+    ``live_opnsense`` tests contact a firewall; ``all_bundled_specs`` tests repeat, for every
+    bundled spec, a check that the normal run makes on the newest spec of each series.
 
     This is done here rather than in ``addopts`` because a ``-m`` given on the command
     line replaces the one in ``addopts``: ``-m "not requires_opnsense_source"`` would
     otherwise bring the live test back whenever the ``OPNSENSE_*`` variables are set.
     """
-    if markexpr_names_live_marker(str(config.getoption("markexpr", default="") or "")):
-        return
+    markexpr = str(config.getoption("markexpr", default="") or "")
+    opted_in = {name for name in _OPT_IN_MARKERS if markexpr_names_marker(markexpr, name)}
     kept: list[pytest.Item] = []
     deselected: list[pytest.Item] = []
     for item in items:
-        (deselected if item.get_closest_marker(_LIVE_MARKER) else kept).append(item)
+        wanted = all(name in opted_in for name in _OPT_IN_MARKERS if item.get_closest_marker(name))
+        (kept if wanted else deselected).append(item)
     if not deselected:
         return
     config.hook.pytest_deselected(items=deselected)
@@ -420,3 +431,25 @@ def _isolated_git_config(
     config.write_text("", encoding="utf-8")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+
+
+@pytest.fixture(scope="session")
+def opnsense_source_version() -> str:
+    """The newest committed spec version: the one the source tests read."""
+    from opnsense_openapi import list_available_specs
+
+    available = list_available_specs()
+    assert available, "no bundled spec found"
+    return available[-1]
+
+
+@pytest.fixture(scope="session")
+def opnsense_source(opnsense_source_version: str) -> Path:
+    """Controllers directory of the newest committed version's OPNsense source.
+
+    One download per machine: the lock in ``tests/opnsense_source.py`` makes the xdist
+    workers wait for each other. Without network it skips, and in CI (``CI`` set) it fails.
+    """
+    from opnsense_source import materialize_source
+
+    return materialize_source(opnsense_source_version)

@@ -35,12 +35,17 @@ surfaces every broken path.
 
 ### The `requires_opnsense_source` Marker
 
-The lint test is decorated with `@pytest.mark.requires_opnsense_source`.
-When the OPNsense source archive cannot be materialized (e.g., no network
-in a developer sandbox), the test skips with a clear reason instead of
-hard-failing. CI pre-downloads the archive in a dedicated workflow step
-and caches it keyed on the spec version, so the lint runs unconditionally
-in CI and stays fast across reruns.
+The lint test is decorated with `@pytest.mark.requires_opnsense_source` and takes the
+session-scoped fixture `opnsense_source` (`tests/conftest.py`, helper in
+`tests/opnsense_source.py`). Every test with the marker uses that fixture, so the source of the
+newest committed version is downloaded once per machine: a lock file in the cache directory
+makes the pytest-xdist workers wait for each other instead of cloning into the same directory.
+
+When the source cannot be materialized (no network in a developer sandbox, a timeout waiting
+for the lock), the fixture skips the test with the reason. When the `CI` environment variable
+is set it fails the test instead, so a source test cannot be skipped silently on CI. The
+`opnsense-source` job in `ci.yml` still pre-downloads the archive for the coverage job; the
+fixture would fetch it itself if the directory were empty.
 
 ### Running Locally
 

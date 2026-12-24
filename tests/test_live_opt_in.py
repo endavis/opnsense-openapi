@@ -66,3 +66,33 @@ def test_live_test_kept_when_marker_named() -> None:
 
     assert items == [live, other]
     assert hook.deselected == []
+
+
+class _ItemWith:
+    def __init__(self, *markers: str) -> None:
+        self.markers = markers
+
+    def get_closest_marker(self, name: str) -> object | None:
+        return object() if name in self.markers else None
+
+
+def test_all_bundled_specs_tests_are_opt_in() -> None:
+    every, plain = _ItemWith("all_bundled_specs"), _ItemWith()
+    items: list[Any] = [every, plain]
+    config, hook = _config("not requires_opnsense_source")
+
+    pytest_collection_modifyitems(config, items)
+
+    assert items == [plain]
+    assert hook.deselected == [every]
+
+
+def test_all_bundled_specs_kept_when_marker_named_and_live_stays_out() -> None:
+    every, live, plain = _ItemWith("all_bundled_specs"), _ItemWith("live_opnsense"), _ItemWith()
+    items: list[Any] = [every, live, plain]
+    config, hook = _config("all_bundled_specs")
+
+    pytest_collection_modifyitems(config, items)
+
+    assert items == [every, plain]
+    assert hook.deselected == [live]

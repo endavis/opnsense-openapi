@@ -17,8 +17,6 @@ from test_body_key_from_php import (
     _refs,
 )
 
-from opnsense_openapi import list_available_specs
-from opnsense_openapi.downloader import SourceDownloader
 from opnsense_openapi.generator.openapi_generator import OpenApiGenerator
 from opnsense_openapi.parser import ControllerParser
 from opnsense_openapi.parser.body_facts import scan_body
@@ -207,16 +205,11 @@ def test_item_names_are_unique_and_stable(tmp_path: Path) -> None:
 
 
 @pytest.mark.requires_opnsense_source
-def test_items_of_the_real_source_have_schemas_of_their_own(tmp_path: Path) -> None:
+def test_items_of_the_real_source_have_schemas_of_their_own(
+    tmp_path: Path, opnsense_source: Path
+) -> None:
     """Item actions refer to the item the PHP names, and every reference resolves."""
-    available = list_available_specs()
-    if not available:
-        pytest.skip("No committed specs available")
-    latest = available[-1]
-    try:
-        root = SourceDownloader().download(latest)
-    except (RuntimeError, OSError) as exc:
-        pytest.skip(f"Unable to materialize OPNsense source for {latest}: {exc}")
+    root = opnsense_source
     controllers = ControllerParser().parse_directory(root)
     models = root.parent.parent / "models"
     OpenApiGenerator(tmp_path).generate(controllers, "0.0", models_dir=models)

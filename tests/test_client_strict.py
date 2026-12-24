@@ -76,8 +76,8 @@ def test_known_endpoints_pass() -> None:
 
 def test_method_mismatch_lists_allowed() -> None:
     client, requests = make_client()
-    with pytest.raises(UnknownEndpointError, match=r"does not accept POST \(allowed: GET\)"):
-        client.post("core", "tunables", "getItem", "abc-123")
+    with pytest.raises(UnknownEndpointError, match=r"does not accept GET \(allowed: POST\)"):
+        client.get("core", "tunables", "setItem", "abc-123")
     assert requests == []
 
 
