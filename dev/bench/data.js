@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798128966479,
+  "lastUpdate": 1798129189394,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3610,6 +3610,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00007332473939165374",
             "extra": "mean: 3.329450465798036 msec\nrounds: 307"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "293dff7d6ed27973d229c0aba374aa8d51afede1",
+          "message": "refactor: move the CLI's generation steps into their own module (merges PR #321, addresses #289)\n\nopnsense_openapi.pipeline holds the steps the commands share: download_source, generate_spec\n(parse the controllers and write the spec, reporting progress through two callbacks),\nmodels_dir_for and detect_firewall_version. generate and setup no longer repeat the parse and\ngenerate sequence, download, generate and setup call one download function, and build-client and\nserve-docs detect the firewall's version through one helper that closes its client. cli.py keeps\nthe Typer definitions and the output. The command line and its output are unchanged; validate\nstill builds its own client because it goes on to use it.\n\nThe --log-level help text now says the DEBUG variable must hold a true value (1, true, yes or\non), as setup_logging reads it, and that DEBUG=false keeps INFO.\n\nAddresses #289\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T16:19:00Z",
+          "tree_id": "12dc60de38f13f1f86624c5f09fd1a05ed823967",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/293dff7d6ed27973d229c0aba374aa8d51afede1"
+        },
+        "date": 1798129188208,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 520.8135252790217,
+            "unit": "iter/sec",
+            "range": "stddev: 0.006454460896260017",
+            "extra": "mean: 1.9200730231885932 msec\nrounds: 690"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 349.47757107556583,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000031411715033216564",
+            "extra": "mean: 2.8614139583331797 msec\nrounds: 360"
           }
         ]
       }
