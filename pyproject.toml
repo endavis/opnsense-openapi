@@ -64,6 +64,8 @@ dev = [
     "twine>=5.0.0",
     "pygments>=2.20",
     "griffe>=2.0.2",
+    "click>=8.5.1",
+    "rich>=15.0.0",
 ]
 security = [
     "pip-audit>=2.10.1",
