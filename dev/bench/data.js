@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798127835201,
+  "lastUpdate": 1798128055023,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3496,6 +3496,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00004954480496292593",
             "extra": "mean: 2.306133843401353 msec\nrounds: 447"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "45ceb4e5ddbcf26fefbea8698456bda2660bd774",
+          "message": "fix(test): run the live firewall test only when it is asked for (merges PR #318, addresses #295)\n\nfix: make the live firewall test opt-in\n\nA conftest hook now deselects tests marked live_opnsense unless the -m\nexpression names that marker, so a default run, or a run with any other\n-m expression, never sends requests even when the OPNSENSE_* variables are\nexported. The hook is used instead of an addopts entry because a -m given on\nthe command line replaces the one in addopts. The live test also fails when\nit made no request, and its docstring and the spec path routing page now\ndescribe the behaviour.\n\nAddresses #295\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T16:00:08Z",
+          "tree_id": "605f3c44103d3507995d74830a778a8f1700e61e",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/45ceb4e5ddbcf26fefbea8698456bda2660bd774"
+        },
+        "date": 1798128054218,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 474.8717561002447,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0002637253615211283",
+            "extra": "mean: 2.1058317054108007 msec\nrounds: 499"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 245.66647539667082,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0001205518017703779",
+            "extra": "mean: 4.0705594785993 msec\nrounds: 257"
           }
         ]
       }
