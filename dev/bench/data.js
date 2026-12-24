@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798125934248,
+  "lastUpdate": 1798126420696,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3230,6 +3230,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00007396458839103878",
             "extra": "mean: 2.171476868200903 msec\nrounds: 478"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2c05bdeb8ea69251bf5aa5215908a7058ab7f2dd",
+          "message": "chore: replace the deprecated jsonschema RefResolver in the spec validator (merges PR #311, addresses #301)\n\n* chore: replace the deprecated jsonschema RefResolver in the spec validator\n\nSpecValidator no longer builds a RefResolver. It attaches the spec's\ncomponents to each response schema it validates, so jsonschema resolves\n#/components/... references itself and no new dependency is needed. It also\nsends requests through a new public OPNsenseClient.get_raw method, which\nreturns the response without checking the endpoint, raising on status or\nparsing the body, instead of reaching into the client's private httpx client.\n\nAddresses #301\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\n* fix: accept only API paths in OPNsenseClient.get_raw\n\nBREAKING CHANGE: SpecValidator no longer has a resolver attribute. The validator resolves references itself, so there is nothing to replace it with.\n\nAddresses #301\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:32:48Z",
+          "tree_id": "d316d2a7cda44666796f251b15cbc35b673eadbe",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/2c05bdeb8ea69251bf5aa5215908a7058ab7f2dd"
+        },
+        "date": 1798126419384,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 498.97087344580956,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0015868061848041814",
+            "extra": "mean: 2.0041249965036374 msec\nrounds: 572"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 451.97187650955885,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00008166730635449013",
+            "extra": "mean: 2.212527044210572 msec\nrounds: 475"
           }
         ]
       }
