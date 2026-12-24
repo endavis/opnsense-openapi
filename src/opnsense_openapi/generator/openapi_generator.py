@@ -3,6 +3,7 @@
 import copy
 import json
 import logging
+import re
 import xml.etree.ElementTree as ET  # nosec B405  # parses local OPNsense source model XML files
 from pathlib import Path
 from typing import Any, cast
@@ -174,14 +175,16 @@ class OpenApiGenerator:
         #           2. Controller name (lowercase)
         response_wrapper = controller.model_name if controller.model_name else ctrl_name.lower()
 
-        # 1. Try to find and parse the Model XML
-        # This generates the "OPNsenseFirewallAlias" schema
-        schema_name = f"OPNsense{module}{ctrl_name}"
-        model_schema = self._find_and_parse_model("OPNsense", module, ctrl_name)
+        # 1. Find and parse the Model XML: the model class the controller declares, else the
+        # file named after the controller (ADR-0002). Controllers that share a model share
+        # its schema.
+        schema_name, model_schema = self._resolve_model(controller, module, ctrl_name)
 
-        if model_schema:
-            self.spec["components"]["schemas"][schema_name] = model_schema
+        if schema_name and model_schema:
+            self.spec["components"]["schemas"].setdefault(schema_name, model_schema)
             self._create_search_schema(schema_name)
+        else:
+            schema_name = None
 
         # 2. Process endpoints
         # controller.endpoints is expected to be a list of endpoint objects with a 'name' attribute
@@ -195,7 +198,7 @@ class OpenApiGenerator:
                 module,
                 ctrl_name,
                 action_name,
-                schema_name if model_schema else None,
+                schema_name,
                 http_method,
                 description,
                 response_wrapper,
@@ -206,12 +209,53 @@ class OpenApiGenerator:
                     for m in (getattr(endpoint, "methods", None) or [http_method])
                     if m != http_method
                 ],
+                body_key=getattr(endpoint, "body_key", None),
             )
 
+    def _resolve_model(
+        self, controller: ApiController, module: str, ctrl_name: str
+    ) -> tuple[str | None, dict[str, Any] | None]:
+        """Return the schema name and parsed schema of the controller's model, if any.
+
+        The model class the controller declares (``$internalModelClass``) names the file. Only
+        a controller that declares none falls back to the file named after it, and to the
+        module's file when it extends a model base class.
+        """
+        if controller.model_class and self.models_dir:
+            return self._parse_declared_model(controller.model_class)
+        schema_name = f"OPNsense{module}{ctrl_name}"
+        if schema_name in self.spec["components"]["schemas"]:
+            return schema_name, self.spec["components"]["schemas"][schema_name]
+        return schema_name, self._find_and_parse_model(
+            "OPNsense",
+            module,
+            ctrl_name,
+            module_fallback=controller.base_class.endswith("ModelControllerBase"),
+        )
+
+    def _parse_declared_model(self, model_class: str) -> tuple[str | None, dict[str, Any] | None]:
+        """Parse the model XML of a declared class (``OPNsense\\IPsec\\Swanctl``).
+
+        Returns:
+            The schema name (the class name without separators) and the schema, or
+            ``(None, None)`` when the class names no file under the models directory.
+        """
+        parts = model_class.strip("\\").split("\\")
+        if self.models_dir is None or not all(re.fullmatch(r"\w+", part) for part in parts):
+            return None, None
+        schema_name = "".join(parts)
+        if schema_name in self.spec["components"]["schemas"]:
+            return schema_name, self.spec["components"]["schemas"][schema_name]
+        xml_path = self.models_dir.joinpath(*parts).with_suffix(".xml")
+        if not xml_path.exists():
+            logger.debug("Model file %s of %s not found", xml_path, model_class)
+            return None, None
+        return schema_name, self._parse_xml_model(xml_path)
+
     def _find_and_parse_model(
-        self, vendor: str, module: str, controller_name: str
+        self, vendor: str, module: str, controller_name: str, *, module_fallback: bool = True
     ) -> dict[str, Any] | None:
-        """Locates the corresponding XML model and parses fields."""
+        """Locates the XML model named after the controller (or the module) and parses it."""
         if not self.models_dir:
             return None
 
@@ -219,7 +263,7 @@ class OpenApiGenerator:
         xml_path = self.models_dir / vendor / module / f"{controller_name}.xml"
 
         # Fallback: sometimes the model is named after the module (e.g. .../Firewall.xml)
-        if not xml_path.exists():
+        if not xml_path.exists() and module_fallback:
             xml_path = self.models_dir / vendor / module / f"{module}.xml"
 
         if xml_path.exists():
@@ -425,6 +469,7 @@ class OpenApiGenerator:
         optional_parameters: list[str] | None = None,
         *,
         additional_methods: list[str] | None = None,
+        body_key: str | None = None,
     ) -> None:
         """Constructs the OpenAPI Operation object with correct paths and parameters.
 
@@ -672,7 +717,7 @@ class OpenApiGenerator:
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    controller.lower(): {
+                                    body_key or controller.lower(): {
                                         "$ref": f"#/components/schemas/{schema_name}"
                                     }
                                 },

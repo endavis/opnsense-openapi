@@ -1,0 +1,38 @@
+<model>
+  <mount>//OPNsense/Golden/Shared</mount>
+  <items>
+    <general>
+      <enabled type="BooleanField"/>
+    </general>
+    <jobs>
+      <job type="ArrayField">
+        <command type="TextField"/>
+        <enabled type="BooleanField"/>
+      </job>
+    </jobs>
+    <rules>
+      <rule type="ArrayField">
+        <rule_name type="TextField"/>
+      </rule>
+    </rules>
+    <snatrules>
+      <rule type="ArrayField">
+        <snat_name type="TextField"/>
+      </rule>
+    </snatrules>
+    <a>
+      <b>
+        <c type="ArrayField">
+          <deep_name type="TextField"/>
+        </c>
+      </b>
+      <bC type="ArrayField">
+        <flat_name type="TextField"/>
+      </bC>
+    </a>
+    <plain type="ArrayField">
+      <plain_name type="TextField"/>
+    </plain>
+    <opaque type="ArrayField"/>
+  </items>
+</model>

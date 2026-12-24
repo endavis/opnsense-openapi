@@ -30,12 +30,13 @@ The rule covers three facts today:
 | Fact | The PHP declares it with | Fallback |
 |------|--------------------------|----------|
 | HTTP method | `$this->request->isPost()` / `isGet()` checks in the body, or in a helper or parent action the body calls | substrings of the action name, matched as whole words |
-| Request-body wrapper key | the key the PHP passes to `addBase`/`setBase` or reads with `getPost` (or `$internalModelName`) | the controller name |
+| Request-body wrapper key | the key the PHP passes to `addBase`/`setBase`, or `$internalModelName` for an action that reads the whole model | the controller name |
 | Model file | the model class the parser extracted (`$internalModelClass`) | the model file named after the controller |
 
 A fact that comes from the name is a guess and is recorded as one: the parsed endpoint
-carries `method_from_php`, false when the method came from the name. A later change may
-publish that flag in the spec so strict mode and readers can tell a stated fact from a guess.
+carries `method_from_php`, false when the method came from the name, and `body_key_from_php`,
+false when the body key is the controller name (or absent). A later change may publish these
+flags in the spec so strict mode and readers can tell a stated fact from a guess.
 
 Where the PHP states a fact, it overrides the name even when the name looks conclusive:
 `saveWidgets` is POST because its body only acts on POST, whatever its name contains.
@@ -65,7 +66,23 @@ gated the same way.
   to the name, as before.
 - Whether an action with no check at all should list both methods is a separate question
   (#266).
-- Request-body keys and model files follow the same rule when they are implemented (#270).
+- Request-body keys and model files follow the same rule (#270). The published body key of an
+  `add`/`set` action is now the first argument of `addBase`/`setBase` (or
+  `$internalModelName`), so it differs from the earlier controller-name key for most modelled
+  bodies; callers that built a body from the spec under the old key must use the new one.
+- A controller that declares `$internalModelClass` gets that model file, and none when the file
+  is absent. Controllers that declare the same class share one schema, named after the class.
+
+### Implementation notes
+
+- `src/opnsense_openapi/parser/body_facts.py` reads the `addBase`/`setBase` calls and `getPost`
+  reads of every method body on text whose literals were blanked by
+  `method_gate.blank_literals` (same indexes, so the literal arguments are read from the raw
+  text). `follow` merges an action with the own methods it calls: `$this->helper()` resolves from
+  the concrete class, `parent::name()` above the class that made the call, and a call cycle ends.
+- `ControllerParser._with_body_facts` sets `body_key` and `body_key_from_php` on the endpoint;
+  `_php_class_name` turns `\\` into one separator and drops a leading one.
+- `OpenApiGenerator._resolve_model` and `_parse_declared_model` resolve the model file.
 
 ## Related Issues
 
@@ -76,4 +93,7 @@ gated the same way.
 
 - [Heuristic Schema Generation: HTTP method](../development/heuristics.md#http-method)
 - [Architecture: Why Mostly POST Methods?](../development/architecture.md#why-mostly-post-methods)
-- `src/opnsense_openapi/parser/method_gate.py`, `src/opnsense_openapi/parser/controller_parser.py`
+- [Heuristic Schema Generation: Body key and model](../development/heuristics.md#body-key-and-model)
+- `src/opnsense_openapi/parser/method_gate.py`, `src/opnsense_openapi/parser/body_facts.py`,
+  `src/opnsense_openapi/parser/controller_parser.py`,
+  `src/opnsense_openapi/generator/openapi_generator.py`

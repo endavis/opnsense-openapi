@@ -38,6 +38,7 @@ def _ep(
     parameters: list[str] | None = None,
     optional_parameters: list[str] | None = None,
     methods: list[str] | None = None,
+    body_key: str | None = None,
 ) -> ApiEndpoint:
     """Build an endpoint with only the fields a case needs."""
     return ApiEndpoint(
@@ -47,6 +48,8 @@ def _ep(
         parameters=parameters or [],
         optional_parameters=optional_parameters or [],
         methods=methods or [],
+        body_key=body_key,
+        body_key_from_php=body_key is not None,
     )
 
 
@@ -55,14 +58,17 @@ def _ctrl(
     controller: str,
     endpoints: list[ApiEndpoint],
     model_name: str | None = None,
+    base_class: str = "ApiControllerBase",
+    model_class: str | None = None,
 ) -> ApiController:
     """Build a controller; the generator reads only these fields."""
     return ApiController(
         module=module,
         controller=controller,
-        base_class="ApiControllerBase",
+        base_class=base_class,
         endpoints=endpoints,
         model_name=model_name,
+        model_class=model_class,
     )
 
 
@@ -132,7 +138,45 @@ def _controllers() -> list[ApiController]:
         + [_ep("setThing", "GET")],
         model_name="goldenwrap",
     )
-    settings = _ctrl("Fallback", "Settings", [_ep("get", "GET"), _ep("set")])
+    # A model base class may use the module's model file; a plain controller may not.
+    settings = _ctrl(
+        "Fallback",
+        "Settings",
+        [_ep("get", "GET"), _ep("set")],
+        base_class="ApiMutableModelControllerBase",
+    )
+    plain_module = _ctrl("Fallback", "Other", [_ep("get", "GET"), _ep("set")])
+    shared = _ctrl(
+        "Golden",
+        "Shared",
+        [
+            _ep("get", "GET"),
+            _ep("set", body_key="shared"),
+            _ep("addJob", body_key="job"),
+            _ep("setJob", body_key="job"),
+            _ep("addRule", body_key="rule"),
+            _ep("setUnstated"),
+        ],
+        model_name="shared",
+        base_class="ApiMutableModelControllerBase",
+        model_class="OPNsense\\Golden\\Shared",
+    )
+    twin = _ctrl(
+        "Golden",
+        "Twin",
+        [_ep("get", "GET"), _ep("set")],
+        model_name="twin",
+        base_class="ApiMutableModelControllerBase",
+        model_class="\\OPNsense\\Golden\\Shared",
+    )
+    # Declares a class with no model file: the file named after the controller is not used.
+    ghost = _ctrl(
+        "Golden",
+        "Ghost",
+        [_ep("get", "GET"), _ep("set")],
+        base_class="ApiMutableModelControllerBase",
+        model_class="OPNsense\\Golden\\Nowhere",
+    )
     broken = _ctrl("Broken", "Broken", [_ep("get", "GET")])
     params = _ctrl(
         "Golden",
@@ -150,7 +194,20 @@ def _controllers() -> list[ApiController]:
             _ep("setBoth", methods=["POST", "GET"]),
         ],
     )
-    return [service, diag, ops, plain, item, settings, broken, params]
+    return [
+        service,
+        diag,
+        ops,
+        plain,
+        item,
+        settings,
+        plain_module,
+        shared,
+        twin,
+        ghost,
+        broken,
+        params,
+    ]
 
 
 def test_generator_output_matches_golden(tmp_path: Path) -> None:

@@ -88,7 +88,7 @@ def _blank(out: list[str], text: str, start: int, end: int) -> None:
             out[position] = " "
 
 
-def _match(text: str, start: int) -> int:
+def match_bracket(text: str, start: int) -> int:
     """Return the index of the bracket closing the one at ``text[start]``, or ``len(text)``."""
     opening = text[start]
     closing = {"(": ")", "[": "]", "{": "}"}[opening]
@@ -165,13 +165,13 @@ def parse_chain(statement: str) -> list[tuple[str | None, str]] | None:
         condition: str | None = None
         position = branch.end()
         if branch.group().endswith("("):
-            close = _match(statement, branch.end() - 1)
+            close = match_bracket(statement, branch.end() - 1)
             condition = statement[branch.end() : close]
             position = close + 1
         while position < len(statement) and statement[position].isspace():
             position += 1
         if position < len(statement) and statement[position] == "{":
-            close = _match(statement, position)
+            close = match_bracket(statement, position)
             block = statement[position + 1 : close]
             position = close + 1
         else:
@@ -239,7 +239,7 @@ def methods_of(condition: str, *, definite: bool) -> frozenset[str]:
         return result
     if expr.startswith("!") and not expr.startswith("!="):
         return ALL_METHODS - methods_of(expr[1:], definite=not definite)
-    if expr.startswith("(") and _match(expr, 0) == len(expr) - 1:
+    if expr.startswith("(") and match_bracket(expr, 0) == len(expr) - 1:
         return methods_of(expr[1:-1], definite=definite)
     check = _CHECK_FULL.match(expr)
     if check:

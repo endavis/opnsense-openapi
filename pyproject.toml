@@ -344,6 +344,7 @@ source_paths = ["src/"]
 # directory that holds it. A file entry under a subdirectory crashes mutmut 3.8, which
 # does not create its parent directory (a top-level file works) (#1275).
 pytest_add_cli_args_test_selection = [
+    "tests/test_body_key_from_php.py",
     "tests/test_bundled_spec_regressions.py",
     "tests/test_cli_comprehensive.py",
     "tests/test_cli_download.py",

@@ -2251,6 +2251,402 @@
         }
       }
     },
+    "/api/fallback/other/get": {
+      "get": {
+        "tags": [
+          "Fallback"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Fallback_Other_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Resource data"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/fallback/other/set": {
+      "post": {
+        "tags": [
+          "Fallback"
+        ],
+        "summary": "set",
+        "description": "set",
+        "operationId": "Fallback_Other_set",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/get": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Golden_Shared_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shared": {
+                      "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/set": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "set",
+        "description": "set",
+        "operationId": "Golden_Shared_set",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shared": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/addJob": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "addJob",
+        "description": "addJob",
+        "operationId": "Golden_Shared_addJob",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "job": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/setJob": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setJob",
+        "description": "setJob",
+        "operationId": "Golden_Shared_setJob",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "job": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/addRule": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "addRule",
+        "description": "addRule",
+        "operationId": "Golden_Shared_addRule",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rule": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/setUnstated": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setUnstated",
+        "description": "setUnstated",
+        "operationId": "Golden_Shared_setUnstated",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shared": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/twin/get": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Golden_Twin_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "twin": {
+                      "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/twin/set": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "set",
+        "description": "set",
+        "operationId": "Golden_Twin_set",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "twin": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ghost/get": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Golden_Ghost_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Resource data"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/ghost/set": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "set",
+        "description": "set",
+        "operationId": "Golden_Ghost_set",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/broken/broken/get": {
       "get": {
         "tags": [
@@ -3172,6 +3568,153 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OPNsenseFallbackSettings"
+            }
+          }
+        }
+      },
+      "OPNsenseGoldenShared": {
+        "type": "object",
+        "properties": {
+          "general": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "string",
+                "enum": [
+                  "0",
+                  "1"
+                ],
+                "description": "Boolean (0=false, 1=true)"
+              }
+            }
+          },
+          "jobs": {
+            "type": "object",
+            "properties": {
+              "job": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "command": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "type": "string",
+                      "enum": [
+                        "0",
+                        "1"
+                      ],
+                      "description": "Boolean (0=false, 1=true)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "rules": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "rule_name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "snatrules": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "snat_name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "a": {
+            "type": "object",
+            "properties": {
+              "b": {
+                "type": "object",
+                "properties": {
+                  "c": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "deep_name": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "bC": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "flat_name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "plain": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "plain_name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "opaque": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "OPNsenseGoldenSharedSearch": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "example": 1
+          },
+          "rowCount": {
+            "type": "integer",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "example": 50
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OPNsenseGoldenShared"
             }
           }
         }
