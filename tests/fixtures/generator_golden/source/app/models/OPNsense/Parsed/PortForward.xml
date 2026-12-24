@@ -1,0 +1,30 @@
+<model>
+  <mount>//OPNsense/Parsed/PortForward</mount>
+  <description>Port forwarding rules</description>
+  <items>
+    <rules>
+      <rule type="ArrayField">
+        <enabled type="BooleanField">
+          <Default>1</Default>
+          <Required>Y</Required>
+        </enabled>
+        <description type="TextField">
+          <Required>N</Required>
+        </description>
+        <protocol type="OptionField">
+          <Required>Y</Required>
+          <Default>tcp</Default>
+          <OptionValues>
+            <tcp>TCP</tcp>
+            <udp>UDP</udp>
+          </OptionValues>
+        </protocol>
+        <port type="IntegerField">
+          <Required>Y</Required>
+          <MinimumValue>1</MinimumValue>
+          <MaximumValue>65535</MaximumValue>
+        </port>
+      </rule>
+    </rules>
+  </items>
+</model>

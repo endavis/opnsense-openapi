@@ -137,9 +137,22 @@ class TestController extends ApiMutableModelControllerBase
         with spec_path.open() as f:
             spec = json.load(f)
 
-        # Verify spec was generated
-        assert "paths" in spec
-        assert len(spec["paths"]) > 0
+    paths = spec["paths"]
+    assert set(paths) == {
+        "/api/firewall/test/search",
+        "/api/firewall/test/get/{uuid}",
+        "/api/firewall/test/custom",
+    }
+    # The base calls are read from the PHP: search is paged, get takes the uuid and says so.
+    search = paths["/api/firewall/test/search"]["post"]
+    search_schema = search["responses"]["200"]["content"]["application/json"]["schema"]
+    assert set(search_schema["properties"]) == {"current", "rowCount", "total", "rows"}
+    get = paths["/api/firewall/test/get/{uuid}"]["get"]
+    assert [(p["name"], p["in"], p["required"]) for p in get["parameters"]] == [
+        ("uuid", "path", True)
+    ]
+    # An action that calls no base method gets no response body.
+    assert "content" not in paths["/api/firewall/test/custom"]["post"]["responses"]["200"]
 
 
 def test_generate_with_models_directory() -> None:
@@ -186,9 +199,18 @@ def test_generate_with_models_directory() -> None:
         with spec_path.open() as f:
             spec = json.load(f)
 
-        # Verify schema was created
-        assert "components" in spec
-        assert "schemas" in spec["components"]
+    schemas = spec["components"]["schemas"]
+    alias = schemas["OPNsenseFirewallAlias"]["properties"]["aliases"]["properties"]["alias"]
+    assert set(alias["items"]["properties"]) == {"name", "type", "enabled"}
+    assert alias["items"]["properties"]["enabled"]["enum"] == ["0", "1"]
+    # The search response lists the model's items.
+    assert schemas["OPNsenseFirewallAliasSearch"]["properties"]["rows"]["items"] == {
+        "$ref": "#/components/schemas/OPNsenseFirewallAlias"
+    }
+    search = spec["paths"]["/api/firewall/alias/search"]["post"]
+    assert search["responses"]["200"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/OPNsenseFirewallAliasSearch"
+    }
 
 
 _DETERMINISM_SCRIPT = """

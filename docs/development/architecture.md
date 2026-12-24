@@ -259,8 +259,10 @@ module that reads that kind of fact, then onto `ApiEndpoint`, then into the gene
 
 ## Testing
 
-- `tests/test_openapi_generator_golden.py` compares the generator's output for a fixed set of
-  controllers with `tests/fixtures/generator_golden/expected.json`, byte for byte.
+- `tests/test_openapi_generator_golden.py` compares output byte for byte with the golden files in
+  `tests/fixtures/generator_golden/`: `expected_parsed.json` for small PHP controllers run through
+  the parser and the generator, and `expected.json` for controllers built in the test, which pin
+  the name rules one keyword at a time.
 - `tests/test_spec_path_routing.py` checks that every path in the latest committed spec maps to
   a real controller file; see [Spec Path Routing](spec-path-routing.md#spec-path-routing-lint).
 - `tests/test_generator_docs_match_code.py` checks that this page and the heuristics page name

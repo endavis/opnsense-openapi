@@ -1,0 +1,1062 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OPNsense API",
+    "version": "0.0-golden",
+    "description": "Auto-generated OpenAPI specification for OPNsense 0.0-golden. Includes Enum resolution and path parameters taken from controller signatures."
+  },
+  "servers": [
+    {
+      "url": "https://{host}",
+      "variables": {
+        "host": {
+          "default": "192.168.1.1"
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/api/parsed/dns_forward/searchForward": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "searchForward",
+        "description": "List the forwarders",
+        "operationId": "Parsed_DnsForward_searchForward",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "integer"
+                    },
+                    "rowCount": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "searchForward",
+        "description": "List the forwarders",
+        "operationId": "Parsed_DnsForward_searchForward_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "integer"
+                    },
+                    "rowCount": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parsed/dns_forward/searchDot": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "searchDot",
+        "description": "Alias of searchForward, kept for backwards compatibility",
+        "operationId": "Parsed_DnsForward_searchDot",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "integer"
+                    },
+                    "rowCount": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "searchDot",
+        "description": "Alias of searchForward, kept for backwards compatibility",
+        "operationId": "Parsed_DnsForward_searchDot_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": "integer"
+                    },
+                    "rowCount": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parsed/log_view/{module}/{scope}": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "{module}",
+        "description": "Served by the controller's __call hook. The segments after the controller are {module}, {scope}, {action}; see the parameters.",
+        "operationId": "Parsed_LogView_module_p1",
+        "parameters": [
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The action segment of the URL: the controller answers any action name"
+          },
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Argument 1 of the call, the URL segment after the action"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "{module}",
+        "description": "Served by the controller's __call hook. The segments after the controller are {module}, {scope}, {action}; see the parameters.",
+        "operationId": "Parsed_LogView_module_p1_get",
+        "parameters": [
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The action segment of the URL: the controller answers any action name"
+          },
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Argument 1 of the call, the URL segment after the action"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/parsed/log_view/{module}/{scope}/{action}": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "{module}",
+        "description": "Served by the controller's __call hook. The segments after the controller are {module}, {scope}, {action}; see the parameters.",
+        "operationId": "Parsed_LogView_module",
+        "parameters": [
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The action segment of the URL: the controller answers any action name"
+          },
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Argument 1 of the call, the URL segment after the action"
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Argument 2 of the call, the URL segment after the action; the code compares it with clear, export"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "{module}",
+        "description": "Served by the controller's __call hook. The segments after the controller are {module}, {scope}, {action}; see the parameters.",
+        "operationId": "Parsed_LogView_module_get",
+        "parameters": [
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The action segment of the URL: the controller answers any action name"
+          },
+          {
+            "name": "scope",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Argument 1 of the call, the URL segment after the action"
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Argument 2 of the call, the URL segment after the action; the code compares it with clear, export"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/parsed/port_forward/searchRule": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "searchRule",
+        "description": "Search the forwarding rules",
+        "operationId": "Parsed_PortForward_searchRule",
+        "parameters": [
+          {
+            "name": "searchPhrase",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rowCount",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "current",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseParsedPortForwardRulesRuleSearch"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "searchRule",
+        "description": "Search the forwarding rules",
+        "operationId": "Parsed_PortForward_searchRule_get",
+        "parameters": [
+          {
+            "name": "searchPhrase",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rowCount",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "current",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseParsedPortForwardRulesRuleSearch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parsed/port_forward/getRule": {
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "getRule",
+        "description": "Fetch one forwarding rule, or the defaults for a new one",
+        "operationId": "Parsed_PortForward_getRule_p0",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rule": {
+                      "$ref": "#/components/schemas/OPNsenseParsedPortForwardRulesRule"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-opnsense-inferred": true
+      }
+    },
+    "/api/parsed/port_forward/getRule/{uuid}": {
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "getRule",
+        "description": "Fetch one forwarding rule, or the defaults for a new one",
+        "operationId": "Parsed_PortForward_getRule",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unique ID of the resource"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rule": {
+                      "$ref": "#/components/schemas/OPNsenseParsedPortForwardRulesRule"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-opnsense-inferred": true
+      }
+    },
+    "/api/parsed/port_forward/addRule": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "addRule",
+        "description": "Create a forwarding rule",
+        "operationId": "Parsed_PortForward_addRule",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rule": {
+                    "$ref": "#/components/schemas/OPNsenseParsedPortForwardRulesRule"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parsed/port_forward/setRule/{uuid}": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "setRule",
+        "description": "Change a forwarding rule",
+        "operationId": "Parsed_PortForward_setRule",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unique ID of the resource"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rule": {
+                    "$ref": "#/components/schemas/OPNsenseParsedPortForwardRulesRule"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parsed/port_forward/delRule/{uuid}": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "delRule",
+        "description": "Remove a forwarding rule",
+        "operationId": "Parsed_PortForward_delRule",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unique ID of the resource"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parsed/port_forward/moveRule/{uuid}/{target}": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "moveRule",
+        "description": "Move a rule before another one",
+        "operationId": "Parsed_PortForward_moveRule_p2",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unique ID of the resource"
+          },
+          {
+            "name": "target",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "target argument of moveRule"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/parsed/port_forward/moveRule/{uuid}/{target}/{position}": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "moveRule",
+        "description": "Move a rule before another one",
+        "operationId": "Parsed_PortForward_moveRule",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unique ID of the resource"
+          },
+          {
+            "name": "target",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "target argument of moveRule"
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "position argument of moveRule"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/parsed/port_forward/lookup": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "lookup",
+        "description": "Look an address up in the rules",
+        "operationId": "Parsed_PortForward_lookup",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        },
+        "x-opnsense-inferred": true
+      }
+    },
+    "/api/parsed/port_forward/flush": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "flush",
+        "description": "Remove every rule at once",
+        "operationId": "Parsed_PortForward_flush",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parsed/port_forward/export": {
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "export",
+        "description": "Download the rules as they are now",
+        "operationId": "Parsed_PortForward_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "Export data or file content"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/parsed/port_forward/reload": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "reload",
+        "description": "Reload the rules, with no visibility keyword written",
+        "operationId": "Parsed_PortForward_reload",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        },
+        "x-opnsense-inferred": true
+      }
+    },
+    "/api/parsed/port_forward/status": {
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "status",
+        "description": "Report whether the rules are loaded",
+        "operationId": "Parsed_PortForward_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "running",
+                        "stopped",
+                        "disabled",
+                        "unknown",
+                        "failed",
+                        "update",
+                        "done",
+                        "ok",
+                        "inactive",
+                        "error",
+                        "not found"
+                      ]
+                    },
+                    "widget": {
+                      "type": "object",
+                      "description": "UI widget captions"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-opnsense-inferred": true
+      }
+    },
+    "/api/parsed/port_forward/get": {
+      "get": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "get",
+        "description": "get",
+        "operationId": "Parsed_PortForward_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "portforward": {
+                      "$ref": "#/components/schemas/OPNsenseParsedPortForward"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-opnsense-inferred": true
+      }
+    },
+    "/api/parsed/port_forward/set": {
+      "post": {
+        "tags": [
+          "Parsed"
+        ],
+        "summary": "set",
+        "description": "set",
+        "operationId": "Parsed_PortForward_set",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "portforward": {
+                    "$ref": "#/components/schemas/OPNsenseParsedPortForward"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "example": "saved"
+          },
+          "validations": {
+            "type": "object",
+            "description": "Validation errors if failed"
+          }
+        }
+      },
+      "OptionFieldObject": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "selected": {
+              "type": "integer"
+            }
+          }
+        },
+        "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state.",
+        "example": {
+          "default": {
+            "value": "Default Option",
+            "selected": 0
+          },
+          "custom": {
+            "value": "Custom Option",
+            "selected": 1
+          }
+        }
+      },
+      "OPNsenseParsedPortForward": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OPNsenseParsedPortForwardRulesRule"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OPNsenseParsedPortForwardRulesRule": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "string",
+            "enum": [
+              "0",
+              "1"
+            ],
+            "description": "Boolean (0=false, 1=true)"
+          },
+          "description": {
+            "type": "string"
+          },
+          "protocol": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OptionFieldObject"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "tcp",
+                  "udp"
+                ],
+                "description": "Selected option value (string from enum)."
+              },
+              {
+                "type": "array",
+                "items": {},
+                "maxItems": 0,
+                "description": "Empty list"
+              }
+            ],
+            "description": "Map of available options. Keys are the option values/IDs, values contain the display name and selection state."
+          },
+          "port": {
+            "type": "string",
+            "description": "Integer value (represented as string)"
+          }
+        }
+      },
+      "OPNsenseParsedPortForwardRulesRuleSearch": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "example": 1
+          },
+          "rowCount": {
+            "type": "integer",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "example": 50
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OPNsenseParsedPortForwardRulesRule"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic"
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization"
+      }
+    }
+  },
+  "security": [
+    {
+      "basicAuth": []
+    },
+    {
+      "apiKey": []
+    }
+  ]
+}
