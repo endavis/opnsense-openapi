@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798125119921,
+  "lastUpdate": 1798125383540,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3116,6 +3116,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00011483090061543066",
             "extra": "mean: 692.9907619663239 usec\nrounds: 1546"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d300492584e0cd6c6ecc3427d70a9a9df619cfa3",
+          "message": "fix: take HTTP methods and descriptions from the PHP action itself (merges PR #308, addresses #269, #293)\n\n* fix: take the HTTP method from the PHP body instead of name substrings (#269)\n\nThe parser guessed GET or POST from substrings anywhere in the action name, so\nsaveWidgets (contains \"get\") and updateBlocklist (contains \"list\") were published as\nGET although their bodies act only on POST, and 17 download and statistics actions were\npublished as POST although their bodies act only on GET.\n\nThe method now comes from the request-method checks in the PHP body:\n- a check that wraps the work restricts the action to that method;\n- an early `if (!isPost()) { return ...; }` restricts what follows it;\n- work outside any check, or `isGet() || isPost()`, lists both methods;\n- a call to a gated helper or parent action (`downloadRulesBase`, `delBase`,\n  `parent::setAction()`) is gated the same way, also when it lives in a parent class.\nOnly when the body checks neither method does the name decide, and keywords now match\nat the start of the name or as a whole word, not anywhere inside it.\n\nApiEndpoint gains `method_from_php` (default False) so a later change can mark the\nname-derived methods as inferred. The rule is recorded in ADR-0002.\n\nPublished methods change for strict-mode callers. In 26.7.11 these paths change:\nPOST only: core/dashboard/saveWidgets, core/system/dismissStatus,\nunbound/settings/updateBlocklist, unbound/diagnostics/testBlocklist,\ndiagnostics/interface/carpStatus. GET and POST: core/firmware/status,\ncaptiveportal/access/status, firewall/alias/export. GET only: the 17 download and\nstatistics actions of the issue, plus firewall/{filter,d_nat,npt,one_to_one,source_nat}\ndownloadRules, which delegate to a GET-only helper.\n\nThe bundled specs are not regenerated here.\n\nAddresses #269\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\n* fix: describe an action only by the docblock directly above it (#293)\n\n`_extract_description` took the last docblock anywhere before the method, so an action\nwith no docblock of its own was described by the previous method's, or by the class's\n(\"Class GroupController\"). Only a docblock separated from the method by whitespace,\nattributes or the abstract/final/static modifiers now counts; otherwise the description\nis empty and the generator falls back to the action name.\n\nAddresses #293\nShares the branch of #269, which changes the same parser.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:15:36Z",
+          "tree_id": "1df3c0054f0e6bd987cab04ce7ee151db777f910",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/d300492584e0cd6c6ecc3427d70a9a9df619cfa3"
+        },
+        "date": 1798125382699,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 482.78573884659136,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00035109204458820623",
+            "extra": "mean: 2.0713122189339503 msec\nrounds: 507"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 338.877165272028,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00005717088327801993",
+            "extra": "mean: 2.9509217571424937 msec\nrounds: 350"
           }
         ]
       }
