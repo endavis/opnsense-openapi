@@ -744,6 +744,25 @@ def test_get_raw_returns_response_without_raising_or_parsing() -> None:
     assert str(captured["request"].url) == "https://opnsense.local/api/core/firmware/info"
 
 
+@pytest.mark.parametrize("path", ["api/core/firmware/info", "/ui/core", "", "https://x.test/api/"])
+def test_get_raw_accepts_only_api_paths(path: str) -> None:
+    """A path outside ``/api/`` is refused before any request is sent."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200)
+
+    client = OPNsenseClient(
+        base_url="https://opnsense.local",
+        auto_detect_version=False,
+        transport=httpx.MockTransport(handler),
+    )
+    with pytest.raises(ValueError, match="/api/"):
+        client.get_raw(path)
+    assert requests == []
+
+
 # ------------------- constructor defaults and httpx wiring -------------------
 
 

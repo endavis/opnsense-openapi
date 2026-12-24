@@ -410,8 +410,11 @@ class OPNsenseClient:
             The raw :class:`httpx.Response`
 
         Raises:
+            ValueError: If ``path`` does not start with ``/api/``
             httpx.HTTPError: On transport errors
         """
+        if not path.startswith("/api/"):
+            raise ValueError(f"Expected a path starting with /api/, got {path!r}")
         return self._client.get(f"{self.base_url}{path}")
 
     def post(
