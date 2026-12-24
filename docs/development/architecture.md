@@ -465,15 +465,18 @@ uv run opnsense-openapi generate 25.7.6
 ### Regenerating All Committed Specs
 
 To rebuild every spec under `src/opnsense_openapi/specs/` against the current
-generator (e.g. after a generator fix), run the maintainer helper:
+generator (e.g. after a generator fix), run the maintainer task:
 
 ```bash
-tools/regenerate_all_specs.sh
+uv run doit code_specs_regenerate                      # every bundled version
+uv run doit code_specs_regenerate -v 26.7.11 -v 26.7.7  # chosen versions
+uv run doit code_specs_regenerate --jobs 2             # versions in parallel (default 3)
 ```
 
-It iterates every committed version, calls `opnsense-openapi generate` per
-version, deletes the per-version source cache between runs to bound disk use,
-and removes any spec whose download fails.
+Each version is generated into a scratch directory and moved over its spec only on
+success, so a failed version keeps its committed spec. The other versions still run, a
+summary lists the failures, and the task exits non-zero if any failed. A source clone the
+task created is deleted after use; source already in `tmp/opnsense_source` is kept.
 
 ### Programmatic Usage
 
