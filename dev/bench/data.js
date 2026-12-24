@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798126641398,
+  "lastUpdate": 1798126861781,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3306,6 +3306,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000033153407069206704",
             "extra": "mean: 1.6289957654520648 msec\nrounds: 631"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e524162333210b81ffffdd2e680abc37354e7808",
+          "message": "docs: record the Typer CLI, regex parsing and bundled-spec decisions in ADRs (merges PR #313, addresses #304)\n\nAdd three project ADRs and link each from the page that describes it.\n\n- ADR-0003: the CLI uses Typer; it takes precedence over template\n  ADR-9014 (click) for this project. ADR-9014 itself is unchanged.\n- ADR-0004: PHP is read with regular expressions and brace matching,\n  not a PHP parser.\n- ADR-0005: every generated spec is committed and shipped, and every\n  generator or parser change is followed by a full regeneration with\n  `doit code_specs_regenerate`.\n\nAddresses #304\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:40:09Z",
+          "tree_id": "a39ac79b0a9e5fde111fddfca23a0d40451032df",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/e524162333210b81ffffdd2e680abc37354e7808"
+        },
+        "date": 1798126860666,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 583.0762853380563,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0016338023543769364",
+            "extra": "mean: 1.715041453658537 msec\nrounds: 820"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 624.6973800744557,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00004174335829749674",
+            "extra": "mean: 1.6007750822979492 msec\nrounds: 644"
           }
         ]
       }
