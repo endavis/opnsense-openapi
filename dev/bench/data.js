@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798128055023,
+  "lastUpdate": 1798128382532,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3534,6 +3534,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0001205518017703779",
             "extra": "mean: 4.0705594785993 msec\nrounds: 257"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a19bf62b565a130378530174e248e0409aa81b88",
+          "message": "refactor: move the docs server into its own module and limit what its proxy accepts (merges PR #319, addresses #286)\n\nThe Flask app behind serve-docs is now built by create_app(spec, client, settings) in\nopnsense_openapi.docs_server, so its routes are tested with Flask's test client and a mock\ntransport and carry no coverage exclusion. Flask stays an optional extra, imported inside the\nfactory, with the existing install hint when it is missing.\n\nThe proxy accepts a request only from the page the server serves:\n- Host is one the server was started for (localhost, 127.0.0.1, [::1], the bind host and\n  --allowed-host values, with the port); Origin, when present, is the server's own.\n- The page sends a random per-run token in the X-Docs-Token header; it is compared with\n  hmac.compare_digest and appears in neither a URL, a log line nor the command output.\n- Paths must be under /api/ after decoding and have no dot segment, also percent-encoded.\n- Only GET, POST, PUT, DELETE and PATCH are proxied; no Access-Control-* header is sent.\n- The page, the spec and the proxy answers are not framable and not readable cross-origin.\nRequests that fail get 403 (404 outside /api/, 405 for other methods) and never reach the client.\n\nThe served spec points \"Try it out\" at /proxy so that /proxy/api/... is called once, for bundled\nspecs (server .../api) and generated ones. Status, content type, repeated query parameters and\nthe body (JSON, form, empty) are passed through; cookies and hop-by-hop headers are not\nforwarded in either direction. An upstream connection error answers 502 with a short message.\n\nserve-docs gains --allow-remote and --allowed-host. A --host other than localhost or a loopback\naddress exits 1 unless --allow-remote is given.\n\nAddresses #286\n\nBREAKING CHANGE: serve-docs exits with status 1 when --host is not a loopback address unless\n--allow-remote is passed. The proxy no longer sends Access-Control-* headers, only accepts\nrequests from the page it serves (matching Host, Origin and token) and only forwards paths under\n/api/. Callers that used /proxy from another origin or from a script must request the page first\nand send its X-Docs-Token header from the same origin. The server URL in the served spec is now\nthe relative /proxy.\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T16:05:36Z",
+          "tree_id": "705f88b5d922f390c1a0a5af488e11d127abeb1f",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/a19bf62b565a130378530174e248e0409aa81b88"
+        },
+        "date": 1798128381377,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 525.0491774185797,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0014159336836898197",
+            "extra": "mean: 1.904583500000001 msec\nrounds: 734"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 400.02098017579317,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00005309227673917459",
+            "extra": "mean: 2.4998688807785534 msec\nrounds: 411"
           }
         ]
       }
