@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798122898866,
+  "lastUpdate": 1798123454640,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2964,6 +2964,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00002903995128760406",
             "extra": "mean: 719.271490809953 usec\nrounds: 1469"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a137396777b4dceac85897cd71072a38b1e92e15",
+          "message": "chore: synchronize with pyproject-template 30fef38 (merges PR #282, addresses #280)\n\n* chore: synchronize with pyproject-template 30fef38\n\nMoves the template sync point from e543f1d to 30fef38 (60 commits).\n\nSyncs the following template improvements:\n- Command hook split into an entry file and command_hook/ parts, started\n  through its launcher on every host, with wider coverage of destructive,\n  release and credential-reading commands\n  (endavis/pyproject-template#1434 to #1440, #1496, #1499, #1500, #1504)\n- Versioned repository settings with repo_settings_check and\n  repo_settings_sync (endavis/pyproject-template#1493, #1495, #1497, #1507)\n- Three-way drift check (endavis/pyproject-template#1494, #1498, #1501)\n- Release workflow limited to vX.Y.Z tags, and checked inputs for the\n  release tasks (endavis/pyproject-template#1444, #1445, #1478, #1479)\n- Stricter Dependabot auto-merge, issue-link and breaking-change checks\n  (endavis/pyproject-template#1410, #1456, #1480)\n- Skill tests that check commands and structure, not wording\n  (endavis/pyproject-template#1490, #1491, #1492)\n\nProject changes:\n- Remove the request-rebase job from dependabot-automerge.yml. Dependabot\n  refuses its comments because they come from github-actions[bot]. The\n  workflow and its test now match the template and leave sync-exclude.toml.\n- Tolerate a skipped opnsense-source job in tests/test_workflow_gates.py.\n- Raise development dependency minimums. pymdown-extensions 14 is left to\n  Dependabot.\n\nAddresses #280\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1seC9FAaF8YrXrcsB25\n\n* chore: add griffe to the dev extra for the breaking-change workflow\n\nThe synced workflow runs the griffe command from uv.lock. The locked\nmkdocstrings-python 2.0.3 depends on griffelib, which has no command, so\nthe job could not start griffe (endavis/pyproject-template#1513).\n\nAddresses #280\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1seC9FAaF8YrXrcsB25\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T14:43:23Z",
+          "tree_id": "955edc942c561aba2a5cb601c8cba001d3fe143c",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/a137396777b4dceac85897cd71072a38b1e92e15"
+        },
+        "date": 1798123453083,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 681.9467321315838,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00005591331006372441",
+            "extra": "mean: 1.4663901927856835 msec\nrounds: 721"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1017.699082381486,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000038951295105444835",
+            "extra": "mean: 982.6087271887196 usec\nrounds: 1074"
           }
         ]
       }
