@@ -30,7 +30,8 @@ def main(transport: httpx.BaseTransport | None = None) -> None:
     print("=== OPNsense API Diagnostics ===\n")
     print(f"Base URL: {base_url}")
     print(f"SSL Verification: {verify_ssl}")
-    print(f"API Key: {api_key[:10]}..." if len(api_key) > 10 else f"API Key: {api_key}")
+    for label, name in (("API Key", "OPNSENSE_API_KEY"), ("API Secret", "OPNSENSE_API_SECRET")):
+        print(f"{label}: {'set' if os.getenv(name) else f'not set ({name})'}")
     print()
 
     # Create HTTP client
