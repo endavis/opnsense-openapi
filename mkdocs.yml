@@ -152,6 +152,7 @@ nav:
       - "ADR-0004 The PHP is parsed with regular expressions, not a PHP parser": decisions/0004-the-php-is-parsed-with-regular-expressions-not-a-php-parser.md
       - "ADR-0005 Every generated spec is committed and shipped, and regenerated after every generator fix": decisions/0005-every-generated-spec-is-committed-and-shipped-and-regenerated-after-every-generator-fix.md
       - ADR-0006 OPNsenseClient is the only client; typed clients are built on request: decisions/0006-opnsenseclient-is-the-only-client-typed-clients-are-built-on-request.md
+      - ADR-0007 TLS certificates are verified by default in every command: decisions/0007-tls-certificates-are-verified-by-default-in-every-command.md
       - ADR-9001 uv: decisions/9001-use-uv-for-package-management.md
       - ADR-9002 doit: decisions/9002-use-doit-for-task-automation.md
       - ADR-9003 ruff: decisions/9003-use-ruff-for-linting-and-formatting.md

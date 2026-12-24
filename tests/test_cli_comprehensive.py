@@ -295,9 +295,14 @@ def test_build_client_passes_options(mock_build: MagicMock, tmp_path: Path) -> N
 
 @patch("opnsense_openapi.client.OPNsenseClient")
 def test_build_client_auto_detects_version(
-    mock_client_cls: MagicMock, mock_build: MagicMock, tmp_path: Path
+    mock_client_cls: MagicMock,
+    mock_build: MagicMock,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """build-client without --version uses OPNsenseClient auto-detect."""
+    """build-client without --version uses OPNsenseClient auto-detect of OPNSENSE_URL."""
+    # Auto-detection needs a configured address: there is no built-in fallback address.
+    monkeypatch.setenv("OPNSENSE_URL", "https://fw.invalid")
     mock_build.return_value = _built(tmp_path)
     mock_client_cls.return_value._detected_version = "24.7.5"
 

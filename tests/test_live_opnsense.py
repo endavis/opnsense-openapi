@@ -40,6 +40,7 @@ import pytest
 
 from opnsense_openapi.client.base import APIResponseError, OPNsenseClient
 from opnsense_openapi.specs import get_specs_dir
+from opnsense_openapi.tls import resolve_verify_ssl
 
 # Tokens in a path segment that strongly imply a read-only operation. Used to
 # bias sampling toward endpoints that are safe to call against a live box.
@@ -543,7 +544,7 @@ def test_live_opnsense_paths_resolve() -> None:
         base_url=base_url,
         api_key=api_key,
         api_secret=api_secret,
-        verify_ssl=False,
+        verify_ssl=resolve_verify_ssl(),  # OPNSENSE_VERIFY_SSL; verifies when unset
         auto_detect_version=False,
     ) as client:
         try:
