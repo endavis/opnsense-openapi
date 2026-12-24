@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import contextlib
-import json
 import logging
-import shutil
-import subprocess  # nosec B404  # invoked only via shutil.which-validated entry point
+import re
+from collections.abc import Mapping
 from json import JSONDecodeError
 from pathlib import Path
 from typing import Any, cast
+from urllib.parse import unquote
 
 import httpx
 
@@ -18,14 +17,16 @@ from opnsense_openapi.endpoints import (
     resolve_validation_spec,
     suggest_endpoints,
 )
-from opnsense_openapi.openapi import APIWrapper, SuggestedParameters
-from opnsense_openapi.specs import (
-    find_best_matching_spec,
-    is_version_covered,
-    list_available_specs,
-    version_from_spec_path,
+from opnsense_openapi.operations import (
+    EndpointDescription,
+    check_body,
+    describe_operation,
+    list_operations,
 )
-from opnsense_openapi.utils import encode_endpoint_segments
+from opnsense_openapi.specs import is_version_covered
+from opnsense_openapi.utils import encode_endpoint_segments, encode_path_segment
+
+_PLACEHOLDER_RE = re.compile(r"\{([^{}/]+)\}")
 
 logger = logging.getLogger(__name__)
 
@@ -65,148 +66,6 @@ class UnknownEndpointError(APIResponseError):
         self.version = version
         self.spec_path = spec_path
         self.suggestions = suggestions
-
-
-def _resolved_module_dir(version: str) -> tuple[Path, str, Path]:
-    """Resolve the spec for ``version`` and return its canonical client paths.
-
-    Both ``_auto_generate_client`` and the :pyattr:`OPNsenseClient.api`
-    property need the *same* derivation: resolve the spec, then key the
-    generated-client directory off the spec's version (not the raw user
-    input). Centralizing here keeps them in lock-step and ensures that a
-    raw input like ``26.1.6_2`` lands in ``generated/v26_1_6/`` whenever the
-    resolver maps it to ``opnsense-26.1.6.json``.
-
-    Args:
-        version: Raw OPNsense version string (may include a ``_N`` suffix).
-
-    Returns:
-        Tuple of ``(spec_path, resolved_version, client_dir)`` where
-        ``resolved_version`` is the version segment of ``spec_path`` (e.g.
-        ``"26.1.6"``) and ``client_dir`` is
-        ``src/opnsense_openapi/generated/v{resolved_with_underscores}/``.
-
-    Raises:
-        FileNotFoundError: If no spec can be resolved for ``version`` (the
-            error originates in :func:`find_best_matching_spec`).
-    """
-    spec_path: Path = find_best_matching_spec(version)
-    resolved_version: str = version_from_spec_path(spec_path)
-    version_module: str = resolved_version.replace(".", "_")
-    client_dir: Path = Path(__file__).parent.parent / "generated" / f"v{version_module}"
-    return spec_path, resolved_version, client_dir
-
-
-def _auto_generate_client(version: str) -> str:
-    """Automatically generate Python client if spec exists but client doesn't.
-
-    The generated-client directory is keyed off the *resolved* spec version,
-    not the raw input. This means ``26.1.6_2`` and ``26.1.6_3`` both land in
-    ``generated/v26_1_6/`` whenever the resolver maps them to
-    ``opnsense-26.1.6.json``, and the second invocation finds an existing
-    client without re-running codegen.
-
-    Args:
-        version: OPNsense version string (e.g., '24.7.1' or '26.1.6_2')
-
-    Returns:
-        The resolved spec version (e.g. ``"26.1.6"`` for an input of
-        ``"26.1.6_2"``). Callers can use this to derive the canonical
-        generated-client module path without re-resolving the spec.
-
-    Raises:
-        RuntimeError: With a cause-tagged message identifying which of three
-            distinct failure modes occurred:
-
-            - **Spec missing** — no committed spec resolves for ``version``.
-              The message lists currently available versions and suggests
-              ``opnsense-openapi generate {version}``.
-            - **CLI missing** — ``openapi-python-client`` is not on
-              ``PATH``. The message includes the resolved spec path and the
-              correct install command (``uv tool install
-              openapi-python-client``).
-            - **Codegen failed** — ``openapi-python-client`` ran but exited
-              non-zero. The message includes the version, spec path, return
-              code, and captured stderr.
-    """
-    # Check if spec file exists and derive the canonical client dir.
-    try:
-        spec_path, resolved_version, client_dir = _resolved_module_dir(version)
-    except FileNotFoundError as exc:
-        available = list_available_specs()
-        available_str = ", ".join(available) if available else "<none>"
-        raise RuntimeError(
-            f"No OpenAPI spec for version {version}; available=[{available_str}]. "
-            f"Generate with: opnsense-openapi generate {version}"
-        ) from exc
-
-    if client_dir.exists():
-        logger.debug(f"Generated client already exists at {client_dir}")
-        return resolved_version
-
-    # Check if openapi-python-client is available
-    if not shutil.which("openapi-python-client"):
-        raise RuntimeError(
-            f"openapi-python-client is not on PATH; cannot generate the typed "
-            f"client for version {version} (spec found at {spec_path}). "
-            f"Install with `uv tool install openapi-python-client` and retry, "
-            f"or run `opnsense-openapi generate {version}` manually."
-        )
-
-    # Generate the client
-    logger.info(f"Auto-generating Python client for version {version}...")
-    logger.info(f"Using spec: {spec_path}")
-    logger.info(f"Output directory: {client_dir}")
-
-    # Create a temporary config file to override the package name
-    import os
-    import tempfile
-
-    config_data = {"package_name_override": "opnsense_openapi_client"}
-
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".json", delete=False, encoding="utf-8"
-    ) as config_file:
-        json.dump(config_data, config_file)
-        config_path = config_file.name
-
-    try:
-        cmd = [
-            "openapi-python-client",
-            "generate",
-            "--path",
-            str(spec_path),
-            "--output-path",
-            str(client_dir),
-            "--meta",
-            "setup",  # Use setup to create the package structure
-            "--config",
-            config_path,
-        ]
-
-        try:
-            subprocess.check_call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        except subprocess.CalledProcessError as exc:
-            stderr_bytes = exc.stderr if isinstance(exc.stderr, bytes | bytearray) else b""
-            stderr_text = (
-                stderr_bytes.decode("utf-8", errors="replace").strip()
-                if stderr_bytes
-                else "<empty>"
-            )
-            raise RuntimeError(
-                f"openapi-python-client failed for version {version} "
-                f"(spec={spec_path}, returncode={exc.returncode}). "
-                f"Re-run interactively for full output: "
-                f"opnsense-openapi generate {version}. "
-                f"Captured stderr: {stderr_text}"
-            ) from exc
-
-        logger.info(f"Successfully generated client for version {version}")
-        return resolved_version
-    finally:
-        # Clean up temp config file
-        with contextlib.suppress(Exception):
-            os.unlink(config_path)
 
 
 class OPNsenseClient:
@@ -326,8 +185,6 @@ class OPNsenseClient:
             )
             self._owns_client = True
 
-        # OpenAPI wrapper (lazily initialized)
-        self._openapi: APIWrapper | None = None
         self._detected_version: str | None = None
         self._spec_version = spec_version
         self.validate_endpoints = validate_endpoints
@@ -412,11 +269,15 @@ class OPNsenseClient:
             The raw :class:`httpx.Response`
 
         Raises:
-            ValueError: If ``path`` does not start with ``/api/``
+            ValueError: If ``path`` does not start with ``/api/`` or has a ``.`` or ``..``
+                segment (also when percent-encoded)
             httpx.HTTPError: On transport errors
         """
         if not path.startswith("/api/"):
             raise ValueError(f"Expected a path starting with /api/, got {path!r}")
+        location = path.split("#", 1)[0].split("?", 1)[0]
+        if any(unquote(segment) in {".", ".."} for segment in location.split("/")):
+            raise ValueError(f"Path must not contain '.' or '..' segments, got {path!r}")
         return self._client.get(f"{self.base_url}{path}")
 
     def post(
@@ -468,8 +329,11 @@ class OPNsenseClient:
         except JSONDecodeError as e:
             raise APIResponseError(f"Invalid JSON response from {url}: {e}", response.text) from e
 
-    def _validation_spec_path(self) -> Path:
-        """Resolve (once) the spec used for strict-mode validation.
+    def _spec_path_for_version(self) -> Path:
+        """Resolve (once) the spec for the configured or detected version.
+
+        Strict mode, :meth:`list_endpoints`, :meth:`describe_endpoint` and
+        :meth:`call_endpoint` all use it.
 
         Returns:
             Path to the spec file.
@@ -507,15 +371,31 @@ class OPNsenseClient:
         """
         if not self.validate_endpoints:
             return
-        spec_path = self._validation_spec_path()
         path = "/".join(encode_endpoint_segments(module, controller, command, params))
+        self._match_endpoint(method, path)
+
+    def _match_endpoint(self, method: str, path: str) -> str:
+        """Return the spec's path template for ``path``, or raise if it is not accepted.
+
+        Args:
+            method: Uppercase HTTP method.
+            path: Endpoint path in any form ``endpoint_exists`` accepts.
+
+        Returns:
+            The spec path template (with the ``/api`` prefix).
+
+        Raises:
+            UnknownEndpointError: If the endpoint or method is not in the spec.
+            RuntimeError: If no spec can be resolved.
+        """
+        spec_path = self._spec_path_for_version()
         found = _lookup(path, spec_path)
         if found is not None and (found[0], method) in self._verified_endpoints:
-            return
+            return found[0]
         version = self._spec_version or self._detected_version or ""
         if found is not None and method in found[1]:
             self._verified_endpoints.add((found[0], method))
-            return
+            return found[0]
         if found is not None:
             allowed = ", ".join(sorted(found[1]))
             message = (
@@ -612,155 +492,97 @@ class OPNsenseClient:
         logger.error(error_msg)
         raise APIResponseError(error_msg, str(last_error) if last_error else "")
 
-    @property
-    def openapi(self) -> APIWrapper:
-        """Get the OpenAPI wrapper instance (legacy).
-
-        Lazily initializes the wrapper with the appropriate spec file.
-
-        Returns:
-            APIWrapper instance
-
-        Raises:
-            RuntimeError: If no version is available (neither specified nor detected)
-            FileNotFoundError: If spec file for the version doesn't exist
-
-        Note:
-            This is the legacy dynamic wrapper. Consider using the `api` property
-            for the generated client with full type hints instead.
-        """
-        if self._openapi is None:
-            # Determine which version to use
-            version: str | None = self._spec_version or self._detected_version
-
-            if version is None:
-                raise RuntimeError(
-                    "No OPNsense version available. Either specify spec_version "
-                    "or enable auto_detect_version."
-                )
-
-            # Find the best matching spec file
-            spec_path: Path = find_best_matching_spec(version)
-            logger.info(f"Loading OpenAPI spec from: {spec_path}")
-
-            # Initialize APIWrapper
-            self._openapi = APIWrapper(
-                api_json_file=str(spec_path),
-                base_url=self.base_url,
-                api_key=self.api_key,
-                api_secret=self.api_secret,
-                timeout=self.timeout,
-                session=None,  # Let APIWrapper create its own client
-                verify_ssl=self.verify_ssl,
-            )
-
-        return self._openapi
-
-    @property
-    def api(self) -> Any:
-        """Get the generated API client with version-agnostic access.
-
-        Auto-detects the OPNsense version and returns a dynamic API wrapper
-        that doesn't require version-specific imports.
-
-        Returns:
-            GeneratedAPI wrapper for version-agnostic access
-
-        Raises:
-            RuntimeError: If no version is available, the spec is missing,
-                ``openapi-python-client`` is not on ``PATH``, or codegen
-                failed. The message identifies which of those occurred (see
-                :func:`_auto_generate_client`).
-
-        Example (No version-specific imports needed!):
-            >>> client = OPNsenseClient(..., auto_detect_version=True)
-            >>> api = client.api
-            >>>
-            >>> # Call any API function without knowing the version
-            >>> info = api.core.firmware_info()  # Auto-calls sync()
-            >>> aliases = api.firewall.alias_search_item()
-            >>>
-            >>> # Or use explicit methods
-            >>> info = api.core.firmware_info.sync()
-            >>> response = api.core.firmware_info.sync_detailed()
-        """
-        # Determine which version to use
-        version: str | None = self._spec_version or self._detected_version
-
-        if version is None:
-            raise RuntimeError(
-                "No OPNsense version available. Either specify spec_version "
-                "or enable auto_detect_version."
-            )
-
-        # Auto-generate (or confirm) the typed client. The helper raises
-        # ``RuntimeError`` with a cause-tagged message on any failure mode
-        # (spec missing, CLI missing, codegen failed) and returns the
-        # *resolved* spec version on success — which is what we need below
-        # to build the importlib path.
-        resolved_version: str = _auto_generate_client(version)
-
-        # Import the generated client for the *resolved* version, so that
-        # ``26.1.6`` and ``26.1.6_2`` share a single generated client.
-        version_module: str = resolved_version.replace(".", "_")
-        module_path: str = f"opnsense_openapi.generated.v{version_module}.opnsense_openapi_client"
-
-        try:
-            import importlib
-
-            from .generated_api import GeneratedAPI
-
-            generated: Any = importlib.import_module(module_path)
-
-            # Create a Client instance and inject our authenticated httpx client
-            api_client: Any = generated.Client(base_url=self.base_url)
-            api_client.set_httpx_client(self._client)
-
-            # Wrap in GeneratedAPI for version-agnostic access. Pass the
-            # resolved version so ``GeneratedAPI`` builds importlib paths
-            # against the directory ``_auto_generate_client`` populated.
-            return GeneratedAPI(api_client, resolved_version)
-
-        except ImportError as e:
-            # This should rarely happen now that we auto-generate, but keep as fallback
-            raise RuntimeError(
-                f"Failed to import generated client for version {version}. "
-                f"Try running: opnsense-openapi build-client --version {version}"
-            ) from e
-
     def list_endpoints(self) -> list[tuple[str, str, str]]:
-        """List all available API endpoints from the OpenAPI spec.
+        """List every endpoint in the spec for the configured or detected version.
 
         Returns:
-            List of (path, METHOD, summary) tuples
+            ``(path, METHOD, summary)`` tuples; paths carry the ``/api`` prefix.
 
         Raises:
-            RuntimeError: If OpenAPI wrapper is not available
+            RuntimeError: If no version is known or no spec can be resolved.
         """
-        # Equivalent mutant: self.openapi below initializes lazily.
-        if self._openapi is None:  # pragma: no mutate
-            # force initialization of _openapi property
-            # Equivalent mutant: self.openapi below initializes lazily.
-            _ = self.openapi  # pragma: no mutate
-        return self.openapi.list_endpoints()
+        return list_operations(self._spec_path_for_version())
 
-    def get_endpoint_info(self, path_template: str, method: str = "GET") -> SuggestedParameters:
-        """Get detailed information about an API endpoint.
+    def describe_endpoint(self, path: str, method: str = "GET") -> EndpointDescription:
+        """Describe an endpoint: its parameters and its request and response schemas.
+
+        Nothing is sent to the firewall. The path may be given in any form that
+        :func:`opnsense_openapi.endpoint_exists` accepts.
 
         Args:
-            path_template: API path template (e.g., '/firewall/alias/{uuid}')
-            method: HTTP method (default: 'GET')
+            path: Endpoint path, e.g. ``/api/firewall/alias/getItem/{uuid}``.
+            method: HTTP method, any case.
 
         Returns:
-            Dictionary with path_params, query_params, headers, body_sample, and summary
+            The description, with ``$ref`` pointers resolved. A reference back into the
+            schema being resolved (a recursive schema) stays as ``{"$ref": ...}``.
 
         Raises:
-            RuntimeError: If OpenAPI wrapper is not available
-            KeyError: If endpoint not found in spec
+            UnknownEndpointError: If the endpoint or method is not in the spec.
+            RuntimeError: If no version is known or no spec can be resolved.
         """
-        # Equivalent mutant: self.openapi below initializes lazily.
-        if self._openapi is None:  # pragma: no mutate
-            # force initialization of _openapi property
-            # Equivalent mutant: self.openapi below initializes lazily.
-            _ = self.openapi  # pragma: no mutate
-        return self.openapi.suggest_parameters(path_template, method)
+        verb = method.strip().upper()
+        template = self._match_endpoint(verb, path)
+        return describe_operation(self._spec_path_for_version(), template, verb)
+
+    def call_endpoint(
+        self,
+        path: str,
+        method: str = "GET",
+        *,
+        path_params: Mapping[str, object] | None = None,
+        params: Mapping[str, Any] | None = None,
+        body: Any = None,
+        validate_body: bool = False,
+    ) -> Any:
+        """Call an endpoint named in the spec, on this client's own session.
+
+        Path placeholders such as ``{uuid}`` are filled from ``path_params``; each value is
+        sent as one percent-encoded path segment. ``Content-Type: application/json`` is sent
+        only when ``body`` is given.
+
+        Args:
+            path: Endpoint path as in the spec, e.g. ``/api/firewall/alias/getItem/{uuid}``.
+            method: HTTP method, any case.
+            path_params: Values for the placeholders; must match them exactly.
+            params: Query string parameters.
+            body: JSON-serialisable request body, or ``None`` to send none.
+            validate_body: Check ``body`` against the spec's schema before sending.
+
+        Returns:
+            The decoded JSON response.
+
+        Raises:
+            UnknownEndpointError: If the endpoint or method is not in the spec.
+            ValueError: If ``path_params`` does not match the placeholders, a value is
+                empty, ``.`` or ``..``, or ``validate_body`` is set and the body does not match.
+            httpx.HTTPError: On transport errors or an HTTP error status.
+            APIResponseError: If the response is not valid JSON.
+            RuntimeError: If no version is known or no spec can be resolved.
+        """
+        verb = method.strip().upper()
+        template = self._match_endpoint(verb, path)
+        given = dict(path_params or {})
+        names = _PLACEHOLDER_RE.findall(template)
+        if set(given) != set(names):
+            raise ValueError(
+                f"path_params must supply exactly {sorted(set(names))} for {template}; "
+                f"got {sorted(given)}"
+            )
+        segments = [
+            encode_path_segment(given[m.group(1)], f"path parameter {m.group(1)!r}")
+            if (m := _PLACEHOLDER_RE.fullmatch(segment))
+            else segment
+            for segment in template.split("/")
+        ]
+        if validate_body and body is not None:
+            check_body(self._spec_path_for_version(), template, verb, body)
+        url = f"{self.base_url}{'/'.join(segments)}"
+        response = self._client.request(
+            verb, url, params=dict(params) if params else None, json=body
+        )
+        response.raise_for_status()
+        try:
+            return response.json()
+        except JSONDecodeError as e:
+            raise APIResponseError(f"Invalid JSON response from {url}: {e}", response.text) from e

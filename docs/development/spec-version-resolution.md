@@ -47,11 +47,10 @@ _version_key("26.7.11p3")   == (26, 7, 11, 3, 0)
 _version_key("26.7.r2")     == (26, 7, 0, 2, 2)
 ```
 
-A direct consequence: the generated-client directory is keyed off the
-*resolved* spec version, not the raw input. The first time the client
-auto-generates for a `26.1.6_2` box, codegen lands in
-`src/opnsense_openapi/generated/v26_1_6/`. A subsequent boot reporting
-`26.1.6_3` finds the existing `v26_1_6/` directory and skips codegen.
+A direct consequence: everything that is named after a spec uses the
+*resolved* spec version, not the raw input. A `26.1.6_2` box and a `26.1.6_3`
+box both read `opnsense-26.1.6.json`, and `build-client` for either builds the
+client from that spec and records `26.1.6` as the package version.
 
 ## Rule 2: Floor matching is the default
 
@@ -81,7 +80,7 @@ Floor matching stays inside the requested `major.minor` series. When that
 series has no spec to pick (`27.1` today, or `26.7.r2` when every bundled
 `26.7.x` spec is newer), the resolver returns the newest older spec of any
 series and logs a warning. One function, `find_best_matching_spec`, implements
-this for the typed client, the `APIWrapper` client, the CLI, and
+this for `OPNsenseClient`, the CLI, and
 `endpoint_exists` and `list_spec_endpoints`; strict mode uses the same rule
 through `resolve_validation_spec`. A version older than every bundled spec
 raises `FileNotFoundError`.

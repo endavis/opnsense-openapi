@@ -158,3 +158,4 @@ The Issue contains the full discussion; the ADR summarizes the outcome.
 | [0003](0003-the-cli-uses-typer-replacing-the-templates-click-choice-for-this-project.md) | The CLI uses Typer, replacing the template's click choice for this project | Accepted (supersedes 9014 here) |
 | [0004](0004-the-php-is-parsed-with-regular-expressions-not-a-php-parser.md) | The PHP is parsed with regular expressions, not a PHP parser | Accepted |
 | [0005](0005-every-generated-spec-is-committed-and-shipped-and-regenerated-after-every-generator-fix.md) | Every generated spec is committed and shipped, and regenerated after every generator fix | Accepted |
+| [0006](0006-opnsenseclient-is-the-only-client-typed-clients-are-built-on-request.md) | OPNsenseClient is the only client; typed clients are built on request | Accepted. Amends [ADR-0001](0001-spec-matching-floor-over-highest-module-path-keyed-by-resolved-spec-version.md). |

@@ -1,6 +1,6 @@
 ---
-title: Generated Client Usage
-description: Use generated OPNsense clients with automatic version detection
+title: Client Usage
+description: Use OPNsenseClient with the bundled specs, and build an optional typed client
 audience:
   - users
 tags:
@@ -9,269 +9,162 @@ tags:
   - auto-detection
 ---
 
-# Using Generated Clients with Auto-Detection
+# Using the Client
 
-This document shows how to use the generated OpenAPI clients with automatic version detection.
+`OPNsenseClient` is the only object that sends requests. It reads the bundled OpenAPI spec for
+your firewall's version (detected, or set with `spec_version`) and can list, describe and call
+any endpoint in it, on its own `httpx` session. A typed client with models is an optional
+extra that you generate into a directory of your own.
 
-## Overview
-
-The OPNsense API wrapper now supports **two approaches**:
-
-1. **Generated Client (Recommended)** - Full type hints, IDE autocomplete, battle-tested code
-2. **Legacy Wrapper** - Dynamic runtime introspection, simpler but no type checking
-
-## Quick Start - Generated Client
-
-### 1. Generate the OpenAPI Spec (if needed)
-
-```bash
-# Only needed if you don't have the spec for your version
-opnsense-openapi download 25.7.6  # Download source
-opnsense-openapi generate 25.7.6  # Generate spec
-```
-
-**Note:** The Python client is now **automatically generated** when you first access `client.api`! You don't need to manually run `openapi-python-client` anymore.
-
-### 2. Use With Auto-Detection (Version-Agnostic!)
+## Calling endpoints
 
 ```python
 import os
 from opnsense_openapi import OPNsenseClient
 
-# Client auto-detects version from your OPNsense instance
 client = OPNsenseClient(
-    base_url=os.getenv("OPNSENSE_URL"),
-    api_key=os.getenv("OPNSENSE_API_KEY"),
-    api_secret=os.getenv("OPNSENSE_API_SECRET"),
-    verify_ssl=False,
-    auto_detect_version=True,  # Magic!
-)
-
-# Get the version-agnostic API wrapper
-# On first access, if the spec exists but client doesn't,
-# it will be automatically generated (takes ~2 minutes)
-api = client.api
-
-# Call any API function - NO version-specific imports needed! 🎉
-info = api.core.firmware_info()
-status = api.core.firmware_status()
-aliases = api.firewall.alias_search_item()
-
-print(f"OPNsense version: {info.product_version}")
-```
-
-**Key Advantages:**
-- Your code works across different OPNsense versions without any changes!
-- Python client is automatically generated on first use if spec exists
-- Subsequent uses are instant (client is cached)
-
-## Using client.api - Detailed Examples
-
-The `client.api` property returns a version-agnostic API wrapper that provides dynamic access to all generated functions without needing version-specific imports.
-
-### Basic Usage Pattern
-
-```python
-from opnsense_openapi import OPNsenseClient
-
-# Initialize with auto-detection
-client = OPNsenseClient(
-    base_url="https://opnsense.local",
-    api_key="your-key",
-    api_secret="your-secret",
-    verify_ssl=False,
+    base_url=os.environ["OPNSENSE_URL"],
+    api_key=os.environ["OPNSENSE_API_KEY"],
+    api_secret=os.environ["OPNSENSE_API_SECRET"],
     auto_detect_version=True,
 )
 
-# Get the version-agnostic API wrapper
-api = client.api  # No version in code!
+# By module, controller and command
+info = client.get("core", "firmware", "info")
+client.post("firewall", "alias", "addItem", json={"alias": {"name": "web", "type": "host"}})
+# Extra positional values are path parameters
+client.get("firewall", "alias", "getItem", "0123-uuid")
 ```
 
-### Calling API Functions (Version-Agnostic)
+### Spec-driven methods
 
-Access any endpoint without knowing the version:
+The path is the spec's path, with `{name}` placeholders. It may be written in any form that
+`endpoint_exists` accepts (with or without `/api/`, router spellings such as `aliasUtil`).
 
 ```python
-# Simple calls - automatically uses sync()
-info = api.core.firmware_info()
-if info:
-    print(f"Version: {info.product_version}")
+client.list_endpoints()
+# [("/api/core/firmware/info", "GET", "info"), ...]
 
-# Explicit sync() call
-info = api.core.firmware_info.sync()
+description = client.describe_endpoint("/api/firewall/alias/getItem/{uuid}", "GET")
+description.path_parameters      # (ParameterDescription(name="uuid", ...),)
+description.query_parameters
+description.request_schema       # dict, or None when the operation takes no body
+description.response_schema      # dict, or None
 
-# Get detailed response with status code
-response = api.core.firmware_info.sync_detailed()
-print(f"Status: {response.status_code}")
-print(f"Data: {response.parsed}")
-
-# Pass parameters
-alias = api.firewall.alias_get_item(uuid="some-uuid")
+client.call_endpoint(
+    "/api/firewall/alias/getItem/{uuid}",
+    "GET",
+    path_params={"uuid": "0123-uuid"},
+    params={"q": "x"},
+)
+client.call_endpoint(
+    "/api/firewall/alias/addItem",
+    "POST",
+    body={"alias": {"name": "web", "type": "host"}},
+    validate_body=True,
+)
 ```
 
-**Works across all OPNsense versions** - whether 24.7, 25.7.6, or future versions!
+- The spec comes from `spec_version` or the detected version, with the shared floor resolver
+  (see [Spec Version Resolution](../development/spec-version-resolution.md)). Without a
+  version, these methods raise `RuntimeError`.
+- `describe_endpoint` resolves `$ref` pointers. A reference back into the schema being
+  resolved (a recursive schema), an external one and a dangling one stay as `{"$ref": ...}`.
+  Nothing is fetched.
+- `call_endpoint` raises `UnknownEndpointError` (before anything is sent) when the endpoint or
+  method is not in the spec, whether or not `validate_endpoints` is on.
+- `path_params` must name exactly the placeholders of the path. Each value is sent as one
+  percent-encoded path segment (see [Path parameters](#path-parameters)).
+- `Content-Type: application/json` is sent only when `body` is given.
+- `validate_body=True` checks the body against the request schema with `jsonschema` and raises
+  `ValueError` naming the location and failed keyword, never the body's values. The schemas
+  are JSON Schema as emitted by the generator; OpenAPI-only keywords are not interpreted.
+- The response must be JSON: otherwise `APIResponseError`. An HTTP error status raises
+  `httpx.HTTPStatusError`.
+- `get_raw(path)` returns the unparsed response and refuses a path with a `.` or `..` segment.
 
-### Working with Different Endpoints
+## Migrating from `client.api` and `client.openapi`
 
-```python
-# Firewall operations - no imports needed!
-aliases = api.firewall.alias_search_item()
-alias_detail = api.firewall.alias_get_item(uuid="some-uuid-here")
+`client.api`, `client.openapi`, `APIWrapper`, `GeneratedAPI` and `client.get_endpoint_info`
+are removed. Nothing is generated at run time any more.
 
-# Core system operations
-updates = api.core.firmware_check()
-upgrade_result = api.core.firmware_upgrade()
+| Old call | New call |
+|----------|----------|
+| `client.api.core.firmware_info()` | `client.get("core", "firmware", "info")` or `client.call_endpoint("/api/core/firmware/info")` |
+| `client.api.firewall.alias_search_item()` | `client.call_endpoint("/api/firewall/alias/searchItem")` |
+| `client.api.x.y(body=...)` | `client.call_endpoint(path, "POST", body=...)` |
+| `client.openapi.list_endpoints()` | `client.list_endpoints()` |
+| `client.openapi.call_endpoint(path, method, path_params=, query_params=, body=)` | `client.call_endpoint(path, method, path_params=, params=, body=)` |
+| `client.openapi.get_request_schema_for_endpoint(path, method, human_readable=False)` | `client.describe_endpoint(path, method).request_schema` |
+| `client.openapi.get_response_schema_for_endpoint(path, method, human_readable=False)` | `client.describe_endpoint(path, method).response_schema` |
+| `client.openapi.suggest_parameters(path, method)` / `client.get_endpoint_info(path, method)` | `client.describe_endpoint(path, method)` (`path_parameters`, `query_parameters`) |
+| `client.openapi.validate_body(path, method, body)` (returned a bool) | `client.call_endpoint(..., validate_body=True)` (raises `ValueError`) |
+| `APIWrapper(spec_file, base_url, ...)` | `OPNsenseClient(base_url, spec_version=..., ...)` |
+| `from opnsense_openapi.openapi import ...` | `from opnsense_openapi import EndpointDescription, ParameterDescription` |
+| `opnsense-openapi build-client` (wrote into the package) | `opnsense-openapi build-client --output DIR` |
 
-# Auth operations
-users = api.auth.user_search()
-user = api.auth.user_get(uuid="user-uuid")
+Differences to expect:
 
-# Any module/function combination works!
-# Pattern: api.<module>.<function>(<params>)
+- `call_endpoint` reads the spec's path (`/api/...`), with the same router matching as strict
+  mode, and a non-JSON response is an error instead of returned text.
+- `describe_endpoint` returns a frozen dataclass, with no human-readable `fields` or `sample`
+  and no copy of the session headers.
+- `build-client` needs `--output`, defaults to `--meta none`, and never writes into the
+  package. `setup` writes its spec and client under its `--output` too.
+
+## Typed client (optional)
+
+`build-client` and `setup` write a typed package with models using the external
+[openapi-python-client](https://github.com/openapi-generators/openapi-python-client). It is not a
+dependency of this package. This package was tested with `>=0.28,<0.31` and refuses other
+versions unless you pass `--allow-untested-generator`.
+
+```bash
+# Install the generator once ...
+uv tool install "openapi-python-client>=0.28,<0.31"
+# ... or run it without installing, for a single use
+uvx "openapi-python-client>=0.28,<0.31" --version
+
+opnsense-openapi build-client --version 26.7.11 --output ./opnsense-client
 ```
 
-### Async/Await Support
+The command looks for `openapi-python-client` on `PATH`, so `uv tool install` is the form that
+works with `build-client`; `uvx` is useful to run the generator by hand on a spec file:
 
-All functions have async versions - no version-specific imports needed:
-
-```python
-import asyncio
-from opnsense_openapi import OPNsenseClient
-
-# Initialize client (outside async context)
-client = OPNsenseClient(..., auto_detect_version=True)
-api = client.api
-
-async def get_firmware_info():
-    # Use asyncio() for parsed data
-    info = await api.core.firmware_info.asyncio()
-    return info
-
-# Or asyncio_detailed() for full response
-async def get_firmware_info_detailed():
-    response = await api.core.firmware_info.asyncio_detailed()
-    return response
-
-# Run async code
-info = asyncio.run(get_firmware_info())
+```bash
+uvx "openapi-python-client>=0.28,<0.31" generate --path spec.json --output-path out --meta none
 ```
 
-### Error Handling
-
-Error handling works with version-agnostic access - the client auto-loads the correct error types:
-
-```python
-import httpx
-from opnsense_openapi import OPNsenseClient
-
-client = OPNsenseClient(..., auto_detect_version=True)
-api = client.api
-
-try:
-    info = api.core.firmware_info()
-    if info is None:
-        print("Request succeeded but returned no data")
-    else:
-        print(f"Version: {info.product_version}")
-
-except Exception as e:
-    # Check for common error types
-    if hasattr(e, 'status_code'):
-        print(f"Unexpected status code: {e.status_code}")
-        if hasattr(e, 'content'):
-            print(f"Response content: {e.content}")
-    elif isinstance(e, httpx.TimeoutException):
-        print("Request timed out")
-    elif isinstance(e, httpx.HTTPError):
-        print(f"HTTP error occurred: {e}")
-    else:
-        raise
-```
-
-### Context Manager Usage
-
-Context managers work seamlessly with version-agnostic access:
+The package is always named `opnsense_openapi_client`, built from the spec that the version
+resolves to. With the default `--meta none` the package is `./opnsense-client/opnsense_openapi_client`:
 
 ```python
-from opnsense_openapi import OPNsenseClient
+import sys
+sys.path.insert(0, "opnsense-client")
 
-# Client automatically closes connections when exiting context
-with OPNsenseClient(
+from opnsense_openapi_client import Client
+from opnsense_openapi_client.api.core import core_firmware_info
+
+client = Client(
     base_url="https://opnsense.local",
-    api_key="key",
-    api_secret="secret",
-    verify_ssl=False,
-    auto_detect_version=True,
-) as client:
-    api = client.api
-
-    # No version-specific imports needed!
-    info = api.core.firmware_info()
-    print(f"Version: {info.product_version}")
-# Connection closed automatically here
+    httpx_args={"auth": ("key", "secret")},
+)
+info = core_firmware_info.sync(client=client)
 ```
 
-### Multiple API Calls
+The generated code needs `attrs` and `python-dateutil`, and the HTTP library its generator
+version imports (`httpx` up to generator 0.29, `httpx2` from 0.30). OPNsense authenticates with
+the API key and secret as HTTP Basic credentials: pass them to the generated client with
+`httpx_args={"auth": (key, secret)}`. Other `--meta` values (`poetry`, `setup`, `pdm`, `uv`)
+write a project directory `opnsense-openapi-client/` holding the package and its metadata.
 
-Multiple calls reuse the same authenticated connection automatically:
-
-```python
-from opnsense_openapi import OPNsenseClient
-
-# Initialize once
-client = OPNsenseClient(..., auto_detect_version=True)
-api = client.api
-
-# All these use the same authenticated HTTP connection - no imports needed!
-firmware_info = api.core.firmware_info()
-firmware_status = api.core.firmware_status()
-aliases = api.firewall.alias_search_item()
-
-print(f"System version: {firmware_info.product_version}")
-print(f"Status: {firmware_status}")
-print(f"Aliases count: {len(aliases.rows) if aliases else 0}")
-```
-
-## Benefits of Generated Client
-
-### ✅ Full Type Hints
-
-```python
-# Your IDE knows exactly what's available
-result = api.core.firmware_info()
-# ↑ IDE shows: CoreFirmwareInfoResponse200 | None
-
-# Autocomplete shows all fields
-version = result.product_version  # ← IDE suggests this
-packages = result.package_list     # ← And this
-```
-
-### ✅ Compile-Time Validation
-
-```python
-# Typos caught immediately
-info.product_verison  # ❌ mypy/pyright error!
-info.product_version  # ✅ Correct
-```
-
-### ✅ Better Error Messages
-
-```python
-# Generated code raises clear exceptions
-try:
-    result = api.core.firmware_info()
-except Exception as e:
-    if hasattr(e, 'status_code') and hasattr(e, 'content'):
-        print(f"API returned status {e.status_code}: {e.content}")
-    else:
-        raise
-```
+If the generator fails, its error output is shown. A run that takes longer than ten minutes is
+stopped.
 
 ## Proxy / Transport Configuration
 
-`OPNsenseClient` exposes a full-passthrough surface for httpx networking options.
-All new parameters default to the existing behaviour, so there is no breaking
-change.
+`OPNsenseClient` exposes httpx networking options. Every method of the client, including
+`describe_endpoint` and `call_endpoint`, sends through the one session these options build.
 
 ### Parameters
 
@@ -389,30 +282,10 @@ shared_session.close()  # caller closes explicitly
 `trust_env`, `transport`, and `mounts` are all **ignored** — they cannot be
 retrofitted onto an existing `httpx.Client`.
 
-## Legacy Wrapper (Still Supported)
-
-The dynamic wrapper still works for backwards compatibility:
-
-```python
-client = OPNsenseClient(...)
-
-# Old approach - still works
-client.get("core", "firmware", "info")
-client.post("firewall", "alias", "addItem", json={...})
-
-# Extra positional values are path parameters
-client.get("firewall", "alias", "getAliasUUID", "my alias#1")
-# requests .../getAliasUUID/my%20alias%231
-
-# OpenAPI wrapper with introspection
-endpoints = client.openapi.list_endpoints()
-params = client.openapi.suggest_parameters("/core/firmware/info")
-```
-
-### Path parameters
+## Path parameters
 
 Each extra positional value of `client.get` and `client.post`, and each `path_params` value of
-`APIWrapper.call_endpoint`, is sent as exactly one percent-encoded path segment. Every
+`call_endpoint`, is sent as exactly one percent-encoded path segment. Every
 character outside letters, digits and `-._~` is encoded, including `/`, `?`, `#`, spaces and
 `%`, so pass the plain value and do not encode it yourself: `"a%20b"` is sent as `a%2520b`.
 
@@ -423,115 +296,12 @@ character outside letters, digits and `-._~` is encoded, including `/`, `?`, `#`
   To send several segments, pass several values.
 - With `validate_endpoints=True` the encoded segments are the ones checked against the spec.
 
-## Architecture
+## Handling endpoints the spec gets wrong
 
-```
-User Code
-    ↓
-OPNsenseClient (auto-detects version 25.7.6)
-    ↓
-client.api → Returns generated Client for v25_7_6
-    ↓
-Generated API functions (core_firmware_info.sync, etc.)
-    ↓
-httpx with Basic Auth (reuses OPNsenseClient's authenticated session)
-```
-
-## Multiple Versions
-
-You can pre-generate clients for multiple versions:
-
-```bash
-# Generate for 24.7
-opnsense-openapi generate 24.7
-uv run openapi-python-client generate \
-  --path src/opnsense_openapi/specs/opnsense-24.7.json \
-  --output-path src/opnsense_openapi/generated/v24_7
-
-# Generate for 25.7.6
-opnsense-openapi generate 25.7.6
-uv run openapi-python-client generate \
-  --path src/opnsense_openapi/specs/opnsense-25.7.6.json \
-  --output-path src/opnsense_openapi/generated/v25_7_6
-```
-
-The client automatically selects the right one based on auto-detection!
-
-## IDE Setup
-
-For best experience with type hints:
-
-### VS Code
-
-```json
-{
-  "python.analysis.typeCheckingMode": "basic",
-  "python.analysis.autoImportCompletions": true
-}
-```
-
-### PyCharm
-
-Settings → Editor → Inspections → Python → Type Checker (enable)
-
-## Comparison
-
-| Feature | Generated Client | Legacy Wrapper |
-|---------|-----------------|----------------|
-| Type hints | ✅ Full | ❌ None |
-| IDE autocomplete | ✅ Perfect | ⚠️ Limited |
-| Compile-time checks | ✅ Yes | ❌ No |
-| Runtime discovery | ❌ No | ✅ Yes |
-| Build step required | ✅ Yes | ❌ No |
-| Battle-tested code | ✅ Yes | ⚠️ Custom |
-| Async support | ✅ Built-in | ❌ No |
-
-## When to Use Each
-
-**Use Generated Client when:**
-- You want type safety and IDE support
-- Building production applications
-- Working in a team (better code review)
-- Need async/await support
-
-**Use Legacy Wrapper when:**
-- Quick prototyping
-- Runtime endpoint discovery needed
-- Don't want build step
-- Simple scripts
-
-# Old approach - still works
-client = OPNsenseClient(...)
-result = client.get("core", "firmware", "info")
-
-# New code - gradually migrate (no version-specific imports!)
-api = client.api
-result = api.core.firmware_info()
-```
-
-Both can coexist in the same codebase!
-
-## Handling Incorrectly Generated Endpoints
-
-Search and find functions also have a `*_get` variant (for example `search_item_get`) once a spec is regenerated, because OPNsense serves those actions over GET as well as POST.
-
-In rare cases, the OpenApi generator might misidentify an endpoint's HTTP method (e.g., generating a `GET` for an endpoint that requires `POST`) or parameters. If you encounter a 404 or 405 error for a specific function, you can bypass the generated method and use the underlying manual client methods.
-
-**Example: Forcing a POST request**
+The spec is generated from the PHP source, and an endpoint's HTTP method or parameters can be
+wrong. `call_endpoint` refuses a method the spec does not list. In that case use `client.get`
+and `client.post`, which only check the endpoint in strict mode:
 
 ```python
-# If api.diagnostics.interface.carp_status() incorrectly tries GET:
-try:
-    # Use the manual .post() method on the base client
-    response = client.post(
-        "diagnostics",
-        "interface",
-        "CarpStatus",
-        json={"status": "enable"}
-    )
-    print("Success:", response)
-except Exception as e:
-    print("Error:", e)
+response = client.post("diagnostics", "interface", "CarpStatus", json={"status": "enable"})
 ```
-
-This ensures you are never blocked by a spec generation issue.

@@ -211,33 +211,6 @@ def mock_httpx_response() -> Callable[..., httpx.Response]:
 
 
 @pytest.fixture
-def fake_generated_module() -> MagicMock:
-    """Return a ``MagicMock`` shaped like a generated API function module.
-
-    The mock exposes ``sync``, ``sync_detailed``, ``asyncio``, and
-    ``asyncio_detailed`` attributes so tests of the
-    :class:`opnsense_openapi.client.generated_api.FunctionProxy` chain can
-    assert call delegation without importing real generated code.
-
-    Returns:
-        A ``MagicMock`` with the four generated-API call attributes configured.
-    """
-    module = MagicMock()
-    module.sync = MagicMock(return_value={"sync": True})
-    module.sync_detailed = MagicMock(return_value={"sync_detailed": True})
-
-    async def _async_call(**_kwargs: Any) -> dict[str, bool]:
-        return {"asyncio": True}
-
-    async def _async_detailed(**_kwargs: Any) -> dict[str, bool]:
-        return {"asyncio_detailed": True}
-
-    module.asyncio = _async_call
-    module.asyncio_detailed = _async_detailed
-    return module
-
-
-@pytest.fixture
 def mock_subprocess_run() -> Iterator[MagicMock]:
     """Patch ``subprocess.run`` and yield the resulting ``MagicMock``.
 

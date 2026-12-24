@@ -196,10 +196,15 @@ def test_cli_generate_names_the_spec_without_v_prefix(tmp_path: Path) -> None:
     assert generator.return_value.generate.call_args.args[1] == "24.7"
 
 
-@pytest.mark.parametrize("command", [["serve-docs", "--no-auto-detect"], ["build-client"]])
-def test_cli_spec_lookup_reports_invalid_version_without_traceback(command: list[str]) -> None:
-    with patch("shutil.which", return_value="/usr/bin/openapi-python-client"):
-        result = runner.invoke(app, [*command, "--version", "26.7.zz"])
+@pytest.mark.parametrize("command", ["serve-docs", "build-client"])
+def test_cli_spec_lookup_reports_invalid_version_without_traceback(
+    command: str, tmp_path: Path
+) -> None:
+    args = {
+        "serve-docs": ["serve-docs", "--no-auto-detect", "--version", "26.7.zz"],
+        "build-client": ["build-client", "--version", "26.7.zz", "--output", str(tmp_path)],
+    }[command]
+    result = runner.invoke(app, args)
     assert result.exit_code == 1
     assert "Invalid version format: 26.7.zz" in result.stderr
     assert isinstance(result.exception, SystemExit)

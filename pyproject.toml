@@ -103,7 +103,6 @@ line-length = 100
 target-version = "py312"
 extend-exclude = [
     "**/_version.py",
-    "src/opnsense_openapi/generated",
 ]
 
 [tool.ruff.lint]
@@ -153,7 +152,7 @@ ignore = []
 "src/opnsense_openapi/client/*.py" = [
     "ANN401",
 ]
-"src/opnsense_openapi/openapi.py" = [
+"src/opnsense_openapi/operations.py" = [
     "ANN401",
 ]
 "src/opnsense_openapi/parser/*.py" = [
@@ -183,7 +182,6 @@ strict_equality = true
 warn_redundant_casts = true
 warn_unreachable = true
 exclude = [
-    "src/opnsense_openapi/generated/",
     ".claude/",
     ".codex/",
 ]
@@ -260,7 +258,6 @@ exclude_lines = [
     "if __name__ == .__main__.:",
 ]
 omit = [
-    "src/opnsense_openapi/generated/*",
     "src/opnsense_openapi/_version.py",
 ]
 
@@ -289,7 +286,6 @@ exclude_dirs = [
     ".codex/*",
     ".devcontainer/*",
     ".vscode/*",
-    "src/opnsense_openapi/generated",
 ]
 skips = [
     "B101",
@@ -298,7 +294,7 @@ skips = [
 ]
 
 [tool.codespell]
-skip = "tmp,.venv,.git,*.lock,*.pyc,__pycache__,src/opnsense_openapi/generated,src/opnsense_openapi/specs"
+skip = "tmp,.venv,.git,*.lock,*.pyc,__pycache__,src/opnsense_openapi/specs"
 ignore-words-list = "crate"
 
 [tool.vulture]
@@ -307,7 +303,6 @@ paths = ["src", "tests", "tools"]
 exclude = [
     "*/tests/*",      # Test fixtures often appear unused
     "*/__pycache__/*",
-    "*/generated/*",
 ]
 # Common false positives in Python projects
 ignore_names = [
@@ -350,21 +345,21 @@ pytest_add_cli_args_test_selection = [
     "tests/test_cli_download.py",
     "tests/test_cli_serve_docs.py",
     "tests/test_client.py",
-    "tests/test_client_auto_generate.py",
     "tests/test_client_base.py",
+    "tests/test_client_builder.py",
+    "tests/test_client_endpoints.py",
     "tests/test_client_strict.py",
     "tests/test_description_docblock.py",
     "tests/test_endpoints.py",
-    "tests/test_generated_api.py",
     "tests/test_item_schema_from_php.py",
     "tests/test_live_opnsense.py",
     "tests/test_method_from_body.py",
     "tests/test_logging.py",
-    "tests/test_openapi.py",
     "tests/test_openapi_generator.py",
     "tests/test_openapi_generator_advanced.py",
     "tests/test_openapi_generator_golden.py",
     "tests/test_openapi_generator_valid.py",
+    "tests/test_operations.py",
     "tests/test_parser.py",
     "tests/test_path_segments.py",
     "tests/test_source_downloader.py",
@@ -425,7 +420,6 @@ exclude = [
     "**/.ruff_cache",
     "**/site",        # mkdocs build output
     "**/.git",
-    "src/opnsense_openapi/generated",
 ]
 venvPath = "."
 venv = ".venv"

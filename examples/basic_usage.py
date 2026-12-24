@@ -10,7 +10,7 @@ Prerequisites:
 
 import os
 
-from opnsense_api.client import OPNsenseClient
+from opnsense_openapi import OPNsenseClient
 
 
 def main() -> None:
@@ -79,14 +79,14 @@ def main() -> None:
             print("\n=== Endpoint Details ===")
             if firewall_endpoints:
                 example_path, example_method = firewall_endpoints[0]
-                info = client.get_endpoint_info(example_path, example_method)
+                info = client.describe_endpoint(example_path, example_method)
                 print(f"Endpoint: {example_method} {example_path}")
-                print(f"Summary: {info.get('summary', 'No summary available')}")
+                print(f"Summary: {info.summary or 'No summary available'}")
 
-                if info["path_params"]:
-                    print(f"Path parameters: {len(info['path_params'])}")
-                if info["query_params"]:
-                    print(f"Query parameters: {len(info['query_params'])}")
+                if info.path_parameters:
+                    print(f"Path parameters: {len(info.path_parameters)}")
+                if info.query_parameters:
+                    print(f"Query parameters: {len(info.query_parameters)}")
         except RuntimeError as e:
             print(f"OpenAPI features not available: {e}")
             print("Tip: Set OPNSENSE_VERSION environment variable (e.g., '24.7.1')")
