@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798133480879,
+  "lastUpdate": 1798133945690,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3876,6 +3876,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00006491854265247832",
             "extra": "mean: 3.7028796859205637 msec\nrounds: 277"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5c4f88ff426a2595392631ae9ba6e19d1cff4301",
+          "message": "chore: say whether credentials are set in the diagnose_api example (merges PR #332, addresses #331)\n\nThe header prints \"set\" or \"not set\" for the API key and the API secret, and names the variable\nto set when one is missing.\n\nAddresses #331\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T17:38:19Z",
+          "tree_id": "903409b309f451eecb880bd8621fd0d5cff11f69",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/5c4f88ff426a2595392631ae9ba6e19d1cff4301"
+        },
+        "date": 1798133944923,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 304.8165609839939,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0003052489321563575",
+            "extra": "mean: 3.2806616437500935 msec\nrounds: 320"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 179.45142166582647,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00035417818738129627",
+            "extra": "mean: 5.572538744564503 msec\nrounds: 184"
           }
         ]
       }
