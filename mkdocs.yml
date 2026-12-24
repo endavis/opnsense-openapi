@@ -147,6 +147,7 @@ nav:
   - Decisions:
       - Overview: decisions/README.md
       - ADR-0001 Spec matching: decisions/0001-spec-matching-floor-over-highest-module-path-keyed-by-resolved-spec-version.md
+      - "ADR-0002 What the PHP declares comes first, the name is a fallback": decisions/0002-what-the-php-declares-comes-first-the-name-is-a-fallback.md
       - ADR-9001 uv: decisions/9001-use-uv-for-package-management.md
       - ADR-9002 doit: decisions/9002-use-doit-for-task-automation.md
       - ADR-9003 ruff: decisions/9003-use-ruff-for-linting-and-formatting.md
