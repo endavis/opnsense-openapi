@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798130681209,
+  "lastUpdate": 1798130909499,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3762,6 +3762,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0004958179785619462",
             "extra": "mean: 5.91139504419685 msec\nrounds: 181"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a0e950bec749e4b55462c8a4c75272cbd11d1ced",
+          "message": "chore: make the template sync exclusions match the files that differ (merges PR #326, addresses #296)\n\nDrop the exclusions of files that match the configured template, so a template fix to them is\noffered again. Exclude the accepted-mutant list, which is project data. The list now explains\nthe edited files that are merged by hand instead of excluded.\n\nci.yml, its gate test and the CI page are the template's versions again. The tests that read the\nOPNsense source download it themselves through one shared fixture, so the separate download job\nis not needed.\n\n.claude/lsp-setup.md is the template's current file.\n\nAddresses #296\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T16:47:41Z",
+          "tree_id": "c31d9596a144dc598d9db1b9dcc662573d073532",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/a0e950bec749e4b55462c8a4c75272cbd11d1ced"
+        },
+        "date": 1798130908457,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 427.72623279154095,
+            "unit": "iter/sec",
+            "range": "stddev: 0.005256422948379816",
+            "extra": "mean: 2.3379440476997018 msec\nrounds: 587"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 345.2452922217498,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000057940581846319136",
+            "extra": "mean: 2.896491342618232 msec\nrounds: 359"
           }
         ]
       }
