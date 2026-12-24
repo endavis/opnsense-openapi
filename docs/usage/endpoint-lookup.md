@@ -29,10 +29,12 @@ Path handling: the leading slash and `api/` prefix are optional, a trailing
 slash, repeated slashes and a query string are ignored, and templated
 segments (any `{name}`, such as `core/firmware/install/{pkg_name}`) match any non-empty value. Methods are case-insensitive.
 
-Versions resolve with floor matching, and `_N` security-patch suffixes are
-ignored (see [spec version resolution](../development/spec-version-resolution.md)).
-A version with no spec at or below it raises `FileNotFoundError`, which is
-different from an endpoint being absent.
+Versions resolve with floor matching, and `_N` security-patch and `pN` hotfix
+suffixes are ignored. A series with no bundled spec is answered from the newest
+older spec, with a logged warning (see
+[spec version resolution](../development/spec-version-resolution.md)).
+A malformed version, or one older than every bundled spec, raises
+`FileNotFoundError`, which is different from an endpoint being absent.
 
 ## Check endpoints in CI
 

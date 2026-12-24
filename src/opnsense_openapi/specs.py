@@ -5,22 +5,52 @@ strategy is documented in
 [`docs/development/spec-version-resolution.md`](../../docs/development/spec-version-resolution.md)
 and codified in ADR-0001.
 
-Two rules drive the resolver:
+Three rules drive the resolver:
 
-1. **`_N` security-patch suffixes are equivalent to the underlying release.**
-   The OpenAPI surface does not change between security patches, so
-   ``26.1.6_2`` resolves to the same spec as ``26.1.6``.
-2. **"Floor" matching is the default.** When no exact spec is committed,
+1. **Suffixes are equivalent to the underlying release.** A ``_N``
+   security-patch suffix (``26.1.6_2``) and a ``pN`` hotfix suffix
+   (``26.7.11p3``, or combined ``26.7.11p3_1``) resolve to the same spec as
+   the release without the suffix. A leading ``v`` is ignored.
+2. **Pre-release tags order before their release.** OPNsense tags
+   development builds ``X.Y.a``, ``X.Y.b`` and release candidates ``X.Y.rN``
+   (``27.1.b``, ``26.7.r2``). They sort ``a`` < ``b`` < ``r`` < ``X.Y``.
+3. **"Floor" matching is the default.** When no exact spec is committed,
    ``find_best_matching_spec`` returns the highest spec **at or below** the
-   requested version. The previous "highest" behavior is still available via
-   ``mode="highest"`` for callers that explicitly want it.
+   requested version in the same ``major.minor`` series. When that series has
+   no spec at or below the version, it falls back, with a warning, to the
+   newest older spec of any series. The previous "highest" behavior is still
+   available via ``mode="highest"``.
+
+A string that is not a version raises :class:`InvalidVersionError`, and a
+version older than every bundled spec raises :class:`FileNotFoundError`.
 """
 
+import logging
 import re
 from pathlib import Path
 from typing import Literal
 
+logger = logging.getLogger(__name__)
+
 _SPEC_FILENAME_RE = re.compile(r"^opnsense-(?P<version>.+)\.json$")
+
+# ``X.Y``, ``X.Y.Z`` or a pre-release ``X.Y.a`` / ``X.Y.b`` / ``X.Y.rN``, after
+# ``_normalize_version`` has removed the ``pN`` and ``_N`` suffixes.
+_VERSION_RE = re.compile(
+    r"(?P<major>\d+)\.(?P<minor>\d+)"
+    r"(?:\.(?:(?P<patch>\d+)|(?P<stage>[abr])(?P<stage_n>\d*)))?",
+    re.ASCII,
+)
+_STAGE_ORDER = {"a": 0, "b": 1, "r": 2}
+_RELEASE_STAGE = 3
+
+
+class InvalidVersionError(FileNotFoundError):
+    """The string is not an OPNsense version.
+
+    A subclass of :class:`FileNotFoundError` so that callers who catch the
+    documented "no spec for this version" error also catch it.
+    """
 
 
 def get_specs_dir() -> Path:
@@ -77,73 +107,89 @@ def get_spec_path(version: str) -> Path:
 def find_best_matching_spec(version: str, mode: Literal["highest", "floor"] = "floor") -> Path:
     """Find the best matching spec for a given version.
 
-    If an exact match exists, returns it. Otherwise the resolver collects all
-    specs sharing the requested ``major.minor`` and picks one based on
-    ``mode``:
+    This is the one resolution rule for every surface (the clients, the CLI
+    and strict-mode endpoint validation). If a spec exists for exactly this
+    release it is returned. Otherwise, within the requested ``major.minor``
+    series, ``mode`` picks:
 
     - ``"floor"`` (default): the highest committed spec **at or below** the
-      requested version. This is correct when the OPNsense box is between two
-      committed specs — picking a higher spec would expose endpoints that may
-      not exist on the box.
-    - ``"highest"``: the highest committed spec sharing ``major.minor``. This
-      is the legacy behavior, retained for callers that want to bias toward
-      newer surfaces (e.g. interactive docs browsing).
+      requested version, the closest earlier description of the box.
+    - ``"highest"``: the highest committed spec of the series, for callers
+      that want to bias toward newer surfaces (e.g. interactive docs).
 
-    Security-patch suffixes (``26.1.6_2``) are normalized to their underlying
-    release (``26.1.6``) for comparison, since the OpenAPI surface does not
-    change between security patches of the same release.
+    When the series has no spec to pick (a series with no bundled spec, or a
+    pre-release that sorts below every spec of its series), the newest older
+    spec of any series is returned and a warning is logged.
+
+    ``_N`` and ``pN`` suffixes are ignored, a leading ``v`` is ignored, and a
+    pre-release such as ``26.7.r2`` orders before ``26.7``.
 
     Args:
-        version: OPNsense version string (e.g., '24.7.1' or '26.1.6_2')
+        version: OPNsense version string (e.g., '24.7.1', '26.1.6_2',
+            '26.7.11p3' or '27.1.b').
         mode: Selection strategy. Default ``"floor"``.
 
     Returns:
         Path to the best matching spec file.
 
     Raises:
-        FileNotFoundError: If no suitable spec can be found. In ``"floor"``
-            mode this includes the case where no committed spec is at or
-            below the requested version.
+        InvalidVersionError: If ``version`` is not an OPNsense version string.
+            It is a :class:`FileNotFoundError`.
+        FileNotFoundError: If every bundled spec is newer than ``version``.
     """
-    # Try exact match first (cheap short-circuit, independent of mode).
-    try:
-        return get_spec_path(version)
-    except FileNotFoundError:
-        pass
-
-    # Parse version components.
-    version_parts = version.split(".")
-    if len(version_parts) < 2:
-        raise FileNotFoundError(f"Invalid version format: {version}")
-
-    major_minor = f"{version_parts[0]}.{version_parts[1]}"
-
-    # Find all specs matching major.minor.
-    available = list_available_specs()
-    matching = [v for v in available if v.startswith(f"{major_minor}.") or v == major_minor]
-
-    if not matching:
-        raise FileNotFoundError(
-            f"No spec found for version {version} or {major_minor}.x. "
-            f"Available versions: {', '.join(available)}"
+    path, cross_series = _resolve_spec(version, mode)
+    if cross_series:
+        logger.warning(
+            "No bundled spec for OPNsense %s; using the newest older spec, %s",
+            version,
+            path.name,
         )
+    return path
 
-    requested_key = _version_key(version)
+
+def _resolve_spec(version: str, mode: Literal["highest", "floor"]) -> tuple[Path, bool]:
+    """Resolve ``version`` to a spec file.
+
+    Args:
+        version: OPNsense version string.
+        mode: Selection strategy within the version's series.
+
+    Returns:
+        ``(spec path, fell_back_across_series)``.
+
+    Raises:
+        InvalidVersionError: If ``version`` is not a version string.
+        FileNotFoundError: If every bundled spec is newer than ``version``.
+    """
+    try:
+        key = _version_key(version)
+    except ValueError as exc:
+        raise InvalidVersionError(f"Invalid version format: {version}") from exc
+
+    available = list_available_specs()
+    in_series = [v for v in available if _version_key(v)[:2] == key[:2]]
 
     if mode == "floor":
-        # Filter to specs at or below the requested version, then take highest.
-        candidates = [v for v in matching if _version_key(v) <= requested_key]
-        if not candidates:
-            raise FileNotFoundError(
-                f"No spec at or below version {version} (mode='floor'). "
-                f"Available {major_minor}.x versions: {', '.join(matching)}"
-            )
-        best_match = sorted(candidates, key=_version_key)[-1]
+        below = [v for v in in_series if _version_key(v) <= key]
+        if below:
+            return get_spec_path(below[-1]), False
     else:
-        # mode == "highest": legacy behavior — take highest among major.minor.
-        best_match = sorted(matching, key=_version_key)[-1]
+        exact = [v for v in in_series if _version_key(v) == key]
+        if exact:
+            return get_spec_path(exact[-1]), False
+        if in_series:
+            return get_spec_path(in_series[-1]), False
 
-    return get_spec_path(best_match)
+    older = [v for v in available if _version_key(v) <= key]
+    if older:
+        return get_spec_path(older[-1]), True
+
+    detail = (
+        f"Available {key[0]}.{key[1]}.x versions: {', '.join(in_series)}"
+        if in_series
+        else f"Available versions: {', '.join(available)}"
+    )
+    raise FileNotFoundError(f"No spec found at or below version {version} (mode='floor'). {detail}")
 
 
 def version_from_spec_path(path: Path) -> str:
@@ -173,34 +219,50 @@ def version_from_spec_path(path: Path) -> str:
 def _version_key(version: str) -> tuple[int, ...]:
     """Convert version string to sortable tuple.
 
-    Trailing ``_N`` security-patch suffixes on the **last** component are
-    stripped before parsing, so ``26.1.6`` and ``26.1.6_2`` produce the same
-    key. Security patches are equivalent to the underlying release for spec
-    selection because the OpenAPI surface does not change between them.
+    Trailing ``_N`` security-patch and ``pN`` hotfix suffixes on the **last**
+    component are ignored, and so is a leading ``v``. A pre-release
+    (``X.Y.a``, ``X.Y.b``, ``X.Y.rN``) sorts before ``X.Y``.
 
     Args:
-        version: Version string like ``"24.7.1"`` or ``"26.1.6_2"``.
+        version: Version string like ``"24.7.1"``, ``"26.7.11p3"`` or
+            ``"27.1.r2"``.
 
     Returns:
-        Tuple of integers for sorting (e.g., ``(24, 7, 1)`` or ``(26, 1, 6)``).
+        ``(major, minor, patch, stage, stage_number)``. A release has stage 3
+        and an absent patch is 0, so ``24.7`` and ``24.7.0`` compare equal.
+
+    Raises:
+        ValueError: If ``version`` is not a version string.
     """
-    return tuple(int(p) for p in _normalize_version(version).split("."))
+    match = _VERSION_RE.fullmatch(_normalize_version(version.removeprefix("v")))
+    if match is None:
+        raise ValueError(f"Invalid version format: {version}")
+    stage = match.group("stage")
+    return (
+        int(match.group("major")),
+        int(match.group("minor")),
+        int(match.group("patch") or 0),
+        _STAGE_ORDER[stage] if stage else _RELEASE_STAGE,
+        int(match.group("stage_n") or 0),
+    )
+
+
+_SUFFIX_RE = re.compile(r"(?:p\d+)?(?:_\d+)*$", re.ASCII)
 
 
 def _normalize_version(version: str) -> str:
-    """Strip a trailing ``_N`` security-patch suffix from a version string.
+    """Strip trailing ``pN`` hotfix and ``_N`` security-patch suffixes.
+
+    Only the last component is cleaned. ``26.7.11p3_1`` becomes ``26.7.11``.
 
     Args:
-        version: Version string like ``"26.1.6_2"``.
+        version: Version string like ``"26.1.6_2"`` or ``"26.7.11p3"``.
 
     Returns:
-        The version without the suffix (e.g., ``"26.1.6"``).
+        The version without the suffixes (e.g., ``"26.1.6"``).
     """
     head, sep, last = version.rpartition(".")
-    underscore_idx = last.find("_")
-    if underscore_idx != -1:
-        last = last[:underscore_idx]
-    return f"{head}{sep}{last}"
+    return f"{head}{sep}{_SUFFIX_RE.sub('', last)}"
 
 
 def newest_spec_version(major_minor: str | None = None) -> str:
@@ -264,12 +326,13 @@ def latest_spec_per_series(specs_dir: Path | None = None) -> list[str]:
 def is_version_covered(version: str) -> bool:
     """Check whether a spec is bundled for exactly this OPNsense version.
 
-    A ``_N`` security-patch suffix is ignored. Versions between two bundled
-    specs, or newer than all of them, are not covered even though lookups
-    resolve them to a floor spec. This never raises.
+    A ``_N`` security-patch or ``pN`` hotfix suffix is ignored. A version that
+    only resolves through floor matching or the cross-series fallback (between
+    two bundled specs, a pre-release, or in a series with no spec) is not
+    covered, even though lookups resolve it to another spec. This never raises.
 
     Args:
-        version: OPNsense version string (e.g., ``"26.1.6_2"``).
+        version: OPNsense version string (e.g., ``"26.1.6_2"`` or ``"26.7.11p3"``).
 
     Returns:
         ``True`` if a spec exists for exactly this version.

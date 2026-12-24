@@ -20,7 +20,8 @@ from .endpoints import _endpoint_module, diff_specs
 from .generator import OpenApiGenerator
 from .logging import LogLevel, setup_logging
 from .parser import ControllerParser
-from .specs import find_best_matching_spec, list_available_specs
+from .specs import InvalidVersionError, find_best_matching_spec, list_available_specs
+from .utils import normalize_release_version
 from .validator import SpecValidator
 
 app = typer.Typer(help="Generate and inspect OPNsense API wrappers.")
@@ -65,6 +66,15 @@ def main(
     setup_logging(level=log_level, log_file=log_file)
 
 
+def _release_version_or_exit(version: str) -> str:
+    """Return ``version`` without a ``v`` prefix, or exit 1 if it is not ``XX.X[.X]``."""
+    try:
+        return normalize_release_version(version)
+    except ValueError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+
 @app.command()
 def download(
     version: Annotated[str, typer.Argument(help="OPNsense release tag, e.g. 24.7")],
@@ -83,6 +93,7 @@ def download(
 ) -> None:
     """Download controller files for the specified firmware release."""
 
+    version = _release_version_or_exit(version)
     downloader = SourceDownloader(cache_dir=dest)
     try:
         controllers_path = downloader.download(version, force=force)
@@ -121,6 +132,7 @@ def generate(
     ] = False,
 ) -> None:
     """Generate OpenAPI spec for the specified OPNsense version."""
+    version = _release_version_or_exit(version)
     # Default to specs/ directory in package
     if output is None:
         output_dir = Path(__file__).parent / "specs"
@@ -243,6 +255,9 @@ def validate(
     try:
         spec_path = find_best_matching_spec(version)
         typer.echo(f"Using spec file: {spec_path}")
+    except InvalidVersionError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
     except FileNotFoundError:
         typer.secho(
             f"Error: No spec found for {version}. Run 'opnsense-openapi generate {version}' first.",
@@ -373,6 +388,9 @@ def build_client(
     try:
         spec_path = find_best_matching_spec(version_to_use)
         typer.echo(f"Using spec file: {spec_path}")
+    except InvalidVersionError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
     except FileNotFoundError:
         typer.secho(
             f"Error: No spec found for {version_to_use}. Run 'generate' first.",
@@ -468,6 +486,7 @@ def setup(
     import shutil
     import subprocess  # nosec B404  # invoked only via shutil.which-validated entry point
 
+    version = _release_version_or_exit(version)
     typer.echo("=" * 70)
     typer.echo(f"Setting up OPNsense {version}")
     typer.echo("=" * 70)
@@ -656,6 +675,9 @@ def serve_docs(
         try:
             spec_path = find_best_matching_spec(version_to_use)
             typer.echo(f"Using spec file: {spec_path}")
+        except InvalidVersionError as exc:
+            typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1) from exc
         except FileNotFoundError:
             typer.secho(
                 f"Error: No spec file found for version {version_to_use}",

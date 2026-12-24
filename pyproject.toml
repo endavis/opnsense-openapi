@@ -369,6 +369,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_spec_signatures.py",
     "tests/test_specs.py",
     "tests/test_utils.py",
+    "tests/test_version_resolution.py",
     "tests/test_validator.py",
 ]
 # mutmut passes -x to pytest itself. --assert=plain skips assertion rewriting,

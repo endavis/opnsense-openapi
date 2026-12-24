@@ -73,7 +73,7 @@ def test_find_best_matching_spec_fallback() -> None:
 def test_find_best_matching_spec_no_match() -> None:
     """Test finding best match with no suitable major.minor."""
     with pytest.raises(FileNotFoundError) as exc_info:
-        find_best_matching_spec("99.99.99")
+        find_best_matching_spec("1.1.1")
     assert "No spec found" in str(exc_info.value)
 
 
@@ -82,12 +82,12 @@ def test_find_best_matching_spec_no_match() -> None:
 
 def test_version_key_basic_three_part() -> None:
     """Three-part versions parse to a 3-tuple."""
-    assert _version_key("26.1.6") == (26, 1, 6)
+    assert _version_key("26.1.6") == (26, 1, 6, 3, 0)
 
 
 def test_version_key_strips_security_patch_suffix() -> None:
     """A trailing ``_N`` suffix on the last component is stripped, not added."""
-    assert _version_key("26.1.6_2") == (26, 1, 6)
+    assert _version_key("26.1.6_2") == (26, 1, 6, 3, 0)
     assert _version_key("26.1.6") == _version_key("26.1.6_2")
 
 
@@ -98,7 +98,7 @@ def test_version_key_numeric_not_lexical() -> None:
 
 def test_version_key_two_segment() -> None:
     """Two-segment versions like ``24.7`` round-trip cleanly."""
-    assert _version_key("24.7") == (24, 7)
+    assert _version_key("24.7") == (24, 7, 0, 3, 0)
 
 
 # --- version_from_spec_path ----------------------------------------------
@@ -370,7 +370,7 @@ def test_find_best_matching_spec_no_series_message_lists_versions(tmp_path: Path
         patch("opnsense_openapi.specs.get_specs_dir", return_value=tmp_path),
         pytest.raises(FileNotFoundError) as exc_info,
     ):
-        find_best_matching_spec("50.9.1")
+        find_best_matching_spec("30.1.1")
     assert str(exc_info.value).endswith("Available versions: 40.1.2, 41.1.1")
 
 
