@@ -182,7 +182,7 @@ def test_call_endpoint_unknown_endpoint_sends_nothing() -> None:
     with pytest.raises(UnknownEndpointError):
         client.call_endpoint("/api/core/firmware/nope")
     with pytest.raises(UnknownEndpointError):
-        client.call_endpoint("/api/core/firmware/info", "POST")
+        client.call_endpoint("/api/core/firmware/reboot", "GET")
     assert requests == []
 
 

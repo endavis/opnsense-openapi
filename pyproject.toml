@@ -236,7 +236,8 @@ python_functions = ["test_*"]
 markers = [
     "benchmark: marks tests as performance benchmarks (deselect with '--benchmark-disable')",
     "property: marks tests as property-based tests (run with Hypothesis)",
-    "requires_opnsense_source: lint requires a downloaded OPNsense source archive (skipped if missing)",
+    "requires_opnsense_source: reads a downloaded OPNsense source tree (skips without network, fails when CI is set)",
+    "all_bundled_specs: repeats a check for every bundled spec, not only the newest of each series (opt-in via '-m all_bundled_specs')",
     "live_opnsense: contract test exercises a live OPNsense instance (opt-in via '-m live_opnsense')",
 ]
 
@@ -347,8 +348,12 @@ source_paths = ["src/"]
 # directory that holds it. A file entry under a subdirectory crashes mutmut 3.8, which
 # does not create its parent directory (a top-level file works) (#1275).
 pytest_add_cli_args_test_selection = [
+    "tests/test_action_name_words.py",
     "tests/test_body_key_from_php.py",
+    "tests/test_bundled_spec_against_source.py",
     "tests/test_bundled_spec_regressions.py",
+    "tests/test_bundled_specs.py",
+    "tests/test_call_hook.py",
     "tests/test_cli_comprehensive.py",
     "tests/test_cli_download.py",
     "tests/test_cli_serve_docs.py",
@@ -356,12 +361,14 @@ pytest_add_cli_args_test_selection = [
     "tests/test_client_base.py",
     "tests/test_client_builder.py",
     "tests/test_client_endpoints.py",
+    "tests/test_client_inferred_dynamic.py",
     "tests/test_client_strict.py",
     "tests/test_description_docblock.py",
     "tests/test_pipeline.py",
     "tests/test_tls_setting.py",
     "tests/test_docs_server.py",
     "tests/test_endpoints.py",
+    "tests/test_inferred_marker.py",
     "tests/test_item_schema_from_php.py",
     "tests/test_live_opnsense.py",
     "tests/test_method_from_body.py",
@@ -371,8 +378,10 @@ pytest_add_cli_args_test_selection = [
     "tests/test_openapi_generator_golden.py",
     "tests/test_openapi_generator_valid.py",
     "tests/test_operations.py",
+    "tests/test_opnsense_source_fixture.py",
     "tests/test_parser.py",
     "tests/test_path_segments.py",
+    "tests/test_request_names.py",
     "tests/test_source_downloader.py",
     "tests/test_spec_diff.py",
     "tests/test_spec_inheritance.py",

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from ..parser import ApiController, ApiEndpoint
-from ..utils import to_snake_case
+from ..utils import name_has_word, to_snake_case
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +20,12 @@ def _get_xml_tag_text(elem: ET.Element, tag_name: str) -> str | None:
     child = elem.find(tag_name)
     return child.text if child is not None else None
 
+
+INFERRED_METHOD = "x-opnsense-inferred"
+"""Operation extension: the method is a guess from the action name (the PHP states none)."""
+
+INFERRED_BODY_KEY = "x-opnsense-inferred-body-key"
+"""Operation extension: the request body is wrapped under the controller name, a guess."""
 
 # Define reusable schema components for OptionField variants
 OPTION_FIELD_ENUM_SCHEMA = {
@@ -117,6 +123,8 @@ class OpenApiGenerator:
         self.models_dir: Path | None = None  # pragma: no mutate
         # Item schema made for each (model schema, item path)
         self._item_names: dict[tuple[str, str], str] = {}  # pragma: no mutate
+        # Path prefixes of the controllers whose ``__call`` hook the parser could not list
+        self._dynamic: set[str] = set()  # pragma: no mutate
 
     def generate(
         self,
@@ -136,6 +144,7 @@ class OpenApiGenerator:
         """
         self.models_dir = models_dir
         self._item_names = {}
+        self._dynamic = set()
 
         self.spec = {
             "openapi": "3.0.3",
@@ -175,6 +184,10 @@ class OpenApiGenerator:
 
         for controller in controllers:
             self._process_controller(controller)
+        if self._dynamic:
+            # Actions this list does not name may still be served: strict mode lets them
+            # through with a warning.
+            self.spec["x-opnsense-dynamic-controllers"] = sorted(self._dynamic)
 
         output_path = self.output_dir / f"opnsense-{version}.json"
         # newline="\n": text mode would write CRLF on Windows, making the spec
@@ -209,6 +222,9 @@ class OpenApiGenerator:
         else:
             schema_name = None
 
+        if getattr(controller, "dynamic", False):
+            self._dynamic.add(f"/api/{module.lower()}/{to_snake_case(ctrl_name)}")
+
         # 2. Process endpoints
         # controller.endpoints is expected to be a list of endpoint objects with a 'name' attribute
         for endpoint in controller.endpoints:
@@ -237,6 +253,10 @@ class OpenApiGenerator:
                     if m != http_method
                 ],
                 item=_ItemFacts.of(endpoint, item_schema),
+                parameter_notes=getattr(endpoint, "parameter_notes", None),
+                method_guessed=not getattr(endpoint, "method_from_php", True),
+                query_parameters=getattr(endpoint, "query_parameters", None),
+                body_parameters=getattr(endpoint, "body_parameters", None),
             )
 
     def _resolve_model(
@@ -565,15 +585,22 @@ class OpenApiGenerator:
         *,
         additional_methods: list[str] | None = None,
         item: _ItemFacts | None = None,
+        parameter_notes: dict[str, str] | None = None,
+        method_guessed: bool = False,
+        query_parameters: dict[str, str | None] | None = None,
+        body_parameters: dict[str, str | None] | None = None,
     ) -> None:
         """Constructs the OpenAPI Operation object with correct paths and parameters.
 
         ``http_method`` is the primary method; each entry of ``additional_methods`` adds one more
         operation on the same path with an ``operationId`` suffixed ``_<method>``.
         """
-        # Use CamelCase for action in URL (standard OPNsense routing)
-        # But we check logic using lowercase
+        # Use CamelCase for action in URL (standard OPNsense routing). The patterns below
+        # match whole words of the name, never a word's inside (``reset`` is not a ``set``).
         act_lower = action.lower()
+
+        def has(*keywords: str, suffix: bool = False) -> bool:
+            return name_has_word(action, *keywords, suffix=suffix)
 
         # Build Path
         # Controller segment uses snake_case to match OPNsense Mvc/Router.php
@@ -586,6 +613,7 @@ class OpenApiGenerator:
         # path is emitted per valid prefix length (Mvc/Dispatcher.php).
         path_base = f"/api/{module.lower()}/{to_snake_case(controller)}/{action}"
         all_parameters = list(path_parameters or [])
+        lead = re.findall(r"\{(\w+)\}", action)
         required_count = len(all_parameters) - len(optional_parameters or [])
 
         facts = item or _ItemFacts()
@@ -593,10 +621,12 @@ class OpenApiGenerator:
         # === RESPONSE/REQUEST LOGIC ===
         response_schema: dict[str, Any] = {"description": "Successful response"}
         request_body = None
+        # A request body wrapped under the controller's name, because the PHP names no key
+        body_key_guessed = False
 
         # === SERVICE ACTION PATTERNS (from ApiMutableServiceControllerBase) ===
         # These take priority - check first before other patterns
-        if any(x in act_lower for x in ["start", "stop", "restart"]):
+        if has("start", "stop", "restart"):
             # start/stop/restart return {"response": "command output"}
             response_schema["content"] = {
                 "application/json": {
@@ -609,7 +639,7 @@ class OpenApiGenerator:
                     }
                 }
             }
-        elif "reconfigure" in act_lower:
+        elif has("reconfigure"):
             # reconfigure returns {"status": "ok"|"failed"}
             response_schema["content"] = {
                 "application/json": {
@@ -626,7 +656,7 @@ class OpenApiGenerator:
                     }
                 }
             }
-        elif "status" in act_lower:
+        elif has("status", suffix=True):
             # status returns {"status": "running"|"stopped"|...}
             # For some basic status endpoints (e.g., system/status), it might return {}
             # if status is unknown/unavailable.
@@ -671,9 +701,8 @@ class OpenApiGenerator:
             }
         # === ARRAY RESPONSE PATTERNS (for lists of generic items) ===
         # Heuristic for endpoints that return an array of objects like getArp, getNdp, getLog, etc.
-        elif http_method == "GET" and any(
-            pattern in act_lower
-            for pattern in ["arp", "ndp", "log", "leases", "sessions", "states", "routes"]
+        elif http_method == "GET" and has(
+            "arp", "ndp", "log", "leases", "sessions", "states", "routes"
         ):
             response_schema["content"] = {
                 "application/json": {
@@ -689,7 +718,7 @@ class OpenApiGenerator:
                 }
             }
         # === BOOLEAN QUERY PATTERNS ===
-        elif "isenabled" in act_lower.replace("_", ""):
+        elif has("isenabled"):
             # isEnabled returns {"enabled": "0"|"1"}
             response_schema["content"] = {
                 "application/json": {
@@ -706,7 +735,7 @@ class OpenApiGenerator:
                 }
             }
         # === STATISTICS/INFO PATTERNS ===
-        elif any(x in act_lower for x in ["stats", "info", "overview", "summary"]):
+        elif has("stats", "info", "overview", "summary", suffix=True):
             # Stats/info endpoints return objects with dynamic structure
             response_schema["content"] = {
                 "application/json": {
@@ -718,30 +747,24 @@ class OpenApiGenerator:
                 }
             }
         # === SPECIAL OPERATIONS ===
-        elif any(
-            x in act_lower
-            for x in [
-                "apply",
-                "flush",
-                "revert",
-                "savepoint",
-                "rollback",
-                "upload",
-                "generate",
-                "kill",
-                "disconnect",
-                "connect",
-            ]
+        elif has(
+            "apply",
+            "flush",
+            "revert",
+            "savepoint",
+            "rollback",
+            "upload",
+            "generate",
+            "kill",
+            "disconnect",
+            "connect",
         ):
             # Operations that modify state and return status
             response_schema["content"] = {
                 "application/json": {"schema": {"$ref": "#/components/schemas/StatusResponse"}}
             }
         # === QUERY/EXPORT PATTERNS ===
-        elif any(
-            x in act_lower
-            for x in ["export", "download", "rawdump", "dump", "providers", "accounts", "templates"]
-        ):
+        elif has("export", "download", "rawdump", "dump", "providers", "accounts", "templates"):
             # Export/download return data or file content
             response_schema["content"] = {
                 "application/json": {
@@ -753,10 +776,7 @@ class OpenApiGenerator:
                 }
             }
         # === LIST PATTERNS ===
-        elif any(
-            x in act_lower
-            for x in ["list", "aliases", "countries", "groups", "users", "categories"]
-        ):
+        elif has("list", "aliases", "countries", "groups", "users", "categories"):
             # Check if 'list' might be paginated (listAction often calls searchRecordsetBase)
             if act_lower == "list" and schema_name:
                 # Paginated list response
@@ -782,9 +802,7 @@ class OpenApiGenerator:
             # What the PHP calls decides first (ADR-0002); the action name is the fallback.
             # ``getItem`` is a get, not a search: it returns one item under one key.
             kind = facts.base_call
-            by_name_search = any(x in act_lower for x in ["search", "find"]) or (
-                self._is_item_search(act_lower)
-            )
+            by_name_search = has("search", "find") or self._is_item_search(action)
             if kind == "search" or (kind is None and by_name_search):
                 # Search/Find = Pagination; the rows are items of the model
                 search_name = self._search_schema(
@@ -794,7 +812,7 @@ class OpenApiGenerator:
                     "application/json": {"schema": {"$ref": f"#/components/schemas/{search_name}"}}
                 }
             # Get = Single Object Wrapped
-            elif kind == "get" or (kind is None and "get" in act_lower):
+            elif kind == "get" or (kind is None and has("get")):
                 # The key getBase names, else a custom wrapper (e.g. 'dnsmasq'), else the
                 # controller name
                 wrapper_name = facts.response_key or response_wrapper or controller.lower()
@@ -812,15 +830,14 @@ class OpenApiGenerator:
                     }
                 }
             # Mutations = Status
-            elif kind in ("add", "set") or any(
-                x in act_lower for x in ["add", "set", "del", "toggle", "update"]
-            ):
+            elif kind in ("add", "set") or has("add", "set", "del", "toggle", "update"):
                 response_schema["content"] = {
                     "application/json": {"schema": {"$ref": "#/components/schemas/StatusResponse"}}
                 }
 
             # Request Body for mutations: one item under the key the PHP reads, or the model
-            if kind in ("add", "set") or any(x in act_lower for x in ["add", "set", "update"]):
+            if kind in ("add", "set") or has("add", "set", "update"):
+                body_key_guessed = facts.body_key is None
                 body_schema = facts.schema if kind in ("add", "set") else None
                 request_body = {
                     "content": {
@@ -839,7 +856,7 @@ class OpenApiGenerator:
         # === FALLBACK PATTERNS (no model found) ===
         else:
             # No model schema, but provide generic schemas for common patterns
-            if any(x in act_lower for x in ["search", "find"]) or self._is_item_search(act_lower):
+            if has("search", "find") or self._is_item_search(action):
                 # Generic paginated response
                 response_schema["content"] = {
                     "application/json": {
@@ -854,7 +871,7 @@ class OpenApiGenerator:
                         }
                     }
                 }
-            elif "get" in act_lower:
+            elif has("get"):
                 # Generic get response
                 response_schema["content"] = {
                     "application/json": {
@@ -865,17 +882,14 @@ class OpenApiGenerator:
                         }
                     }
                 }
-            elif any(
-                x in act_lower
-                for x in ["add", "set", "update", "delete", "remove", "del", "toggle"]
-            ):
+            elif has("add", "set", "update", "delete", "remove", "del", "toggle"):
                 # Mutation operations return status
                 response_schema["content"] = {
                     "application/json": {"schema": {"$ref": "#/components/schemas/StatusResponse"}}
                 }
 
             # Request body for mutations without models
-            if any(x in act_lower for x in ["add", "set", "update"]):
+            if has("add", "set", "update"):
                 request_body = {
                     "content": {
                         "application/json": {
@@ -888,6 +902,15 @@ class OpenApiGenerator:
                     }
                 }
 
+        # Names the PHP reads from the query string or the form (ADR-0002). A name already
+        # given by a path parameter is that parameter.
+        queries = {
+            name: kind
+            for name, kind in (query_parameters or {}).items()
+            if name not in all_parameters and name not in lead
+        }
+        request_body = self._with_body_properties(request_body, body_parameters or {})
+
         # Add to spec
         method_key = http_method.lower()
 
@@ -898,7 +921,8 @@ class OpenApiGenerator:
                 continue
             operations.append((extra_key, f"_{extra_key}"))
 
-        base_operation_id = f"{module}_{controller}_{action}"
+        # A path parameter in the action position (``{module}``) is no part of an identifier.
+        base_operation_id = re.sub(r"[^\w]", "", f"{module}_{controller}_{action}")
         for count in range(required_count, len(all_parameters) + 1):
             url = path_base + "".join(f"/{{{name}}}" for name in all_parameters[:count])
             operation_id = (
@@ -906,7 +930,12 @@ class OpenApiGenerator:
                 if count == len(all_parameters)
                 else f"{base_operation_id}_p{count}"
             )
-            parameters = [self._path_parameter(name, action) for name in all_parameters[:count]]
+            # An action that is itself a path parameter (``{module}``) is declared like the rest.
+            names = [*lead, *all_parameters[:count]]
+            parameters = [
+                self._path_parameter(name, action, (parameter_notes or {}).get(name))
+                for name in names
+            ] + [self._query_parameter(name, kind) for name, kind in queries.items()]
             path_item: dict[str, Any] = {}
             for key, suffix in operations:
                 path_item[key] = {
@@ -920,17 +949,64 @@ class OpenApiGenerator:
                 # GET operations never carry a body, even when another method does.
                 if key != "get" and request_body is not None:
                     path_item[key]["requestBody"] = copy.deepcopy(request_body)
+                    if body_key_guessed:
+                        path_item[key][INFERRED_BODY_KEY] = True
+                # An action that checks no request method is served over GET and POST, and
+                # the one published here comes from its name. An operation list that already
+                # names both methods says nothing a marker could add.
+                if method_guessed and len(operations) == 1:
+                    path_item[key][INFERRED_METHOD] = True
             self.spec["paths"][url] = path_item
 
     @staticmethod
-    def _is_item_search(act_lower: str) -> bool:
-        """Return True for ``*Item`` actions that list records (not get/add/set/del/toggle)."""
-        if not act_lower.endswith("item") or act_lower.startswith("get"):
-            return False
-        return not any(x in act_lower for x in ("add", "set", "del", "toggle", "update", "remove"))
+    def _query_parameter(name: str, kind: str | None) -> dict[str, Any]:
+        """Build an optional query parameter for a name the PHP reads with ``get``."""
+        return {
+            "name": name,
+            "in": "query",
+            "required": False,
+            "schema": {"type": "integer" if kind == "int" else "string"},
+        }
 
     @staticmethod
-    def _path_parameter(name: str, action: str) -> dict[str, Any]:
+    def _with_body_properties(
+        request_body: dict[str, Any] | None, names: dict[str, str | None]
+    ) -> dict[str, Any] | None:
+        """Add the form fields the PHP reads with ``getPost`` as optional body properties.
+
+        A body modelled on the model (one key holding the item) is left as it is. A free-form
+        body keeps its ``additionalProperties`` and gains the names, and an action with no body
+        gets an object with them.
+        """
+        if not names:
+            return request_body
+        properties = {
+            name: {"type": "integer" if kind == "int" else "string"} for name, kind in names.items()
+        }
+        if request_body is None:
+            return {
+                "content": {
+                    "application/json": {"schema": {"type": "object", "properties": properties}}
+                }
+            }
+        schema = request_body["content"]["application/json"]["schema"]
+        if schema.get("additionalProperties") is True and "properties" not in schema:
+            request_body = copy.deepcopy(request_body)
+            request_body["content"]["application/json"]["schema"]["properties"] = properties
+        return request_body
+
+    @staticmethod
+    def _is_item_search(action: str) -> bool:
+        """Return True for ``*Item`` actions that list records (not get/add/set/del/toggle)."""
+        ends_in_item_word = action.lower().endswith("item") and (
+            action == action.lower() or re.search(r"(?:^|[a-z0-9_])Item\Z", action) is not None
+        )
+        if not ends_in_item_word or action.lower().startswith("get"):
+            return False
+        return not name_has_word(action, "add", "set", "del", "toggle", "update", "remove")
+
+    @staticmethod
+    def _path_parameter(name: str, action: str, note: str | None = None) -> dict[str, Any]:
         """Build the OpenAPI path parameter object for a signature parameter."""
         schema: dict[str, Any] = {"type": "string"}
         if name == "uuid":
@@ -940,7 +1016,6 @@ class OpenApiGenerator:
             "in": "path",
             "required": True,
             "schema": schema,
-            "description": (
-                "Unique ID of the resource" if name == "uuid" else f"{name} argument of {action}"
-            ),
+            "description": note
+            or ("Unique ID of the resource" if name == "uuid" else f"{name} argument of {action}"),
         }

@@ -30,8 +30,7 @@ from typing import Any
 
 import pytest
 
-from opnsense_openapi import get_spec_path, list_available_specs
-from opnsense_openapi.downloader import SourceDownloader
+from opnsense_openapi import get_spec_path
 from opnsense_openapi.utils import to_class_name
 
 PATH_PATTERN = re.compile(r"^/api/([^/]+)/([^/]+)/([^/]+)(?:/.*)?$")
@@ -155,35 +154,18 @@ def _make_fake_controller_tree(root: Path, controllers: dict[str, list[str]]) ->
 
 
 @pytest.mark.requires_opnsense_source
-def test_latest_spec_paths_resolve_to_real_controllers() -> None:
+def test_latest_spec_paths_resolve_to_real_controllers(
+    opnsense_source: Path, opnsense_source_version: str
+) -> None:
     """Every path in the latest committed spec resolves to a real controller.
 
-    This test downloads the OPNsense source archive matching the latest
-    committed spec via :class:`SourceDownloader`. If the download fails
-    (e.g., no network in a developer sandbox), the test skips with a clear
-    reason. CI pre-downloads the archive in a separate workflow step so the
-    test runs unconditionally there.
+    The source comes from the shared ``opnsense_source`` fixture: one download per run,
+    skipped without network and a failure when ``CI`` is set.
     """
-    available = list_available_specs()
-    if not available:
-        pytest.skip("No committed specs available")
-
-    # list_available_specs() returns a list sorted by version key, so the
-    # last entry is the highest version.
-    latest_version = available[-1]
+    latest_version = opnsense_source_version
+    controllers_root = opnsense_source
     spec_path = get_spec_path(latest_version)
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
-
-    downloader = SourceDownloader()
-    try:
-        controllers_root = downloader.download(latest_version)
-    except (RuntimeError, OSError) as exc:
-        pytest.skip(
-            f"Unable to materialize OPNsense source for {latest_version}: {exc}. "
-            "Run `uv run python -c 'from opnsense_openapi.downloader import "
-            f"SourceDownloader; SourceDownloader().download({latest_version!r})'` "
-            "to populate the cache."
-        )
 
     failures = check_spec_paths(spec, controllers_root)
 

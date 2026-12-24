@@ -8,8 +8,7 @@ from typing import Any
 
 import pytest
 
-from opnsense_openapi import get_spec_path, list_available_specs
-from opnsense_openapi.downloader import SourceDownloader
+from opnsense_openapi import get_spec_path
 from opnsense_openapi.generator.openapi_generator import OpenApiGenerator
 from opnsense_openapi.parser import ApiController, ApiEndpoint, ControllerParser
 from opnsense_openapi.parser.body_facts import MethodFacts, follow, scan_body
@@ -406,18 +405,14 @@ def _php_stated_keys(controllers_root: Path) -> dict[str, str]:
 
 
 @pytest.mark.requires_opnsense_source
-def test_published_body_keys_match_the_php_of_the_source(tmp_path: Path) -> None:
+def test_published_body_keys_match_the_php_of_the_source(
+    tmp_path: Path, opnsense_source: Path, opnsense_source_version: str
+) -> None:
     """Fails when a body is published under a key other than the one its action passes to
     ``addBase``/``setBase``, or under the controller's name.
     """
-    available = list_available_specs()
-    if not available:
-        pytest.skip("No committed specs available")
-    latest = available[-1]
-    try:
-        root = SourceDownloader().download(latest)
-    except (RuntimeError, OSError) as exc:
-        pytest.skip(f"Unable to materialize OPNsense source for {latest}: {exc}")
+    root = opnsense_source
+    latest = opnsense_source_version
     models = root.parent.parent / "models"
     controllers = ControllerParser().parse_directory(root)
     OpenApiGenerator(tmp_path).generate(controllers, "0.0", models_dir=models)

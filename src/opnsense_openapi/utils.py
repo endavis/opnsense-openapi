@@ -1,5 +1,6 @@
 """Shared utility functions for opnsense_openapi."""
 
+import itertools
 import re
 from urllib.parse import quote
 
@@ -39,6 +40,53 @@ def normalize_release_version(version: str) -> str:
             "Expected format: XX.X or XX.X.X (e.g., 24.7, 24.7.1)"
         )
     return version.removeprefix("v")
+
+
+_NAME_WORD = re.compile(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])")
+
+
+def action_words(name: str) -> list[str]:
+    """Split an action name into its lower-case words.
+
+    The words are those of the camelCase or snake_case spelling (``getItem`` gives ``get``
+    and ``item``), then the lower-cased pieces between underscores and other separators
+    (an all-lowercase name such as ``setconfig`` is one word).
+
+    Args:
+        name: Action name (``toggleRuleset``)
+
+    Returns:
+        The words, in name order
+    """
+    words = [word.lower() for word in _NAME_WORD.findall(name)]
+    pieces = [piece for piece in re.split(r"[_\W]+", name.lower()) if piece]
+    return words + [piece for piece in pieces if piece not in words]
+
+
+def name_has_word(name: str, *keywords: str, suffix: bool = False) -> bool:
+    """Return whether a word of an action name starts with one of ``keywords``.
+
+    A keyword counts when it starts a word of the name or two neighbouring words
+    (``getItem``, ``carpStatus``, ``rawDump`` for ``rawdump``), not when it merely occurs
+    inside a word (``reset`` and ``toggleRuleset`` contain ``set``, ``saveWidgets``
+    contains ``get``). An all-lowercase name cannot be split into words, so with ``suffix`` a
+    keyword at its end counts too (``upgradestatus``); that suits a noun such as ``status``,
+    not a verb (``reset`` ends in ``set``).
+
+    Args:
+        name: Action name
+        *keywords: Lower-case keywords
+        suffix: Also match a keyword at the end of an all-lowercase name
+
+    Returns:
+        True when one keyword matches
+    """
+    candidates = action_words(name)
+    base = [word.lower() for word in _NAME_WORD.findall(name)]
+    candidates += [first + second for first, second in itertools.pairwise(base)]
+    if any(candidate.startswith(keywords) for candidate in candidates):
+        return True
+    return suffix and name == name.lower() and name.endswith(keywords)
 
 
 def to_snake_case(name: str) -> str:

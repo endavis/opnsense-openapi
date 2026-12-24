@@ -7,8 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from opnsense_openapi import get_spec_path, list_available_specs
-from opnsense_openapi.downloader import SourceDownloader
+from opnsense_openapi import get_spec_path
 from opnsense_openapi.generator.openapi_generator import OpenApiGenerator
 from opnsense_openapi.parser import ControllerParser
 from opnsense_openapi.utils import to_snake_case
@@ -91,17 +90,11 @@ def test_search_find_methods_end_to_end(tmp_path: Path) -> None:
 
 
 @pytest.mark.requires_opnsense_source
-def test_latest_spec_matches_signatures() -> None:
-    available = list_available_specs()
-    if not available:
-        pytest.skip("No committed specs available")
-    latest = available[-1]
-    spec = json.loads(get_spec_path(latest).read_text(encoding="utf-8"))
-    try:
-        controllers_root = SourceDownloader().download(latest)
-    except (RuntimeError, OSError) as exc:
-        pytest.skip(f"Unable to materialize OPNsense source for {latest}: {exc}")
-    controllers = ControllerParser().parse_directory(controllers_root)
+def test_latest_spec_matches_signatures(
+    opnsense_source: Path, opnsense_source_version: str
+) -> None:
+    spec = json.loads(get_spec_path(opnsense_source_version).read_text(encoding="utf-8"))
+    controllers = ControllerParser().parse_directory(opnsense_source)
     assert set(spec["paths"]) == _expected_paths(list(controllers))
 
 

@@ -30,6 +30,18 @@ This document provides a quick reference for understanding and extending the heu
 8. Fallback           → Generic schemas
 ```
 
+### How Names Are Matched
+
+A trigger below matches a **word** of the action name, not a stretch of letters inside one. The
+name is split into camel-case and snake-case words (`toggleRuleset` is `toggle` and `ruleset`),
+and a keyword matches when a word starts with it, or two neighbouring words together do
+(`rawDump` for `rawdump`, `isEnabled` for `isenabled`). So `reset` is not a `set`, `toggleRuleset`
+takes no request body, `saveWidgets` is not a `get` and `updateBlocklist` is not a `list`. An
+all-lowercase name cannot be split, so a keyword that starts it counts (`setconfig`), and for the
+noun keywords (`status`, `log`, `info`, ...) one at its end does too (`upgradestatus`). The same
+rule decides the method guess ([HTTP Method](#http-method)). The helper is
+`opnsense_openapi.utils.name_has_word`.
+
 ## Pattern Catalog
 
 ### 1. Service Control Actions
@@ -181,7 +193,7 @@ share one schema, named after the class (`OPNsenseIPsecSwanctl`).
 
 #### Search & Find
 
-**Triggers**: the action calls `searchBase`, or its name contains `search` or `find`, or ends with `item` (e.g., `searchItem`), except `get`, `add`, `set`, `del`, `toggle`, `update` and `remove` actions such as `getItem` and `addItem`
+**Triggers**: the action calls `searchBase`, or its name has the word `search` or `find`, or ends with the word `item` (e.g., `searchItem`), except `get`, `add`, `set`, `del`, `toggle`, `update` and `remove` actions such as `getItem` and `addItem`
 
 **Response**:
 ```json
@@ -219,7 +231,7 @@ resolve in the model falls back to the whole model (`{ModelName}` and `{ModelNam
 
 #### Get Operations
 
-**Triggers**: the action calls `getBase`, or `get` is in the action name
+**Triggers**: the action calls `getBase`, or `get` is a word of the action name
 
 **Response**:
 ```json
@@ -330,9 +342,76 @@ and the path (`OPNsenseCronCronJobsJob`), and the model refers to it, so nothing
 Two paths that spell one name get `_2`, `_3`, in generation order. Paths are not resolved
 through a node that is itself an item schema.
 
+Some bodies look unusual and are still stated: `setGeoIP` of the firewall alias reads
+`getPost('alias')['geoip']`, the `Priv` controller's `setItem` calls `parent::setAction()`, and the
+cron `setJob` reads `getPost("job")`; all three are recorded (`alias`, `priv`, `job`), because the
+literal is the model's own key or the parent reads `$internalModelName`.
+
 What stays undetermined, and uses the controller-name fallback, is an action that passes a
 variable as the key, or reads flat fields or `$_POST` (for example the IDS `setRule`), or reads a
 key other than its model's (`setRulesetproperties`).
+
+## Actions Served Through the Call Hook
+
+The dispatcher gives a controller's `__call($name, $arguments)` hook every action the class does not
+declare (`Mvc/Dispatcher.php`, `resolve()`), so declared methods alone do not list what a controller
+serves. The parser reads the hook of a concrete API controller (its own or the nearest ancestor's)
+with regular expressions, in three ways:
+
+- **Alias hook.** `preg_replace('/Dot/', 'Forward', $method)` (Unbound `SettingsController`) answers
+  each `...Dot...` action with the `...Forward...` action. The parser makes one action per declared
+  `Forward` action (`searchDot` for `searchForward`), generated from the PHP mapping and not from a
+  list, with the same parameters, methods and schemas. A name that does not map back to the declared
+  one, or that a declared action already uses, gets none.
+- **Name-parameter hook.** `$module = substr($name, 0, strlen($name) - 6)` plus
+  `$scope = count($arguments) > 0 ? $arguments[0] : ""` (`Diagnostics/Api/LogController`) makes the
+  action segment a value and each following URL segment an argument. The parser makes one action
+  whose name is a path parameter: `/api/diagnostics/log/{module}/{scope}` and
+  `.../{scope}/{action}`. An argument the code compares with literals (`$action == "clear"`) selects a
+  sub-action: it and the ones after it are optional and the literals are named in its description.
+  The methods come from the hook's request-method checks (both for the log API).
+- **Anything else** (older versions, other shapes) is not listed. The controller is marked in the
+  spec with the top-level extension `x-opnsense-dynamic-controllers`, a sorted list of
+  `/api/<module>/<controller>` prefixes (absent when empty).
+
+Strict mode sends a call to an action that is not in the spec when its controller is marked, with a
+warning, instead of refusing it. A listed action called with an unaccepted method is still refused,
+and `endpoint_exists` still answers only for listed endpoints. In 26.7.11 and 26.7.7 both hooks are
+read and no controller is marked.
+
+Actions are also found when declared without a visibility keyword (`function getOcspInfoDataAction`,
+public by default). `private`, `protected` and `static` methods are skipped, as is a
+declaration inside a comment or a string.
+
+## Query Parameters and Form Fields
+
+An action also reads named values from the request. The parser records every name passed as a
+string literal first argument to `$this->request->get(...)` or `getQuery(...)` (query parameters) and
+to `getPost(...)` (form fields), with the literal filter when there is one (`'int'` gives
+`integer`, anything else `string`). It follows the helpers and parent actions the body calls, as
+it does for the body key, so the names `searchRecordsetBase` reads (`current`, `rowCount`,
+`searchPhrase`, `sort`) belong to every action that calls it. A name that is not a string literal,
+and the wrapper key of a modelled body, is not recorded. `ApiEndpoint.query_parameters` and
+`body_parameters` hold them.
+
+The generator publishes them as optional values:
+
+- `get`/`getQuery` names are query parameters (`"in": "query"`, `"required": false`) on every method
+  and path of the action, after its path parameters. A name a path parameter already carries is not
+  repeated.
+- `getPost` names are properties of the request body of every non-GET operation, none of them
+  required. An action with no body gets an object with them, and a free-form body keeps its
+  `additionalProperties` and gains them. **A body modelled on the model (one wrapper key holding the
+  item) is not changed.** A GET operation has no body.
+- A search that goes through `searchBase` hands the request to `UIModelGrid::fetchBindRequest`, a
+  library class. When `app/library/OPNsense/Base/UIModelGrid.php` sits next to the controllers
+  directory, the names it reads with `$request->get` (`rowCount`, `current`, `sort`,
+  `searchPhrase`) are added as query parameters of those actions; without the file nothing is added.
+- The hook of a controller served through `__call` is read the same way (the log API's `severity`,
+  `validFrom`, `offset`, `rowCount`, `current`).
+
+Only JSON is published as the body media type, as for modelled bodies; the firewall reads the same
+fields from a form.
 
 ## HTTP Method
 
@@ -357,6 +436,23 @@ first ([ADR-0002](../decisions/0002-what-the-php-declares-comes-first-the-name-i
    `search*` and `find*` actions with no check accept GET and POST.
 
 `ApiEndpoint.method_from_php` records which of the two decided.
+
+### Marking a guess
+
+An action whose PHP checks no request method is served over GET and POST. The generator still
+publishes one method, chosen from the name, and says so: each operation of such an action carries
+`x-opnsense-inferred: true`. The marker is absent when the PHP stated the method, and absent when the
+operation list already names both methods (`search*` and `find*` with no check, or a body that
+accepts both).
+
+`endpoint_exists` and strict mode accept either of GET and POST on a marked operation, and still
+refuse the wrong method on an unmarked one (and any method other than GET and POST). A spec without
+markers behaves as before. Strict-mode errors for a marked operation list `GET, POST` as allowed.
+
+A request body wrapped under the controller's name because the PHP names no key (the fallback of
+[Body key, model and item](#body-key-model-and-item)) carries a separate
+`x-opnsense-inferred-body-key: true`, so a reader can tell it from a stated key. Strict mode ignores
+it.
 
 ## Path Parameters
 

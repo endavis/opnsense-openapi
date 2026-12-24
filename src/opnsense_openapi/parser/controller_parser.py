@@ -5,7 +5,9 @@ import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from .body_facts import BaseCall, MethodFacts, follow, scan_body
+from ..utils import name_has_word
+from .body_facts import BaseCall, MethodFacts, follow, merge_reads, scan_body
+from .call_hook import CallHook, alias_of, find_hook, name_shape_of
 from .method_gate import ALL_METHODS, GET, POST, blank_literals, gate_of
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,16 @@ class ApiEndpoint:
     item_path: str | None = None
     # Key a ``getBase`` action returns the item under; None for other actions.
     response_key: str | None = None
+    # True when the controller's ``__call`` hook serves the action: an alias of a declared
+    # action, or the hook itself with its URL segments as path parameters.
+    from_call: bool = False
+    # What a path parameter stands for, by name, when the PHP says more than its name does
+    parameter_notes: dict[str, str] = field(default_factory=dict)
+    # Names the action reads with a literal first argument, each with the literal filter
+    # (``"int"``) when there is one: ``get``/``getQuery`` are query parameters, ``getPost``
+    # names are request-body properties. Names that are not string literals are not here.
+    query_parameters: dict[str, str | None] = field(default_factory=dict)
+    body_parameters: dict[str, str | None] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         """Default ``methods`` to the primary method."""
@@ -63,6 +75,9 @@ class ApiController:
     model_name: str | None = None  # e.g., "dnsmasq" (from $internalModelName)
     is_abstract: bool = False  # True for abstract base controllers (never routable)
     namespace: str = ""  # Full PHP namespace, e.g., "OPNsense\\Firewall\\Api"
+    # True when a ``__call`` hook answers actions the parser cannot list, so a call to an
+    # action that is not in the spec may still be served.
+    dynamic: bool = False
 
 
 @dataclass
@@ -87,6 +102,8 @@ class _ClassInfo:
     bodies: dict[str, str] = field(default_factory=dict)
     # What every method of the class names (base calls, body reads), by lower-case method name
     facts: dict[str, MethodFacts] = field(default_factory=dict)
+    # The class's own ``__call`` method, which answers every action it does not declare
+    call_hook: CallHook | None = None
 
 
 class ControllerParser:
@@ -113,8 +130,22 @@ class ControllerParser:
     # Pattern to extract ``use`` imports
     USE_PATTERN = re.compile(r"^\s*use\s+([\w\\]+)(?:\s+as\s+(\w+))?\s*;", re.MULTILINE)
 
-    # Pattern to extract public methods (actions)
-    METHOD_PATTERN = re.compile(r"public\s+function\s+(\w+Action)\s*\(([^)]*)\)", re.MULTILINE)
+    # Pattern to extract methods ending in 'Action'. PHP methods are public unless written
+    # otherwise, so the keywords are optional; the caller skips the ones that make a method
+    # unreachable (private, protected, static).
+    METHOD_PATTERN = re.compile(
+        r"(?<![\w$])((?:(?:public|protected|private|static|final|abstract)\s+)*)"
+        r"function\s+(\w+Action)\s*\(([^)]*)\)",
+        re.MULTILINE,
+    )
+
+    # What the model grid of the library reads from the request (``fetchBindRequest``): the
+    # paging and sort fields of every action that searches a model. Set by ``parse_directory``
+    # when the library sits next to the controllers.
+    _grid: MethodFacts | None = None
+
+    # Keywords that keep a method from being a routable action
+    UNROUTABLE_KEYWORDS = frozenset({"private", "protected", "static"})
 
     # Pattern to extract any method, to find the helpers actions delegate to
     HELPER_PATTERN = re.compile(r"function\s+(\w+)\s*\(([^)]*)\)", re.MULTILINE)
@@ -149,7 +180,10 @@ class ControllerParser:
         endpoints = self._with_body_facts(
             info.endpoints, [0] * len(info.endpoints), [info], info.model_name
         )
-        return self._to_controller(info, endpoints, info.model_class, info.model_name)
+        endpoints, dynamic = self._with_call_actions(info.call_hook, endpoints)
+        return self._to_controller(
+            info, endpoints, info.model_class, info.model_name, dynamic=dynamic
+        )
 
     def _to_controller(
         self,
@@ -157,6 +191,8 @@ class ControllerParser:
         endpoints: list[ApiEndpoint],
         model_class: str | None,
         model_name: str | None,
+        *,
+        dynamic: bool = False,
     ) -> ApiController | None:
         """Build an ApiController from an indexed class, or None if not an Api controller."""
         module_match = self.NAMESPACE_PATTERN.fullmatch(f"namespace {info.namespace};")
@@ -171,6 +207,7 @@ class ControllerParser:
             model_name=model_name,
             is_abstract=info.is_abstract,
             namespace=info.namespace,
+            dynamic=dynamic,
         )
 
     def _parse_class_file(self, file_path: Path) -> _ClassInfo | None:
@@ -217,7 +254,14 @@ class ControllerParser:
             action_gates=action_gates,
             bodies=bodies,
             facts=facts,
+            call_hook=self._find_call_hook(content),
         )
+
+    def _find_call_hook(self, content: str) -> CallHook | None:
+        """Return the class's own ``__call`` method, or None."""
+        if "__call" not in content.lower():
+            return None
+        return find_hook(content, blank_literals(content), self._extract_method_body)
 
     @staticmethod
     def _php_class_name(written: str) -> str:
@@ -338,6 +382,8 @@ class ControllerParser:
         result: list[ApiEndpoint] = []
         for endpoint, level in zip(endpoints, declaring, strict=True):
             found = follow(f"{endpoint.name.lower()}action", level, methods)
+            if found.uses_grid and self._grid is not None:
+                merge_reads(found, self._grid)
             call = self._primary_call(found.calls)
             body_call = call if call and call.kind in ("add", "set") and call.key else None
             body_key = self._body_key(body_call, found.reads, model_name)
@@ -349,9 +395,133 @@ class ControllerParser:
                     base_call=call.kind if call else None,
                     item_path=call.path if call else None,
                     response_key=call.key if call and call.kind == "get" else None,
+                    query_parameters=dict(found.queries),
+                    body_parameters={
+                        name: kind for name, kind in found.posts.items() if name != body_key
+                    },
                 )
             )
         return result
+
+    def _nearest_call_hook(self, info: _ClassInfo, index: dict[str, _ClassInfo]) -> CallHook | None:
+        """Return the ``__call`` hook of the class or of its nearest ancestor that has one."""
+        visited: set[str] = set()
+        current: _ClassInfo | None = info
+        while current is not None and current.fqn not in visited:
+            visited.add(current.fqn)
+            if current.call_hook is not None:
+                return current.call_hook
+            parent = self._resolve_parent(current, index)
+            current = index.get(parent) if parent else None
+        return None
+
+    def _with_call_actions(
+        self, hook: CallHook | None, endpoints: list[ApiEndpoint]
+    ) -> tuple[list[ApiEndpoint], bool]:
+        """Add the actions a ``__call`` hook answers, when its code can be read.
+
+        The dispatcher gives the hook every action the class does not declare, so the declared
+        ones alone do not list what the controller serves. A hook that aliases one name onto
+        another adds an action per alias, one that reads URL segments adds one action whose
+        name is a path parameter, and any other hook marks the controller dynamic.
+
+        Args:
+            hook: The ``__call`` method the controller inherits, if any
+            endpoints: The controller's declared and inherited actions
+
+        Returns:
+            Tuple of (endpoints with the hook's actions added, whether the controller is dynamic)
+        """
+        if hook is None:
+            return endpoints, False
+        if (alias := alias_of(hook)) is not None:
+            return [*endpoints, *self._alias_endpoints(endpoints, *alias)], False
+        if (shape := name_shape_of(hook)) is not None:
+            return [*endpoints, self._hook_endpoint(hook, shape.parameters, shape.selectors)], False
+        return endpoints, True
+
+    @staticmethod
+    def _alias_endpoints(
+        endpoints: list[ApiEndpoint], served: str, answered: str
+    ) -> list[ApiEndpoint]:
+        """Make an action of each one the hook answers, ``searchDot`` for ``searchForward``.
+
+        The hook answers an action whose name has ``served`` with the action that has
+        ``answered`` there, so only a name that maps back to a declared action counts, and a
+        declared action of the same name (PHP names are case-insensitive) is never replaced.
+        """
+        taken = {endpoint.name.lower() for endpoint in endpoints}
+        aliases: list[ApiEndpoint] = []
+        for endpoint in endpoints:
+            name = endpoint.name.replace(answered, served)
+            if name == endpoint.name or name.replace(served, answered) != endpoint.name:
+                continue
+            if name.lower() in taken:
+                continue
+            taken.add(name.lower())
+            aliases.append(
+                replace(
+                    endpoint,
+                    name=name,
+                    description=f"Alias of {endpoint.name}, kept for backwards compatibility",
+                    parameters=list(endpoint.parameters),
+                    optional_parameters=list(endpoint.optional_parameters),
+                    methods=list(endpoint.methods),
+                    parameter_notes=dict(endpoint.parameter_notes),
+                    query_parameters=dict(endpoint.query_parameters),
+                    body_parameters=dict(endpoint.body_parameters),
+                    from_call=True,
+                )
+            )
+        return aliases
+
+    @staticmethod
+    def _hook_endpoint(
+        hook: CallHook, parameters: tuple[str, ...], selectors: dict[str, tuple[str, ...]]
+    ) -> ApiEndpoint:
+        """Make the one action of a hook that reads the action name and the call arguments.
+
+        The action segment is the first parameter (its name is a path parameter, ``{module}``),
+        each call argument is one more. An argument the code compares with literals selects
+        what to do, and it and every one after it may be left out.
+        """
+        gate = gate_of(hook.blank)
+        reads = scan_body(hook.raw, hook.blank)
+        accepted = sorted(gate or ALL_METHODS, key=lambda method: method != POST)
+        action, arguments = parameters[0], list(parameters[1:])
+        required = next(
+            (position for position, name in enumerate(arguments) if name in selectors),
+            len(arguments),
+        )
+        notes = {
+            action: "The action segment of the URL: the controller answers any action name",
+            **{
+                name: f"Argument {position} of the call, the URL segment after the action"
+                + (
+                    "; the code compares it with " + ", ".join(selectors[name])
+                    if name in selectors
+                    else ""
+                )
+                for position, name in enumerate(arguments, 1)
+            },
+        }
+        return ApiEndpoint(
+            name="{" + action + "}",
+            method=accepted[0],
+            description=(
+                "Served by the controller's __call hook. The segments after the controller are "
+                + ", ".join(f"{{{name}}}" for name in parameters)
+                + "; see the parameters."
+            ),
+            parameters=arguments,
+            optional_parameters=arguments[required:],
+            methods=accepted,
+            method_from_php=gate is not None,
+            from_call=True,
+            parameter_notes=notes,
+            query_parameters=dict(reads.queries),
+            body_parameters=dict(reads.posts),
+        )
 
     @staticmethod
     def _primary_call(calls: list[BaseCall]) -> BaseCall | None:
@@ -460,9 +630,12 @@ class ControllerParser:
         bodies: dict[str, str] = {}
         action_gates: dict[str, frozenset[str] | None] = {}
 
-        for match in self.METHOD_PATTERN.finditer(content):
-            method_name = match.group(1)
-            params_str = match.group(2).strip()
+        # Read the blanked text: a method named in a comment or a string is not declared.
+        for match in self.METHOD_PATTERN.finditer(clean):
+            if self.UNROUTABLE_KEYWORDS & set(match.group(1).split()):
+                continue
+            method_name = match.group(2)
+            params_str = match.group(3).strip()
 
             # Remove 'Action' suffix
             endpoint_name = method_name.replace("Action", "")
@@ -618,13 +791,7 @@ class ControllerParser:
         """
         # 'search' and 'find' are not listed: they are decided from the action body
         # (see _decide_methods), GET+POST unless the body gates on a method.
-        lowered = endpoint_name.lower()
-        words = {w.lower() for w in re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", endpoint_name)}
-        words.update(re.split(r"[_\W]+", lowered))
-        if any(word.startswith(_GET_KEYWORDS) for word in words):
-            return GET
-        # An all-lowercase name cannot be split into words, so a keyword at its end counts.
-        if endpoint_name == lowered and lowered.endswith(_GET_KEYWORDS):
+        if name_has_word(endpoint_name, *_GET_KEYWORDS, suffix=True):
             return GET
 
         # Anything that is not GET-like is POST: OPNsense mutations (set, add, del,
@@ -641,8 +808,11 @@ class ControllerParser:
         Returns:
             Description string or empty string
         """
-        # Find the method position
-        method_pattern = rf"public\s+function\s+{method_name}"
+        # Find the method position (visibility keywords are optional in PHP)
+        method_pattern = (
+            r"(?<![\w$])(?:(?:public|protected|private|static|final|abstract)\s+)*"
+            rf"function\s+{re.escape(method_name)}\s*\("
+        )
         match = re.search(method_pattern, content)
         if not match:
             return ""
@@ -665,6 +835,27 @@ class ControllerParser:
 
         return ""
 
+    def _read_grid(self, directory: Path) -> MethodFacts | None:
+        """Read what ``UIModelGrid::fetchBindRequest`` takes from the request, if the file is here.
+
+        An action that calls ``searchBase`` hands the request to the grid, which reads the page
+        size, the page, the sort order and the search phrase. The grid is a library class beside
+        the controllers tree (``app/library/OPNsense/Base/UIModelGrid.php``); when the file is
+        absent or has no such method, nothing is added.
+        """
+        grid = directory.parent.parent / "library" / "OPNsense" / "Base" / "UIModelGrid.php"
+        if not grid.is_file():
+            return None
+        content = grid.read_text(encoding="utf-8")
+        clean = blank_literals(content)
+        for method in self.HELPER_PATTERN.finditer(clean):
+            if method.group(1).lower() == "fetchbindrequest":
+                return scan_body(
+                    self._raw_method_body(content, clean, method.end()),
+                    self._extract_method_body(clean, method.end()),
+                )
+        return None
+
     def parse_directory(self, directory: Path) -> list[ApiController]:
         """Parse all controller files in a directory recursively.
 
@@ -675,9 +866,11 @@ class ControllerParser:
             List of ApiController objects
         """
         controllers: list[ApiController] = []
+        self._grid = None
 
         if not directory.exists():
             return controllers
+        self._grid = self._read_grid(directory)
 
         # Pass 1: index every class. Sorted, because rglob yields filesystem order,
         # which differs between machines and would reorder the spec (#138).
@@ -697,7 +890,12 @@ class ControllerParser:
             ):
                 continue
             endpoints, model_class, model_name = self._merge_inherited(info, index, warned)
-            controller = self._to_controller(info, endpoints, model_class, model_name)
+            endpoints, dynamic = self._with_call_actions(
+                self._nearest_call_hook(info, index), endpoints
+            )
+            controller = self._to_controller(
+                info, endpoints, model_class, model_name, dynamic=dynamic
+            )
             if controller:
                 controllers.append(controller)
 
