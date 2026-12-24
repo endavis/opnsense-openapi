@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798128382532,
+  "lastUpdate": 1798128966479,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3572,6 +3572,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00005309227673917459",
             "extra": "mean: 2.4998688807785534 msec\nrounds: 411"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d5950188f70dd472fa5a5390a145fcb888d72df7",
+          "message": "feat: verify TLS certificates by default in every command (merges PR #320, addresses #288)\n\n* feat: verify TLS certificates by default in every command\n\nvalidate, serve-docs and build-client (when it detects the version from OPNSENSE_URL) now verify\nthe firewall's certificate, as OPNsenseClient does. One helper, opnsense_openapi.tls\n.resolve_verify_ssl, reads the setting for all of them: the --insecure option, then\nOPNSENSE_VERIFY_SSL (1, true, yes, on verify; 0, false, no, off do not; case-insensitive), then\nthe default of verifying. A value that is not recognised exits with status 1 and an error that\nnames the variable but not its value. A warning goes to stderr when verification is off.\n\nbuild-client has no built-in firewall address: without --version it needs OPNSENSE_URL.\nserve-docs skips version detection when OPNSENSE_URL is not set. setup contacts no firewall and\nhas no --insecure option.\n\nTrusting the firewall's certificate is documented as the alternative to turning verification\noff: SSL_CERT_FILE for the commands and an ssl.SSLContext on an injected httpx.Client for\nprograms, both checked against a local TLS server with a generated certificate. The README,\ndocs/usage, the examples and docs/examples say when verify_ssl=False or --insecure is\nappropriate, and the examples and the live test read the setting through the same helper.\nADR-0007 records the default.\n\nAddresses #288\n\nBREAKING CHANGE: validate, serve-docs and build-client verify TLS certificates by default;\nbefore, they did not unless OPNSENSE_VERIFY_SSL was exactly \"true\" (build-client ignored it).\nOPNSENSE_VERIFY_SSL=1, yes or on now verify, and a value that is not recognised is an error.\nMigration: for a self-signed or private-CA certificate, set SSL_CERT_FILE to a PEM file with the\ncertificate or its CA (preferred); or pass --insecure, or set OPNSENSE_VERIFY_SSL=false, to turn\nverification off. build-client without --version needs OPNSENSE_URL instead of probing\nhttps://opnsense.local.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\n* test: read command help without colour codes in the TLS setting tests\n\nGitHub Actions turns colour on, and the codes split option names.\n\nAddresses #288\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\n---------\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T16:15:12Z",
+          "tree_id": "468f67f83f53b28ea4a5e644ac5ab641620e8679",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/d5950188f70dd472fa5a5390a145fcb888d72df7"
+        },
+        "date": 1798128965330,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 545.0638319671833,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000033853253436644984",
+            "extra": "mean: 1.8346475061295335 msec\nrounds: 571"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 300.34986562273724,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00007332473939165374",
+            "extra": "mean: 3.329450465798036 msec\nrounds: 307"
           }
         ]
       }
