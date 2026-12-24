@@ -1,0 +1,10 @@
+openapi-3.0-schema.yaml
+
+JSON Schema (draft-04, written in YAML) for OpenAPI 3.0.x documents, used by
+tests/test_openapi_generator_valid.py to validate generated specifications.
+
+Source:  https://github.com/OAI/OpenAPI-Specification
+Path:    _archive_/schemas/v3.0/schema.yaml (branch main)
+Last commit touching the file: cb37ec78d088430b51fb6610257b2534701c6133
+Licence: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0), the licence of
+         the OAI/OpenAPI-Specification repository. The file is an unmodified copy.

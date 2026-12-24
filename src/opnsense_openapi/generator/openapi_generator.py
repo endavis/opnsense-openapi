@@ -123,7 +123,7 @@ class OpenApiGenerator:
                 ),
             },
             "servers": [
-                {"url": "https://{host}/api", "variables": {"host": {"default": "192.168.1.1"}}}
+                {"url": "https://{host}", "variables": {"host": {"default": "192.168.1.1"}}}
             ],
             "paths": {},
             "components": {
@@ -518,7 +518,12 @@ class OpenApiGenerator:
                             },
                             "widget": {"type": "object", "description": "UI widget captions"},
                         },
-                        "required": required_status_property,
+                        # An empty ``required`` list is not valid in OpenAPI 3.0.
+                        **(
+                            {"required": required_status_property}
+                            if required_status_property
+                            else {}
+                        ),
                     }
                 }
             }
@@ -588,7 +593,7 @@ class OpenApiGenerator:
         ):
             # Operations that modify state and return status
             response_schema["content"] = {
-                "application/json": {"$ref": "#/components/schemas/StatusResponse"}
+                "application/json": {"schema": {"$ref": "#/components/schemas/StatusResponse"}}
             }
         # === QUERY/EXPORT PATTERNS ===
         elif any(
@@ -614,7 +619,9 @@ class OpenApiGenerator:
             if act_lower == "list" and schema_name:
                 # Paginated list response
                 response_schema["content"] = {
-                    "application/json": {"$ref": f"#/components/schemas/{schema_name}Search"}
+                    "application/json": {
+                        "schema": {"$ref": f"#/components/schemas/{schema_name}Search"}
+                    }
                 }
             else:
                 # Simple array or object with dynamic keys
@@ -630,9 +637,11 @@ class OpenApiGenerator:
         # === STANDARD MODEL-BASED PATTERNS ===
         elif schema_name:
             # Search/Find = Pagination (including Item variations like searchItem)
-            if any(x in act_lower for x in ["search", "find"]) or act_lower.endswith("item"):
+            if any(x in act_lower for x in ["search", "find"]) or self._is_item_search(act_lower):
                 response_schema["content"] = {
-                    "application/json": {"$ref": f"#/components/schemas/{schema_name}Search"}
+                    "application/json": {
+                        "schema": {"$ref": f"#/components/schemas/{schema_name}Search"}
+                    }
                 }
             # Get = Single Object Wrapped
             elif "get" in act_lower:
@@ -652,7 +661,7 @@ class OpenApiGenerator:
             # Mutations = Status
             elif any(x in act_lower for x in ["add", "set", "del", "toggle", "update"]):
                 response_schema["content"] = {
-                    "application/json": {"$ref": "#/components/schemas/StatusResponse"}
+                    "application/json": {"schema": {"$ref": "#/components/schemas/StatusResponse"}}
                 }
 
             # Request Body for mutations
@@ -674,7 +683,7 @@ class OpenApiGenerator:
         # === FALLBACK PATTERNS (no model found) ===
         else:
             # No model schema, but provide generic schemas for common patterns
-            if any(x in act_lower for x in ["search", "find"]) or act_lower.endswith("item"):
+            if any(x in act_lower for x in ["search", "find"]) or self._is_item_search(act_lower):
                 # Generic paginated response
                 response_schema["content"] = {
                     "application/json": {
@@ -706,7 +715,7 @@ class OpenApiGenerator:
             ):
                 # Mutation operations return status
                 response_schema["content"] = {
-                    "application/json": {"$ref": "#/components/schemas/StatusResponse"}
+                    "application/json": {"schema": {"$ref": "#/components/schemas/StatusResponse"}}
                 }
 
             # Request body for mutations without models
@@ -750,11 +759,19 @@ class OpenApiGenerator:
                     "description": description if description else action,
                     "operationId": f"{operation_id}{suffix}",
                     "parameters": copy.deepcopy(parameters),
-                    # GET operations never carry a body, even when another method does.
-                    "requestBody": None if key == "get" else copy.deepcopy(request_body),
                     "responses": {"200": copy.deepcopy(response_schema)},
                 }
+                # GET operations never carry a body, even when another method does.
+                if key != "get" and request_body is not None:
+                    path_item[key]["requestBody"] = copy.deepcopy(request_body)
             self.spec["paths"][url] = path_item
+
+    @staticmethod
+    def _is_item_search(act_lower: str) -> bool:
+        """Return True for ``*Item`` actions that list records (not add/set/del/toggle)."""
+        if not act_lower.endswith("item"):
+            return False
+        return not any(x in act_lower for x in ("add", "set", "del", "toggle", "update", "remove"))
 
     @staticmethod
     def _path_parameter(name: str, action: str) -> dict[str, Any]:

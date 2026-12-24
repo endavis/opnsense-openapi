@@ -96,11 +96,11 @@ subclass by resolving the `extends` chain (see
 
 **Triggers**: `apply`, `flush`, `revert`, `savepoint`, `rollback`, `upload`, `generate`, `kill`, `disconnect`, `connect`
 
-**Response**: `StatusResponse` reference
+**Response**: `StatusResponse` reference, under `schema` of the `application/json` media type
 
 ```json
 {
-  "$ref": "#/components/schemas/StatusResponse"
+  "schema": {"$ref": "#/components/schemas/StatusResponse"}
 }
 ```
 
@@ -149,7 +149,7 @@ subclass by resolving the `extends` chain (see
 **With Model**:
 ```json
 {
-  "$ref": "#/components/schemas/{ModelName}Search"
+  "schema": {"$ref": "#/components/schemas/{ModelName}Search"}
 }
 ```
 
@@ -175,12 +175,12 @@ subclass by resolving the `extends` chain (see
 
 #### Search & Find
 
-**Triggers**: `search`, `find`, or action ending with `item` (e.g., `searchItem`, `getItem`)
+**Triggers**: `search`, `find`, or action ending with `item` (e.g., `searchItem`, `getItem`), except `add`, `set`, `del`, `toggle`, `update` and `remove` actions such as `addItem`, which return `StatusResponse`
 
 **Response**:
 ```json
 {
-  "$ref": "#/components/schemas/{ModelName}Search"
+  "schema": {"$ref": "#/components/schemas/{ModelName}Search"}
 }
 ```
 

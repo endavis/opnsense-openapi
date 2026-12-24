@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://{host}/api",
+      "url": "https://{host}",
       "variables": {
         "host": {
           "default": "192.168.1.1"
@@ -25,7 +25,6 @@
         "description": "Do start",
         "operationId": "Golden_Service_start",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -58,7 +57,6 @@
         "description": "Do stop",
         "operationId": "Golden_Service_stop",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -91,7 +89,6 @@
         "description": "Do restart",
         "operationId": "Golden_Service_restart",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -124,7 +121,6 @@
         "description": "Do reconfigure",
         "operationId": "Golden_Service_reconfigure",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -161,7 +157,6 @@
         "description": "status",
         "operationId": "Golden_Service_status",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -190,8 +185,7 @@
                       "type": "object",
                       "description": "UI widget captions"
                     }
-                  },
-                  "required": []
+                  }
                 }
               }
             }
@@ -208,7 +202,6 @@
         "description": "widgetStatus",
         "operationId": "Golden_Service_widgetStatus",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -257,7 +250,6 @@
         "description": "arp",
         "operationId": "Golden_Diag_arp",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -287,7 +279,6 @@
         "description": "ndp",
         "operationId": "Golden_Diag_ndp",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -317,7 +308,6 @@
         "description": "log",
         "operationId": "Golden_Diag_log",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -347,7 +337,6 @@
         "description": "leases",
         "operationId": "Golden_Diag_leases",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -377,7 +366,6 @@
         "description": "sessions",
         "operationId": "Golden_Diag_sessions",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -407,7 +395,6 @@
         "description": "states",
         "operationId": "Golden_Diag_states",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -437,7 +424,6 @@
         "description": "routes",
         "operationId": "Golden_Diag_routes",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -467,7 +453,6 @@
         "description": "arpTable",
         "operationId": "Golden_Diag_arpTable",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -484,7 +469,6 @@
         "description": "isEnabled",
         "operationId": "Golden_Diag_isEnabled",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -518,7 +502,6 @@
         "description": "is_enabled",
         "operationId": "Golden_Diag_is_enabled",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -552,7 +535,6 @@
         "description": "stats",
         "operationId": "Golden_Diag_stats",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -578,7 +560,6 @@
         "description": "info",
         "operationId": "Golden_Diag_info",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -604,7 +585,6 @@
         "description": "overview",
         "operationId": "Golden_Diag_overview",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -630,7 +610,6 @@
         "description": "summary",
         "operationId": "Golden_Diag_summary",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -656,13 +635,14 @@
         "description": "apply",
         "operationId": "Golden_Ops_apply",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -678,13 +658,14 @@
         "description": "flush",
         "operationId": "Golden_Ops_flush",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -700,13 +681,14 @@
         "description": "revert",
         "operationId": "Golden_Ops_revert",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -722,13 +704,14 @@
         "description": "savepoint",
         "operationId": "Golden_Ops_savepoint",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -744,13 +727,14 @@
         "description": "rollback",
         "operationId": "Golden_Ops_rollback",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -766,13 +750,14 @@
         "description": "upload",
         "operationId": "Golden_Ops_upload",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -788,13 +773,14 @@
         "description": "generate",
         "operationId": "Golden_Ops_generate",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -810,13 +796,14 @@
         "description": "kill",
         "operationId": "Golden_Ops_kill",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -832,13 +819,14 @@
         "description": "connect",
         "operationId": "Golden_Ops_connect",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -854,13 +842,14 @@
         "description": "disconnect",
         "operationId": "Golden_Ops_disconnect",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -876,7 +865,6 @@
         "description": "export",
         "operationId": "Golden_Ops_export",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -902,7 +890,6 @@
         "description": "download",
         "operationId": "Golden_Ops_download",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -928,7 +915,6 @@
         "description": "dump",
         "operationId": "Golden_Ops_dump",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -954,7 +940,6 @@
         "description": "rawdump",
         "operationId": "Golden_Ops_rawdump",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -980,7 +965,6 @@
         "description": "providers",
         "operationId": "Golden_Ops_providers",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1006,7 +990,6 @@
         "description": "accounts",
         "operationId": "Golden_Ops_accounts",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1032,7 +1015,6 @@
         "description": "templates",
         "operationId": "Golden_Ops_templates",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1058,7 +1040,6 @@
         "description": "list",
         "operationId": "Golden_Ops_list",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1084,7 +1065,6 @@
         "description": "aliases",
         "operationId": "Golden_Ops_aliases",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1110,7 +1090,6 @@
         "description": "countries",
         "operationId": "Golden_Ops_countries",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1136,7 +1115,6 @@
         "description": "groups",
         "operationId": "Golden_Ops_groups",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1162,7 +1140,6 @@
         "description": "users",
         "operationId": "Golden_Ops_users",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1188,7 +1165,6 @@
         "description": "categories",
         "operationId": "Golden_Ops_categories",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1214,7 +1190,6 @@
         "description": "search",
         "operationId": "Golden_Plain_search",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1255,7 +1230,6 @@
         "description": "find",
         "operationId": "Golden_Plain_find",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1296,7 +1270,6 @@
         "description": "lookupItem",
         "operationId": "Golden_Plain_lookupItem",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1328,6 +1301,120 @@
         }
       }
     },
+    "/api/golden/plain/addItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "addItem",
+        "description": "addItem",
+        "operationId": "Golden_Plain_addItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/setItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setItem",
+        "description": "setItem",
+        "operationId": "Golden_Plain_setItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/delItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "delItem",
+        "description": "delItem",
+        "operationId": "Golden_Plain_delItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/plain/toggleItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "toggleItem",
+        "description": "toggleItem",
+        "operationId": "Golden_Plain_toggleItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/golden/plain/get": {
       "get": {
         "tags": [
@@ -1337,7 +1424,6 @@
         "description": "get",
         "operationId": "Golden_Plain_get",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1363,6 +1449,18 @@
         "description": "add",
         "operationId": "Golden_Plain_add",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -1370,16 +1468,6 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Request payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -1395,6 +1483,18 @@
         "description": "set",
         "operationId": "Golden_Plain_set",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -1402,16 +1502,6 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Request payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -1427,6 +1517,18 @@
         "description": "update",
         "operationId": "Golden_Plain_update",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -1434,16 +1536,6 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Request payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -1459,13 +1551,14 @@
         "description": "remove",
         "operationId": "Golden_Plain_remove",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -1481,13 +1574,14 @@
         "description": "del",
         "operationId": "Golden_Plain_del",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -1503,13 +1597,14 @@
         "description": "delete",
         "operationId": "Golden_Plain_delete",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -1525,13 +1620,14 @@
         "description": "toggle",
         "operationId": "Golden_Plain_toggle",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -1547,17 +1643,6 @@
         "description": "setGet",
         "operationId": "Golden_Plain_setGet",
         "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "description": "Request payload"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1568,6 +1653,17 @@
                   "additionalProperties": true,
                   "description": "Resource data"
                 }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Request payload"
               }
             }
           }
@@ -1583,13 +1679,14 @@
         "description": "setThing",
         "operationId": "Golden_Plain_setThing",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -1605,7 +1702,6 @@
         "description": "ping",
         "operationId": "Golden_Plain_ping",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -1622,7 +1718,6 @@
         "description": "noDescription",
         "operationId": "Golden_Plain_noDescription",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -1639,13 +1734,14 @@
         "description": "list",
         "operationId": "Golden_Item_list",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+                }
               }
             }
           }
@@ -1661,7 +1757,6 @@
         "description": "listAll",
         "operationId": "Golden_Item_listAll",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1687,13 +1782,14 @@
         "description": "search",
         "operationId": "Golden_Item_search",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+                }
               }
             }
           }
@@ -1709,13 +1805,14 @@
         "description": "find",
         "operationId": "Golden_Item_find",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+                }
               }
             }
           }
@@ -1731,13 +1828,14 @@
         "description": "getItem",
         "operationId": "Golden_Item_getItem",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+                }
               }
             }
           }
@@ -1753,7 +1851,6 @@
         "description": "get",
         "operationId": "Golden_Item_get",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1782,6 +1879,18 @@
         "description": "add",
         "operationId": "Golden_Item_add",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -1792,16 +1901,6 @@
                     "$ref": "#/components/schemas/OPNsenseGoldenItem"
                   }
                 }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -1817,6 +1916,18 @@
         "description": "set",
         "operationId": "Golden_Item_set",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -1827,16 +1938,6 @@
                     "$ref": "#/components/schemas/OPNsenseGoldenItem"
                   }
                 }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -1852,6 +1953,18 @@
         "description": "update",
         "operationId": "Golden_Item_update",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -1862,16 +1975,6 @@
                     "$ref": "#/components/schemas/OPNsenseGoldenItem"
                   }
                 }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -1887,13 +1990,14 @@
         "description": "del",
         "operationId": "Golden_Item_del",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -1909,13 +2013,14 @@
         "description": "toggle",
         "operationId": "Golden_Item_toggle",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -1931,10 +2036,129 @@
         "description": "ping",
         "operationId": "Golden_Item_ping",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/golden/item/addItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "addItem",
+        "description": "addItem",
+        "operationId": "Golden_Item_addItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/setItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "setItem",
+        "description": "setItem",
+        "operationId": "Golden_Item_setItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/delItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "delItem",
+        "description": "delItem",
+        "operationId": "Golden_Item_delItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/item/toggleItem": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "toggleItem",
+        "description": "toggleItem",
+        "operationId": "Golden_Item_toggleItem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1948,13 +2172,14 @@
         "description": "setThing",
         "operationId": "Golden_Item_setThing",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -1970,7 +2195,6 @@
         "description": "get",
         "operationId": "Fallback_Settings_get",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -1999,6 +2223,18 @@
         "description": "set",
         "operationId": "Fallback_Settings_set",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -2009,16 +2245,6 @@
                     "$ref": "#/components/schemas/OPNsenseFallbackSettings"
                   }
                 }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -2034,7 +2260,6 @@
         "description": "get",
         "operationId": "Broken_Broken_get",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -2071,7 +2296,6 @@
             "description": "Unique ID of the resource"
           }
         ],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
@@ -2107,6 +2331,18 @@
             "description": "name argument of setValue"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -2114,16 +2350,6 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Request payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -2150,7 +2376,6 @@
             "description": "Unique ID of the resource"
           }
         ],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2187,7 +2412,6 @@
             "description": "page argument of fetch"
           }
         ],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2204,7 +2428,6 @@
         "description": "fetchAll",
         "operationId": "Golden_Params_fetchAll_p0",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2231,7 +2454,6 @@
             "description": "a argument of fetchAll"
           }
         ],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2267,7 +2489,6 @@
             "description": "b argument of fetchAll"
           }
         ],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2284,13 +2505,14 @@
         "description": "apply",
         "operationId": "Golden_Params_apply",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -2304,13 +2526,14 @@
         "description": "apply",
         "operationId": "Golden_Params_apply_get",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -2326,7 +2549,6 @@
         "description": "read",
         "operationId": "Golden_Params_read",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2341,7 +2563,6 @@
         "description": "read",
         "operationId": "Golden_Params_read_post",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2358,13 +2579,14 @@
         "description": "updateRead",
         "operationId": "Golden_Params_updateRead",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }
@@ -2378,6 +2600,18 @@
         "description": "updateRead",
         "operationId": "Golden_Params_updateRead_post",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -2385,16 +2619,6 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Request payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -2410,7 +2634,6 @@
         "description": "ping",
         "operationId": "Golden_Params_ping",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2427,7 +2650,6 @@
         "description": "multi",
         "operationId": "Golden_Params_multi",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2442,7 +2664,6 @@
         "description": "multi",
         "operationId": "Golden_Params_multi_get",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response"
@@ -2459,6 +2680,18 @@
         "description": "setBoth",
         "operationId": "Golden_Params_setBoth",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
         "requestBody": {
           "content": {
             "application/json": {
@@ -2466,16 +2699,6 @@
                 "type": "object",
                 "additionalProperties": true,
                 "description": "Request payload"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
               }
             }
           }
@@ -2489,13 +2712,14 @@
         "description": "setBoth",
         "operationId": "Golden_Params_setBoth_get",
         "parameters": [],
-        "requestBody": null,
         "responses": {
           "200": {
             "description": "Successful response",
             "content": {
               "application/json": {
-                "$ref": "#/components/schemas/StatusResponse"
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
               }
             }
           }

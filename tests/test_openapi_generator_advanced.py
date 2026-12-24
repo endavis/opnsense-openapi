@@ -523,7 +523,7 @@ def test_add_path_status_basic(generator: OpenApiGenerator) -> None:
     _process_with_endpoint(generator, action="status")
     path = generator.spec["paths"]["/api/test/demo/status"]
     schema = path["get"]["responses"]["200"]["content"]["application/json"]["schema"]
-    assert schema["required"] == []
+    assert "required" not in schema
 
 
 def test_add_path_array_response_pattern(generator: OpenApiGenerator) -> None:
@@ -555,7 +555,7 @@ def test_add_path_special_operation_apply(generator: OpenApiGenerator) -> None:
     _process_with_endpoint(generator, action="apply", method="POST")
     path = generator.spec["paths"]["/api/test/demo/apply"]
     body = path["post"]["responses"]["200"]["content"]["application/json"]
-    assert body["$ref"] == "#/components/schemas/StatusResponse"
+    assert body["schema"]["$ref"] == "#/components/schemas/StatusResponse"
 
 
 def test_add_path_export_pattern(generator: OpenApiGenerator) -> None:
@@ -582,7 +582,7 @@ def test_add_path_list_with_schema(generator: OpenApiGenerator) -> None:
 
     path = generator.spec["paths"]["/api/test/demo/list"]
     body = path["get"]["responses"]["200"]["content"]["application/json"]
-    assert body["$ref"] == "#/components/schemas/OPNsenseTestDemoSearch"
+    assert body["schema"]["$ref"] == "#/components/schemas/OPNsenseTestDemoSearch"
 
 
 def test_add_path_list_without_schema(generator: OpenApiGenerator) -> None:
@@ -608,7 +608,7 @@ def test_add_path_search_with_schema(generator: OpenApiGenerator) -> None:
 
     path = generator.spec["paths"]["/api/test/demo/searchItem"]
     body = path["get"]["responses"]["200"]["content"]["application/json"]
-    assert body["$ref"] == "#/components/schemas/OPNsenseTestDemoSearch"
+    assert body["schema"]["$ref"] == "#/components/schemas/OPNsenseTestDemoSearch"
 
 
 def test_add_path_set_with_schema_emits_request_body(generator: OpenApiGenerator) -> None:
@@ -626,7 +626,7 @@ def test_add_path_set_with_schema_emits_request_body(generator: OpenApiGenerator
 
     path = generator.spec["paths"]["/api/test/demo/set"]
     op = path["post"]
-    assert op["responses"]["200"]["content"]["application/json"]["$ref"] == (
+    assert op["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] == (
         "#/components/schemas/StatusResponse"
     )
     body_schema = op["requestBody"]["content"]["application/json"]["schema"]
@@ -667,7 +667,7 @@ def test_add_path_mutation_no_schema_fallback(generator: OpenApiGenerator) -> No
     _process_with_endpoint(generator, action="add", method="POST")
     path = generator.spec["paths"]["/api/test/demo/add"]
     op = path["post"]
-    assert op["responses"]["200"]["content"]["application/json"]["$ref"] == (
+    assert op["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] == (
         "#/components/schemas/StatusResponse"
     )
     assert (
@@ -895,7 +895,7 @@ def test_get_and_post_emitted_for_search(generator: OpenApiGenerator) -> None:
     assert set(item) == {"get", "post"}
     assert item["post"]["operationId"] == "Test_Demo_searchItem"
     assert item["get"]["operationId"] == "Test_Demo_searchItem_get"
-    assert item["get"]["requestBody"] is None
+    assert "requestBody" not in item["get"]
     assert item["get"]["responses"] == item["post"]["responses"]
 
 
@@ -908,7 +908,7 @@ def test_get_primary_mutation_keeps_body_on_extra_post(generator: OpenApiGenerat
 
     _process_with_endpoint(generator, action="setThing", method="GET", methods=["GET", "POST"])
     item = generator.spec["paths"]["/api/test/demo/setThing"]
-    assert item["get"]["requestBody"] is None
+    assert "requestBody" not in item["get"]
     assert item["post"]["requestBody"] == expected
 
 

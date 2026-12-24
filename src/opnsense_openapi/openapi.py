@@ -117,9 +117,6 @@ class APIWrapper:
                     if parsed.path:
                         self.base_api_path = parsed.path
 
-        if not self.base_api_path:
-            logging.warning(f"No base api path found for base_url: {base_url}")
-
         # Networking defaults
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
@@ -192,7 +189,12 @@ class APIWrapper:
 
     def _format_path(self, path_template: str, path_params: dict[str, Any] | None) -> str:
         """Replace placeholders like {id} in the path template with provided values."""
-        path: str = f"{self.base_api_path}{path_template}"
+        base: str = self.base_api_path.rstrip("/")
+        # Specs written before the server URL dropped its "/api" suffix repeat the prefix in
+        # every path; request it once.
+        if base and (path_template == base or path_template.startswith(f"{base}/")):
+            base = ""
+        path: str = f"{base}{path_template}"
         if path_params:
             for k, v in path_params.items():
                 path = path.replace(f"{{{k}}}", str(v))  # OpenAPI style
@@ -212,7 +214,7 @@ class APIWrapper:
     def _get_request_schema(self, path_template: str, method: str) -> dict[str, Any] | None:
         """Return the resolved JSON Schema dict for the request body if present."""
         op: dict[str, Any] = self._get_operation(path_template, method)
-        request_body: dict[str, Any] = op.get("requestBody", {})
+        request_body: dict[str, Any] = op.get("requestBody") or {}
         content: dict[str, Any] = request_body.get("content", {}).get(self.CONTENT_TYPE_JSON, {})
         schema: dict[str, Any] | None = content.get("schema")
         if not schema:

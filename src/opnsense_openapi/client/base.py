@@ -691,7 +691,7 @@ class OPNsenseClient:
             generated: Any = importlib.import_module(module_path)
 
             # Create a Client instance and inject our authenticated httpx client
-            api_client: Any = generated.Client(base_url=f"{self.base_url}/api")
+            api_client: Any = generated.Client(base_url=self.base_url)
             api_client.set_httpx_client(self._client)
 
             # Wrap in GeneratedAPI for version-agnostic access. Pass the

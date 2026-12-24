@@ -117,6 +117,7 @@ def _controllers() -> list[ApiController]:
         "Golden",
         "Plain",
         [_ep(n) for n in ["search", "find", "lookupItem"]]
+        + [_ep(n) for n in ["addItem", "setItem", "delItem", "toggleItem"]]
         + [_ep("get", "GET")]
         + [_ep(n) for n in ["add", "set", "update", "remove", "del", "delete", "toggle", "setGet"]]
         + [_ep("setThing", "GET"), _ep("ping"), _ep("noDescription", description="")],
@@ -127,6 +128,7 @@ def _controllers() -> list[ApiController]:
         [_ep(n) for n in ["list", "listAll", "search", "find", "getItem"]]
         + [_ep("get", "GET")]
         + [_ep(n) for n in ["add", "set", "update", "del", "toggle", "ping"]]
+        + [_ep(n) for n in ["addItem", "setItem", "delItem", "toggleItem"]]
         + [_ep("setThing", "GET")],
         model_name="goldenwrap",
     )
