@@ -139,3 +139,77 @@ def test_cli_identical(fake_specs: FakeSpecs) -> None:
         result = runner.invoke(app, ["diff", "30.1.5", "30.1.5"])
     assert result.exit_code == 0
     assert "No endpoint changes." in result.output
+
+
+RENAME_SPECS: dict[str, dict[str, dict[str, object]]] = {
+    "30.1.1": {
+        "/api/auth/user/del/{uuid}": {"post": {}},
+        "/api/fw/b/searchItem": {"get": {}},
+        "/api/fw/b/gone": {"get": {}},
+        "/api/fw/b/multi/{id}": {"get": {}, "post": {}},
+    },
+    "30.1.5": {
+        "/api/auth/user/del/{uuids}": {"post": {}},
+        "/api/fw/b/search_item": {"get": {}},
+        "/api/fw/b/new": {"get": {}},
+        "/api/fw/b/multi/{name}": {"get": {}},
+    },
+}
+
+
+def test_renames_are_reported_separately(fake_specs: FakeSpecs) -> None:
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=fake_specs(RENAME_SPECS)):
+        result = diff_specs("30.1.1", "30.1.5")
+    assert result.renamed == [
+        ("/api/auth/user/del/{uuid}", "/api/auth/user/del/{uuids}", "POST"),
+        ("/api/fw/b/multi/{id}", "/api/fw/b/multi/{name}", "GET"),
+        ("/api/fw/b/searchItem", "/api/fw/b/search_item", "GET"),
+    ]
+    assert result.added == [("/api/fw/b/new", "GET")]
+    # POST of multi/{id} has no counterpart: it is a real removal, not a rename
+    assert result.removed == [("/api/fw/b/gone", "GET"), ("/api/fw/b/multi/{id}", "POST")]
+    assert not result.is_empty
+
+
+def test_only_renames_is_not_empty(fake_specs: FakeSpecs) -> None:
+    specs = {k: {p: v for p, v in s.items() if "del" in p} for k, s in RENAME_SPECS.items()}
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=fake_specs(specs)):
+        result = diff_specs("30.1.1", "30.1.5")
+    assert result.added == [] and result.removed == []
+    assert len(result.renamed) == 1
+    assert not result.is_empty
+
+
+def test_module_filter_uses_router_module(fake_specs: FakeSpecs) -> None:
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=fake_specs(RENAME_SPECS)):
+        result = diff_specs("30.1.1", "30.1.5", module="AUTH")
+    assert [r[2] for r in result.renamed] == ["POST"]
+    assert result.added == [] and result.removed == []
+
+
+def test_cli_renames(fake_specs: FakeSpecs) -> None:
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=fake_specs(RENAME_SPECS)):
+        text = runner.invoke(app, ["diff", "30.1.1", "30.1.5"])
+        as_json = runner.invoke(app, ["diff", "30.1.1", "30.1.5", "--format", "json"])
+    lines = text.output.splitlines()
+    assert "  ~ POST /api/auth/user/del/{uuid} -> /api/auth/user/del/{uuids}" in lines
+    assert "  + GET /api/fw/b/new" in lines
+    assert lines[-1] == "1 added, 2 removed, 3 renamed"
+    data = json.loads(as_json.output)
+    assert {
+        "method": "POST",
+        "from": "/api/auth/user/del/{uuid}",
+        "to": "/api/auth/user/del/{uuids}",
+    } in data["renamed"]
+    assert data["added"] == [{"method": "GET", "path": "/api/fw/b/new"}]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "renamed"),
+    [("26.7.10", "26.7.11", 5), ("26.1.8", "26.1.9", 7)],
+)
+def test_real_specs_report_parameter_renames(old: str, new: str, renamed: int) -> None:
+    result = diff_specs(old, new)
+    assert len(result.renamed) == renamed
+    assert all(a.endswith("{uuid}") and b.endswith("{uuids}") for a, b, _ in result.renamed)
+    assert not result.removed
