@@ -79,7 +79,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [AI Command Blocking](development/ai/command-blocking.md) - Hooks that block dangerous commands from AI agents
 - [AI Enforcement Principles](development/ai/enforcement-principles.md) - How we enforce AI agent behavior in code and settings
 - [API Reference](reference/api.md) - Complete API documentation for opnsense-openapi
-- [Architecture](development/architecture.md) - How the OPNsense OpenAPI generator parses and emits clients
+- [Architecture](development/architecture.md) - How the OPNsense OpenAPI generator turns PHP controllers and model XML into a spec, and how the client uses it
 - [Architecture Decision Records](decisions/README.md) - What an ADR is, the two numbering series, the ADR format, and how to create one with doit adr_create
 - [CI/CD Testing Guide](development/ci-cd-testing.md) - GitHub Actions pipelines for testing, linting, and coverage
 - [Claude Code Statusline](development/ai/statusline.md) - Custom statusline showing git branch, Python version, and project info
@@ -89,7 +89,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Doit Tasks Reference](development/doit-tasks-reference.md) - Complete reference for all doit automation tasks
 - [First 5 Minutes with an AI Agent](development/ai/first-5-minutes.md) - Narrative walkthrough of the AI agent workflow from issue to merge
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
-- [Heuristic Schema Generation](development/heuristics.md) - How the generator infers response schemas when none are declared
+- [Heuristic Schema Generation](development/heuristics.md) - The rules the generator uses to turn PHP controllers and model XML into spec operations, their precedence, and how a guess is marked
 - [install_tools Framework](development/install-tools-framework.md) - Reusable framework for installing developer tools from GitHub releases or other URLs into ~/.local/bin
 - [Installation Guide](getting-started/installation.md) - How to install opnsense-openapi from PyPI or from source
 - [LSP Tool and Diagnostic Noise](development/ai/lsp-tool.md) - What the LSP tool gives an AI agent, why pyright diagnostics arrive stale, and the two opt-outs agents can flip on themselves
@@ -181,7 +181,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [AI Command Blocking](development/ai/command-blocking.md) - Hooks that block dangerous commands from AI agents
 - [AI Enforcement Principles](development/ai/enforcement-principles.md) - How we enforce AI agent behavior in code and settings
 - [API Reference](reference/api.md) - Complete API documentation for opnsense-openapi
-- [Architecture](development/architecture.md) - How the OPNsense OpenAPI generator parses and emits clients
+- [Architecture](development/architecture.md) - How the OPNsense OpenAPI generator turns PHP controllers and model XML into a spec, and how the client uses it
 - [Architecture Decision Records](decisions/README.md) - What an ADR is, the two numbering series, the ADR format, and how to create one with doit adr_create
 - [CI/CD Testing Guide](development/ci-cd-testing.md) - GitHub Actions pipelines for testing, linting, and coverage
 - [Claude Code Statusline](development/ai/statusline.md) - Custom statusline showing git branch, Python version, and project info
@@ -196,7 +196,7 @@ Complete index of all documentation, organized by audience and as a full alphabe
 - [Examples](examples/README.md) - OPNsense-specific example scripts that ship with this project
 - [First 5 Minutes with an AI Agent](development/ai/first-5-minutes.md) - Narrative walkthrough of the AI agent workflow from issue to merge
 - [GitHub Repository Settings](development/github-repository-settings.md) - Complete reference for all GitHub repository settings the template expects
-- [Heuristic Schema Generation](development/heuristics.md) - How the generator infers response schemas when none are declared
+- [Heuristic Schema Generation](development/heuristics.md) - The rules the generator uses to turn PHP controllers and model XML into spec operations, their precedence, and how a guess is marked
 - [install_tools Framework](development/install-tools-framework.md) - Reusable framework for installing developer tools from GitHub releases or other URLs into ~/.local/bin
 - [Installation Guide](getting-started/installation.md) - How to install opnsense-openapi from PyPI or from source
 - [Keeping Up to Date](template/updates.md) - Stay in sync with improvements to the pyproject-template

@@ -116,7 +116,6 @@ gated the same way.
 - [Heuristic Schema Generation: HTTP method](../development/heuristics.md#http-method)
 - [Heuristic Schema Generation: Query parameters and form fields](../development/heuristics.md#query-parameters-and-form-fields)
 - [Heuristic Schema Generation: Marking a guess](../development/heuristics.md#marking-a-guess)
-- [Architecture: Why Mostly POST Methods?](../development/architecture.md#why-mostly-post-methods)
 - [Heuristic Schema Generation: Body key, model and item](../development/heuristics.md#body-key-model-and-item)
 - [Heuristic Schema Generation: Actions served through the call hook](../development/heuristics.md#actions-served-through-the-call-hook)
 - `src/opnsense_openapi/parser/method_gate.py`, `src/opnsense_openapi/parser/call_hook.py`, `src/opnsense_openapi/parser/body_facts.py`,
