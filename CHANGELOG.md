@@ -5,6 +5,77 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v0.10.0 (2026-12-24)
+
+### BREAKING CHANGE
+
+- some endpoints in the bundled specs change method or body key to match the PHP,
+so strict mode and endpoint_exists answer differently for them. In 26.7.11, for example, the
+download actions, firewall log and stats and reverseLookup are GET, and saveWidgets,
+dismissStatus, carpStatus, testBlocklist and updateBlocklist are POST. Migration: call the
+endpoint with the method describe_endpoint reports.
+- validate, serve-docs and build-client verify TLS certificates by default;
+before, they did not unless OPNSENSE_VERIFY_SSL was exactly "true" (build-client ignored it).
+OPNSENSE_VERIFY_SSL=1, yes or on now verify, and a value that is not recognised is an error.
+Migration: for a self-signed or private-CA certificate, set SSL_CERT_FILE to a PEM file with the
+certificate or its CA (preferred); or pass --insecure, or set OPNSENSE_VERIFY_SSL=false, to turn
+verification off. build-client without --version needs OPNSENSE_URL instead of probing
+https://opnsense.local.
+- serve-docs exits with status 1 when --host is not a loopback address unless
+--allow-remote is passed. The proxy no longer sends Access-Control-* headers, only accepts
+requests from the page it serves (matching Host, Origin and token) and only forwards paths under
+/api/. Callers that used /proxy from another origin or from a script must request the page first
+and send its X-Docs-Token header from the same origin. The server URL in the served spec is now
+the relative /proxy.
+- client.api, client.openapi, client.get_endpoint_info,
+APIWrapper (opnsense_openapi.openapi), GeneratedAPI (opnsense_openapi.client),
+the runtime code generation and the generated/ directory in the package are
+removed, with no deprecation period. Use client.list_endpoints(),
+client.describe_endpoint() and client.call_endpoint(); a migration table is in
+docs/usage/generated-client.md. The build-client command now requires --output,
+defaults to --meta none (the old default hatch was not a value the generator
+accepts) and its positional parameters changed; setup defaults --meta to none
+and --output to ./opnsense-client instead of writing into the package, and
+both refuse an untested openapi-python-client version unless
+--allow-untested-generator is given.
+- a path parameter containing "/" is encoded as "%2F"
+instead of being split into several segments, and a value that is
+already percent-encoded is encoded again ("%" becomes "%25"). Pass plain
+values, and pass several values for several segments. Empty values were
+previously dropped silently and now raise ValueError.
+- SpecValidator no longer has a resolver attribute. The validator resolves references itself, so there is nothing to replace it with.
+- find_best_matching_spec, endpoint_exists and the client
+no longer raise for a version in a series with no bundled spec; they use
+the newest older spec and log a warning.
+
+### Feat
+
+- verify TLS certificates by default in every command (merges PR #320, addresses #288)
+
+### Fix
+
+- publish what the PHP declares for every action and regenerate the bundled specs (merges PR #323, addresses #271, #290, #292, #294)
+- **test**: run the live firewall test only when it is asked for (merges PR #318, addresses #295)
+- make the live firewall test opt-in
+- make the source downloader recover from failed downloads (merges PR #316, addresses #299)
+- take request-body keys, models and item schemas from the PHP (merges PR #314, addresses #270, #291)
+- percent-encode path parameters when building request URLs (merges PR #312, addresses #287)
+- match and compare endpoints the way the OPNsense router does (merges PR #310, addresses #284)
+- read the value of DEBUG and keep the host's log handlers (merges PR #309, addresses #300)
+- honour false DEBUG values and keep the host's logging handlers
+- take HTTP methods and descriptions from the PHP action itself (merges PR #308, addresses #269, #293)
+- resolve every OPNsense version string with one rule (merges PR #307, addresses #283, #278)
+- resolve pre-release, hotfix and unbundled-series versions with one rule
+- generate valid OpenAPI specs and declare the /api prefix once (merges PR #306, addresses #268)
+- generate valid OpenAPI 3.0 specs with a single /api prefix
+- replace regenerate_all_specs.sh with a tested doit task (merges PR #305, addresses #267)
+
+### Refactor
+
+- move the CLI's generation steps into their own module (merges PR #321, addresses #289)
+- move the docs server into its own module and limit what its proxy accepts (merges PR #319, addresses #286)
+- make OPNsenseClient the only client and stop generating code at runtime (merges PR #315, addresses #285)
+
 ## v0.9.0 (2026-12-16)
 
 ### BREAKING CHANGE
