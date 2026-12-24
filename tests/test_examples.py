@@ -83,6 +83,32 @@ def test_diagnose_api_reports_the_version_from_the_mock(
     assert "No successful endpoints" not in output
 
 
+@pytest.mark.parametrize("key", ["qzkey", "qzkey-longer-than-ten-characters"])
+def test_diagnose_api_says_credentials_are_set_without_their_values(
+    key: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("OPNSENSE_API_KEY", key)
+    monkeypatch.setenv("OPNSENSE_API_SECRET", "qzsecret-value")
+
+    _load("diagnose_api", monkeypatch).main(_mock(monkeypatch).mock_transport())
+
+    output = capsys.readouterr().out
+    assert "API Key: set\n" in output
+    assert "API Secret: set\n" in output
+    # Every value starts with "qz", so this also catches a shortened one.
+    assert "qz" not in output
+
+
+def test_diagnose_api_names_the_credentials_that_are_not_set(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _load("diagnose_api", monkeypatch).main(_mock(monkeypatch).mock_transport())
+
+    output = capsys.readouterr().out
+    assert "API Key: not set (OPNSENSE_API_KEY)" in output
+    assert "API Secret: not set (OPNSENSE_API_SECRET)" in output
+
+
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
