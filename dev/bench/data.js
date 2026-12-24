@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798125668610,
+  "lastUpdate": 1798125934248,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3192,6 +3192,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0001364402829983203",
             "extra": "mean: 2.194957125786143 msec\nrounds: 477"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "457523dc961a9aad40075d4094ba8ee2ca7a3359",
+          "message": "fix: match and compare endpoints the way the OPNsense router does (merges PR #310, addresses #284)\n\nEndpoint lookup now resolves the module, controller and action segments\nas the router does: the module ignores underscores and case, the\ncontroller drops underscores and capitalises each word but stays\ncase-sensitive, and the action ignores underscores and case. Parameter\nvalues keep their case and underscores. endpoint_exists and strict mode\ntherefore accept firewall/alias/search_item for searchItem. The previous\nliteral comparison remains as a fallback, so nothing that matched before\nstops matching.\n\ndiff_specs pairs a removed and an added endpoint that share a method and\na router key into a new SpecDiff.renamed field, so a renamed path\nparameter is no longer one removal plus one addition. added and removed\nkeep their types and now list only endpoints with no counterpart. The\ndiff command prints renames with a \"~\" marker and adds a \"renamed\" list\nto its JSON output.\n\nAddresses #284\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:24:38Z",
+          "tree_id": "0ae24863b1e0255bf64088bf0e5ad5ac81dc6d39",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/457523dc961a9aad40075d4094ba8ee2ca7a3359"
+        },
+        "date": 1798125932831,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 493.2831131204108,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0014001789672404385",
+            "extra": "mean: 2.0272333947825603 msec\nrounds: 575"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 460.5160730210832,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00007396458839103878",
+            "extra": "mean: 2.171476868200903 msec\nrounds: 478"
           }
         ]
       }
