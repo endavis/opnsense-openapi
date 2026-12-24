@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798123454640,
+  "lastUpdate": 1798124623678,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3002,6 +3002,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000038951295105444835",
             "extra": "mean: 982.6087271887196 usec\nrounds: 1074"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "409f6b54f6a94acafb2164e724542c9c845a386b",
+          "message": "fix: replace regenerate_all_specs.sh with a tested doit task (merges PR #305, addresses #267)\n\nAdd `doit code_specs_regenerate`, which regenerates every bundled spec (or the\nversions given with -v) and replaces tools/regenerate_all_specs.sh.\n\n- Each version is generated into a scratch directory and moved over its\n  committed spec only on success, so a failed version keeps its spec.\n- Other versions still run after a failure; a summary lists the failures and\n  the task exits non-zero if any failed.\n- `--jobs` (default 3) bounds how many versions run in parallel.\n- A source clone the task created is removed after use; source already in the\n  cache is never deleted.\n\nAddresses #267\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:02:46Z",
+          "tree_id": "1334ce6804be1e92e780f7baa6eda5964f2457b9",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/409f6b54f6a94acafb2164e724542c9c845a386b"
+        },
+        "date": 1798124622049,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 860.1098974099067,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00001905820024612228",
+            "extra": "mean: 1.162642126327521 msec\nrounds: 847"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1408.1376439884275,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000023161213091721335",
+            "extra": "mean: 710.1578487509125 usec\nrounds: 1481"
           }
         ]
       }
