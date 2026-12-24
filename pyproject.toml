@@ -358,6 +358,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_client_endpoints.py",
     "tests/test_client_strict.py",
     "tests/test_description_docblock.py",
+    "tests/test_pipeline.py",
     "tests/test_tls_setting.py",
     "tests/test_docs_server.py",
     "tests/test_endpoints.py",

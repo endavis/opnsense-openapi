@@ -23,11 +23,9 @@ from .client_builder import (
     find_generator,
     read_generator_version,
 )
-from .downloader import SourceDownloader
 from .endpoints import _endpoint_module, diff_specs
-from .generator import OpenApiGenerator
 from .logging import LogLevel, setup_logging
-from .parser import ControllerParser
+from .pipeline import detect_firewall_version, download_source, generate_spec
 from .specs import InvalidVersionError, find_best_matching_spec, list_available_specs
 from .tls import VERIFY_SSL_ENV, InvalidVerifySettingError, resolve_verify_ssl
 from .utils import normalize_release_version
@@ -59,7 +57,8 @@ def main(
             "--log-level",
             help=(
                 "Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL). "
-                "Defaults to INFO, or DEBUG if the DEBUG env var is set."
+                "Defaults to INFO, or DEBUG if the DEBUG env var holds a true value "
+                "(1, true, yes or on; DEBUG=false keeps INFO)."
             ),
         ),
     ] = None,
@@ -107,6 +106,17 @@ def _verify_ssl_or_exit(insecure: bool) -> bool:
     return verify_ssl
 
 
+def _echo_models_dir(models_dir: Path | None) -> None:
+    """Say which models directory the generator uses, or that schemas will be skipped."""
+    if models_dir:
+        typer.echo(f"  Using models directory: {models_dir}")
+    else:
+        typer.secho(
+            "  Warning: Models directory not found. Schema generation will be skipped.",
+            fg=typer.colors.YELLOW,
+        )
+
+
 def _release_version_or_exit(version: str) -> str:
     """Return ``version`` without a ``v`` prefix, or exit 1 if it is not ``XX.X[.X]``."""
     try:
@@ -135,9 +145,8 @@ def download(
     """Download controller files for the specified firmware release."""
 
     version = _release_version_or_exit(version)
-    downloader = SourceDownloader(cache_dir=dest)
     try:
-        controllers_path = downloader.download(version, force=force)
+        controllers_path = download_source(version, dest, force=force)
     except RuntimeError as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(code=1) from exc
@@ -180,48 +189,27 @@ def generate(
     else:
         output_dir = output
     output_dir.mkdir(parents=True, exist_ok=True)
-    downloader = SourceDownloader(cache_dir=cache)
 
     # Download source
     try:
         typer.echo(f"Downloading OPNsense {version} source...")
-        controllers_path = downloader.download(version, force=force)
+        controllers_path = download_source(version, cache, force=force)
     except RuntimeError as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(code=1) from exc
 
-    # --- FIX START ---
-    # Derive models path. The generator appends the Vendor (OPNsense),
-    # so we must point to the root 'models' directory.
-    # Structure: .../src/opnsense/mvc/app/models
-    models_path = controllers_path.parent.parent / "models"
-    # --- FIX END ---
+    def on_parsed(count: int) -> None:
+        typer.echo(f"  Found {count} controllers")
+        typer.echo("Generating OpenAPI specification...")
 
-    # Parse controllers
     typer.echo("Parsing controllers...")
-    parser = ControllerParser()
-    controllers = parser.parse_directory(controllers_path)
-    typer.echo(f"  Found {len(controllers)} controllers")
-
-    # Generate OpenAPI spec
-    typer.echo("Generating OpenAPI specification...")
-    generator = OpenApiGenerator(output_dir)
-
-    # Validate models_path exists before passing
-    valid_models_path = models_path if models_path.exists() else None
-    if valid_models_path:
-        typer.echo(f"  Using models directory: {valid_models_path}")
-    else:
-        typer.secho(
-            "  Warning: Models directory not found. Schema generation will be skipped.",
-            fg=typer.colors.YELLOW,
-        )
-
-    output_file = generator.generate(
-        controllers,
+    output_file = generate_spec(
+        controllers_path,
         version,
-        models_dir=valid_models_path,
-    )
+        output_dir,
+        on_parsed=on_parsed,
+        on_models_dir=_echo_models_dir,
+    ).output_file
 
     typer.secho(f"Generated {output_file}", fg=typer.colors.GREEN)
 
@@ -445,16 +433,12 @@ def build_client(
         verify_ssl = _verify_ssl_or_exit(insecure)
         # Best-effort auto-detect; fall through to manual-input requirement on any failure.
         with contextlib.suppress(Exception):
-            from .client import OPNsenseClient
-
-            client = OPNsenseClient(
-                base_url=opnsense_url,
-                api_key=os.getenv("OPNSENSE_API_KEY", ""),
-                api_secret=os.getenv("OPNSENSE_API_SECRET", ""),
+            version_to_use = detect_firewall_version(
+                opnsense_url,
+                os.getenv("OPNSENSE_API_KEY", ""),
+                os.getenv("OPNSENSE_API_SECRET", ""),
                 verify_ssl=verify_ssl,
-                auto_detect_version=True,
             )
-            version_to_use = client._detected_version
 
     if not version_to_use:
         typer.secho(
@@ -543,9 +527,8 @@ def setup(
 
     # Step 1: Download source
     typer.echo(f"[1/3] Downloading OPNsense {version} source...")
-    downloader = SourceDownloader(cache_dir=cache)
     try:
-        controllers_path = downloader.download(version, force=force)
+        controllers_path = download_source(version, cache, force=force)
         typer.secho(f"  ✓ Downloaded to {controllers_path}", fg=typer.colors.GREEN)
     except RuntimeError as exc:
         typer.secho(f"  ✗ {exc}", fg=typer.colors.RED, err=True)
@@ -557,23 +540,13 @@ def setup(
     spec_dir = output / "spec"
     spec_dir.mkdir(parents=True, exist_ok=True)
 
-    models_path = controllers_path.parent.parent / "models"
-    parser = ControllerParser()
-    controllers = parser.parse_directory(controllers_path)
-    typer.echo(f"  Found {len(controllers)} controllers")
-
-    generator = OpenApiGenerator(spec_dir)
-    valid_models_path = models_path if models_path.exists() else None
-
-    if valid_models_path:
-        typer.echo(f"  Using models directory: {valid_models_path}")
-    else:
-        typer.secho(
-            "  Warning: Models directory not found. Schema generation will be skipped.",
-            fg=typer.colors.YELLOW,
-        )
-
-    output_file = generator.generate(controllers, version, models_dir=valid_models_path)
+    output_file = generate_spec(
+        controllers_path,
+        version,
+        spec_dir,
+        on_parsed=lambda count: typer.echo(f"  Found {count} controllers"),
+        on_models_dir=_echo_models_dir,
+    ).output_file
     typer.secho(f"  ✓ Generated {output_file}", fg=typer.colors.GREEN)
     typer.echo()
 
@@ -678,20 +651,17 @@ def serve_docs(
 
     if not no_auto_detect and version is None and not opnsense_url:
         typer.echo("OPNSENSE_URL is not set; skipping version auto-detection.")
-    elif not no_auto_detect and version is None:
+    elif not no_auto_detect and version is None and opnsense_url:
         typer.echo("Attempting to auto-detect OPNsense version...")
         try:
-            from .client import OPNsenseClient
-
-            client = OPNsenseClient(
-                base_url=str(opnsense_url),
-                api_key=os.getenv("OPNSENSE_API_KEY", ""),
-                api_secret=os.getenv("OPNSENSE_API_SECRET", ""),
+            detected = detect_firewall_version(
+                opnsense_url,
+                os.getenv("OPNSENSE_API_KEY", ""),
+                os.getenv("OPNSENSE_API_SECRET", ""),
                 verify_ssl=verify_ssl,
-                auto_detect_version=True,
             )
-            if client._detected_version:
-                version_to_use = client._detected_version
+            if detected:
+                version_to_use = detected
                 typer.secho(f"✓ Detected version: {version_to_use}", fg=typer.colors.GREEN)
             else:
                 typer.secho("⚠ Could not auto-detect version", fg=typer.colors.YELLOW)
