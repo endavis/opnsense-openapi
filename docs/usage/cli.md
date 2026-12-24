@@ -50,6 +50,41 @@ virtual environment:
 uv run opnsense-openapi greet --name Python
 ```
 
+## Browsing the API with `serve-docs`
+
+`opnsense-openapi serve-docs` serves Swagger UI for a bundled spec (needs the `ui` extra:
+`uv pip install opnsense-openapi[ui]`) and prints the address to open, by default
+`http://127.0.0.1:8080/api/docs`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--version`, `-v` | detected, else latest bundled | Spec version to serve. |
+| `--no-auto-detect` | off | Do not ask the firewall for its version (needs `--version`). |
+| `--list`, `-l` | off | Print the bundled spec versions and exit. |
+| `--port`, `-p` | `8080` | Port to listen on. |
+| `--host`, `-h` | `127.0.0.1` | Address to listen on. Anything other than `localhost` or a loopback IP needs `--allow-remote`; without it the command exits with status 1. |
+| `--allow-remote` | off | Accept a non-loopback `--host`. Every client that can open the page can then use the proxy with the configured API key. |
+| `--allowed-host` | none | An extra host name clients use to reach the server (repeatable). Needed with a wildcard `--host` such as `0.0.0.0`, where the server cannot know its own names. |
+
+When `OPNSENSE_URL`, `OPNSENSE_API_KEY` and `OPNSENSE_API_SECRET` are set, "Try it out" sends
+requests to the firewall through the server at `/proxy/api/...`. The proxy accepts a request
+only from the page it serves:
+
+- `Host` is one the server was started for (`localhost`, `127.0.0.1`, `[::1]` and the `--host`
+  value, each with the port, plus any `--allowed-host`), and `Origin`, when present, is the
+  server's own.
+- The page sends a random per-run token in the `X-Docs-Token` header. The token is in the page
+  markup only: it is not in a URL, a log line or the command output.
+- The path is under `/api/` after decoding and has no `.` or `..` segment, also when
+  percent-encoded. Other paths get 404 (or 403 for a dot segment).
+- Only `GET`, `POST`, `PUT`, `DELETE` and `PATCH` are proxied.
+- No `Access-Control-*` header is sent, so pages from other origins cannot read responses. The
+  page and the spec are not framable and not readable cross-origin.
+
+A refused request gets 403 and never reaches the firewall. The proxy passes the upstream status,
+content type and body (JSON, form or empty) through, keeps repeated query parameters, and leaves
+cookies and hop-by-hop headers out in both directions. A connection error becomes 502.
+
 ## Entry point and module layout
 
 The CLI is registered in `pyproject.toml` as a console script:
