@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798124858670,
+  "lastUpdate": 1798125119921,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3078,6 +3078,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000018541462285703574",
             "extra": "mean: 732.14331538456 usec\nrounds: 1430"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "19841a055be852693144ea6f6386bb4038f0c321",
+          "message": "fix: resolve every OPNsense version string with one rule (merges PR #307, addresses #283, #278)\n\nfix: resolve pre-release, hotfix and unbundled-series versions with one rule\n\nfind_best_matching_spec now parses pre-release tags (27.1.a, 27.1.b,\n26.7.r2) and pN hotfix suffixes (26.7.11p3, 26.7.11p3_1), ordering a\npre-release before its release. A string that is not a version raises\nInvalidVersionError, a FileNotFoundError subclass, which the CLI reports\nwithout a traceback.\n\nA series with no spec to pick falls back to the newest older spec of any\nseries with a warning, on every surface; resolve_validation_spec now uses\nthe same function. A version older than every bundled spec still raises\nFileNotFoundError. is_version_covered stays False for versions that only\nresolve through floor or fallback.\n\ndownload, generate and setup validate the whole version string and drop a\nleading \"v\" before naming files.\n\nADR-0001 and the spec-version-resolution page record the cross-series\nrule and the suffix handling, and no longer claim that floor matching\nguarantees an endpoint exists on the box.\n\nBREAKING CHANGE: find_best_matching_spec, endpoint_exists and the client\nno longer raise for a version in a series with no bundled spec; they use\nthe newest older spec and log a warning.\n\nAddresses #283, #278\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:11:10Z",
+          "tree_id": "e384f768d6fe3cf10eeb60f225154ea8f92d3241",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/19841a055be852693144ea6f6386bb4038f0c321"
+        },
+        "date": 1798125118401,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 660.8306844349675,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0035499913641116898",
+            "extra": "mean: 1.513246923234253 msec\nrounds: 977"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1443.0206791827268,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00011483090061543066",
+            "extra": "mean: 692.9907619663239 usec\nrounds: 1546"
           }
         ]
       }
