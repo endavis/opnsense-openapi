@@ -83,9 +83,11 @@ Per-response validation is intentionally light:
 ### The `live_opnsense` Marker
 
 The live test is decorated with `@pytest.mark.live_opnsense` and is
-**off by default**. The default `doit code_test` collects it but skips it
-because the marker is unselected. Opt in explicitly with the marker
-filter shown below.
+**off by default**. `tests/conftest.py` deselects tests carrying this
+marker unless the `-m` expression names `live_opnsense`, so a default
+`doit code_test` run, or a run with any other `-m` expression, never
+contacts the firewall even when the `OPNSENSE_*` variables are exported.
+Opt in explicitly with the marker filter shown below.
 
 ### Required Environment Variables
 
