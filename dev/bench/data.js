@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798126861781,
+  "lastUpdate": 1798127129919,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3344,6 +3344,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00004174335829749674",
             "extra": "mean: 1.6007750822979492 msec\nrounds: 644"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ac82cabb698c620cc8196cdda546218e3008042e",
+          "message": "fix: take request-body keys, models and item schemas from the PHP (merges PR #314, addresses #270, #291)\n\n* fix: take the request-body key and model file from the PHP declarations (#270)\n\nThe generator wrapped every request body in the lower-case controller name and looked\nfor the model file under the controller's name, then the module's. The PHP states both.\n\nBody key. The parser now reads, per action, the first string-literal argument of\n`addBase`/`setBase` in the action body, in the helpers it calls and in the parent\nactions it delegates to (`$this->helper()` resolves from the concrete class,\n`parent::name()` above the calling class, a call cycle ends). An action that reads\n`getPost(static::$internalModelName)`, such as the inherited `set`, uses the controller's\n`$internalModelName`. Other `getPost(\"field\")` reads are flat form fields and state\nnothing. ApiEndpoint gains `body_key` and `body_key_from_php` (default None and False):\nfalse means the generator used the controller name, so a later change can publish the\ndistinction. Calls inside comments and string literals are ignored.\n\nModel file. `$internalModelClass` names the file (`OPNsense\\IPsec\\Swanctl` is\nmodels/OPNsense/IPsec/Swanctl.xml); the parser now normalises `\\\\` and a leading `\\`.\nA controller that declares a class gets that model, or none when the file does not\nexist; only a controller that declares none uses `<Controller>.xml`, and the module's\n`<Module>.xml` only when it extends a model base class. Controllers that declare the same\nclass share one schema, named after the class, which also removes the per-controller\ncopies.\n\nMeasured on the whole 26.7.11 source (26.7.7 in brackets), operations whose body refers to\na model, before -> after:\n- body key right / differs / undetermined: 43 / 108 / 22 -> 232 / 0 / 18\n  (43 / 108 / 21 -> 227 / 0 / 17). The remaining ones read no model key: they act on\n  other arguments (addApiKey, firmware update, tunables reset, alias update), read flat\n  fields or `$_POST` (IDS setRule, setRuleset), or read a key other than their model's\n  (IDS setRulesetproperties, openvpn export validatePresets, netflow setconfig).\n- controllers that declare a model class: right / missing / wrong 40 / 26 / 4 -> 70 / 0 / 0\n  (40 / 24 / 4 -> 68 / 0 / 0).\n- the generated 26.7.11 spec file goes from 1979304 to 1528922 bytes.\n\nPublished body keys change for most modelled add/set actions (for example\ncron/settings/addJob: `settings` -> `job`; core/tunables/setItem: `tunables` -> `sysctl`;\ncore/initial_setup/set: `initialsetup` -> `wizard`), and model schemas are renamed after\nthe model class. Callers that built a body under the old key must use the new one.\n\nADR-0002 and docs/development/heuristics.md describe the rule. The bundled specs are\nnot regenerated here. Existing tests changed: tests/test_openapi_generator_golden.py and\nits expected.json gain controllers for the new cases, and the Fallback/Settings\ncontroller now extends a model base class, because the module-file fallback is kept only\nfor those.\n\nAddresses #270\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\n* feat: describe item bodies with the item's own schema (#291)\n\n`addJob` and similar actions work on one item inside a model, but the spec gave them the\nschema of the whole model; `getItem`-style actions were described with the paginated\nsearch response.\n\nThe parser now records, per action, the kind of base call it delegates to\n(`base_call`: add, set, get or search), the dotted item path from its literal arguments\n(the second argument of `addBase`/`setBase`/`getBase`, the first of `searchBase`) as\n`item_path`, and the key `getBase` returns the item under as `response_key`. When an\naction calls a read before its mutation (`getBase` then `setBase`) the mutation decides.\nAll fields default to None.\n\nThe generator moves the node at the path (the `items` of an ArrayField, or a container)\nout of the model schema into a component named after the model and the path, for example\n`OPNsenseCronCronJobsJob`, and leaves a `$ref` in the model, so nothing is duplicated.\nTwo paths that spell one name get `_2`, `_3` in generation order. Then:\n- add/set request bodies carry the item under the key the PHP reads;\n- get responses are `{<getBase key>: item}`;\n- search responses are `<Item>Search` whose rows are items;\n- a path that does not resolve falls back to the whole model.\nSearch schemas are created only when referenced. A `get*Item` action with no PHP fact is\nno longer taken for a search by its name.\n\nMeasured on the whole 26.7.11 source (26.7.7 in brackets), generated spec file:\n1979304 bytes before #270, 1528922 after #270, 1506436 after this change\n(1943397 / 1501305 / 1479543). Body keys and model files are unchanged from #270.\nEvery `$ref` resolves and the output validates against the OpenAPI 3.0 schema.\n\nPublished schemas change: item bodies and responses now refer to item schemas, and\n`getItem` responses are single objects. ADR-0002 and docs/development/heuristics.md are\nupdated. The bundled specs are not regenerated here. Existing test changed: the golden\ntest and its expected.json gain item cases and the changed `getItem` response.\n\nAddresses #291. Follows #270 (same branch).\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:44:24Z",
+          "tree_id": "03678d34c34354c8257d848c0085304c02e28f86",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/ac82cabb698c620cc8196cdda546218e3008042e"
+        },
+        "date": 1798127128733,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 798.344174449843,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00007765496226900726",
+            "extra": "mean: 1.252592593525371 msec\nrounds: 834"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 430.0913373155694,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00003665557252966658",
+            "extra": "mean: 2.3250875180177686 msec\nrounds: 444"
           }
         ]
       }
