@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798130909499,
+  "lastUpdate": 1798133052573,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3800,6 +3800,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000057940581846319136",
             "extra": "mean: 2.896491342618232 msec\nrounds: 359"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2682360171047f314127ed560bafba773f505000",
+          "message": "docs: fill in the code of conduct contact and the issue chooser links (merges PR #329, addresses #327)\n\nThe code of conduct names a contact address, and the issue chooser links to this repository's\nREADME. The Discussions link is gone because Discussions is turned off here.\n\nAddresses #327\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T17:23:15Z",
+          "tree_id": "6550207c6bf4c767f6aa1f620b8bc4f496d79e68",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/2682360171047f314127ed560bafba773f505000"
+        },
+        "date": 1798133051863,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 342.75315718116786,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00008289272656045667",
+            "extra": "mean: 2.9175515354084203 msec\nrounds: 353"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 193.6367709768736,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00008049909763549302",
+            "extra": "mean: 5.1643083849990035 msec\nrounds: 200"
           }
         ]
       }
