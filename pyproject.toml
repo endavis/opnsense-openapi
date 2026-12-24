@@ -88,7 +88,15 @@ opnsense-openapi = "opnsense_openapi.cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/opnsense_openapi"]
-include = ["src/opnsense_openapi/specs/*.json"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/opnsense_openapi",
+    "/tests",
+    "/pyproject.toml",
+    "/README.md",
+    "/LICENSE",
+]
 
 [tool.hatch.version]
 source = "vcs"

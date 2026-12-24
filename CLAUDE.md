@@ -31,7 +31,8 @@ Run `uv run doit list` to see every available task. Common ones:
 - `uv run doit code_deadcode` / `code_complexity` / `code_maintainability` - Radon + vulture reports
 
 **Project-specific:**
-- `uv run doit code_generate -v 24.7` - Generate wrapper for an OPNsense version (replaces old `just generate`)
+- `uv run doit code_generate -v 26.7.11` - Generate the OpenAPI spec for a version into `tmp/generated` (`-o DIR` to choose; `--bundled` replaces the committed spec)
+- `uv run doit package_sdist_check` - Build the sdist and the wheel from it; check contents, every bundled spec, and an install
 
 **Docs:**
 - `uv run doit docs_serve` - Serve mkdocs site locally
