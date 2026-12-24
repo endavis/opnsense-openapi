@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798129450453,
+  "lastUpdate": 1798130412304,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3686,6 +3686,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00004465594406528646",
             "extra": "mean: 2.1457665094339013 msec\nrounds: 477"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "27423fb401021cc5dd42f3488ecf98b75e0c4063",
+          "message": "docs: describe the generator as it is in the architecture and heuristics pages (merges PR #324, addresses #298)\n\nRewrite docs/development/architecture.md and heuristics.md from the code: the\npipeline and the responsibility of each module, then each inference rule with\nits precedence and what marks a guess. Field types, the array rule, the\nwhole-word matching, __call actions, inferred methods and body keys, and\nquery and form parameters now match the generator. Line numbers, counts and\npercentages are gone, and the package docstring says the generator writes an\nOpenAPI specification.\n\nA new test checks that every module, function and extension the pages name\nexists, that the field-type table matches TYPE_MAP, and that the prose has no\nline numbers, percentages or counts.\n\nAddresses #298\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T16:38:57Z",
+          "tree_id": "586da634d9d60db8ff0e2b94c7227877af8481ab",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/27423fb401021cc5dd42f3488ecf98b75e0c4063"
+        },
+        "date": 1798130411257,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 108.77636118976059,
+            "unit": "iter/sec",
+            "range": "stddev: 0.02126413590283788",
+            "extra": "mean: 9.193173857466126 msec\nrounds: 442"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 249.53548003200916,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00019298871357249867",
+            "extra": "mean: 4.007446155038655 msec\nrounds: 258"
           }
         ]
       }
