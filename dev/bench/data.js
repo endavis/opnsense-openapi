@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798127561923,
+  "lastUpdate": 1798127835201,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3458,6 +3458,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00003420404453201856",
             "extra": "mean: 2.8223292561981657 msec\nrounds: 363"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7688b5cc381748627281f676e4e4adc0230d082f",
+          "message": "chore: tidy project tooling, packaging and the generate task (merges PR #317, addresses #303)\n\n- code_generate: describe what it does (generates a spec), take the version\n  as a required option instead of a default, and write to tmp/generated\n  unless -o is given. --bundled writes into the bundled specs directory and\n  replaces that version's committed spec; it cannot be combined with -o.\n- generate-matrix.yml: set up Python with the repository's Python versions\n  action, point uv at it and check the version uv runs, as the other\n  workflows do; the final check runs through uv.\n- .envrc.local.example: describe the shared uv cache default and how to move\n  it, instead of a per-checkout cache setting.\n- pyproject.toml: drop the wheel include that repeats the package directory;\n  the source distribution holds the package, its tests and the project\n  metadata.\n- package_sdist_check: builds the source distribution and the wheel from it,\n  checks both contents, that every bundled spec is in the wheel, and that the\n  installed wheel loads all specs. Fast tests cover the checks and the\n  packaging configuration.\n\nAddresses #303\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:56:11Z",
+          "tree_id": "63ecab25cbe6cf7b2c7faa4f841124f4fdf9b89e",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/7688b5cc381748627281f676e4e4adc0230d082f"
+        },
+        "date": 1798127833893,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 780.7945554120528,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000060572821147324394",
+            "extra": "mean: 1.2807466356784019 msec\nrounds: 796"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 433.6261760614398,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00004954480496292593",
+            "extra": "mean: 2.306133843401353 msec\nrounds: 447"
           }
         ]
       }
