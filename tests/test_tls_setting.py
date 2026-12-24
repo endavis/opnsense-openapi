@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -19,6 +20,16 @@ from opnsense_openapi.tls import (
 runner = CliRunner()
 
 SECRET_LOOKING_VALUE = "maybe-s3cret"
+
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _help_text(command: str) -> str:
+    """Return a command's help without colour codes, which split option names on GitHub Actions."""
+    result = runner.invoke(app, [command, "--help"], terminal_width=200)
+    assert result.exit_code == 0
+    return _ANSI.sub("", result.stdout)
+
 
 # === The helper ===
 
@@ -254,14 +265,12 @@ def test_serve_docs_without_url_does_not_contact_a_built_in_address(
 
 def test_setup_has_no_insecure_option() -> None:
     """setup downloads source from GitHub and contacts no firewall."""
-    result = runner.invoke(app, ["setup", "--help"])
-
-    assert "--insecure" not in result.stdout
+    assert "--insecure" not in _help_text("setup")
 
 
 @pytest.mark.parametrize("command", ["validate", "build-client", "serve-docs"])
 def test_insecure_option_is_documented_in_help(command: str) -> None:
-    result = runner.invoke(app, [command, "--help"], terminal_width=200)
+    help_text = _help_text(command)
 
-    assert "--insecure" in result.stdout
-    assert VERIFY_SSL_ENV in result.stdout
+    assert "--insecure" in help_text
+    assert VERIFY_SSL_ENV in help_text
