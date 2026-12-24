@@ -10,7 +10,6 @@ import subprocess  # nosec B404  # invoked only via shutil.which-validated entry
 from json import JSONDecodeError
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import urljoin
 
 import httpx
 
@@ -26,6 +25,7 @@ from opnsense_openapi.specs import (
     list_available_specs,
     version_from_spec_path,
 )
+from opnsense_openapi.utils import encode_endpoint_segments
 
 logger = logging.getLogger(__name__)
 
@@ -350,15 +350,17 @@ class OPNsenseClient:
             module: API module name (e.g., "firewall")
             controller: Controller name (e.g., "alias_util")
             command: Command/action name (e.g., "findAlias")
-            *params: Additional URL parameters
+            *params: Additional URL parameters; each is sent as one encoded path segment
 
         Returns:
             Complete API endpoint URL
+
+        Raises:
+            ValueError: If a segment is empty, ``.`` or ``..``, or module, controller or
+                command contains ``/``.
         """
-        parts: list[str] = ["api", module, controller, command]
-        parts.extend(params)
-        path: str = "/".join(parts)
-        return urljoin(f"{self.base_url}/", path)
+        segments: list[str] = encode_endpoint_segments(module, controller, command, params)
+        return f"{self.base_url}/api/{'/'.join(segments)}"
 
     def get(
         self, module: str, controller: str, command: str, *params: str, **query: Any
@@ -506,7 +508,7 @@ class OPNsenseClient:
         if not self.validate_endpoints:
             return
         spec_path = self._validation_spec_path()
-        path = "/".join([module, controller, command, *params])
+        path = "/".join(encode_endpoint_segments(module, controller, command, params))
         found = _lookup(path, spec_path)
         if found is not None and (found[0], method) in self._verified_endpoints:
             return
