@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from .body_facts import BaseCall, MethodFacts, follow, scan_body
 from .method_gate import ALL_METHODS, GET, POST, blank_literals, gate_of
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,18 @@ class ApiEndpoint:
     # True when the PHP body (or a helper it calls) states the method through a request-method
     # check; False when ``method`` falls back to the action name.
     method_from_php: bool = False
+    # Key the request body is read under: the first argument of ``addBase``/``setBase`` or
+    # ``$internalModelName`` for an action that reads the whole model. None when the PHP states
+    # none, in which case the generator falls back to the controller name.
+    body_key: str | None = None
+    # True when ``body_key`` comes from the PHP; False when it is None (a defaulted field).
+    body_key_from_php: bool = False
+    # Kind of base-controller call the action delegates to: "add", "set", "get" or "search".
+    base_call: str | None = None
+    # Path of the item inside the model (``jobs.job``), from the same call; None when not stated.
+    item_path: str | None = None
+    # Key a ``getBase`` action returns the item under; None for other actions.
+    response_key: str | None = None
 
     def __post_init__(self) -> None:
         """Default ``methods`` to the primary method."""
@@ -72,6 +85,8 @@ class _ClassInfo:
     action_gates: dict[str, frozenset[str] | None] = field(default_factory=dict)
     # Blanked body of each own action, by lower-case endpoint name
     bodies: dict[str, str] = field(default_factory=dict)
+    # What every method of the class names (base calls, body reads), by lower-case method name
+    facts: dict[str, MethodFacts] = field(default_factory=dict)
 
 
 class ControllerParser:
@@ -131,7 +146,10 @@ class ControllerParser:
         info = self._parse_class_file(file_path)
         if info is None or info.extends is None:
             return None
-        return self._to_controller(info, info.endpoints, info.model_class, info.model_name)
+        endpoints = self._with_body_facts(
+            info.endpoints, [0] * len(info.endpoints), [info], info.model_name
+        )
+        return self._to_controller(info, endpoints, info.model_class, info.model_name)
 
     def _to_controller(
         self,
@@ -182,7 +200,7 @@ class ControllerParser:
         model_match = self.MODEL_CLASS_PATTERN.search(content)
         model_name_match = self.MODEL_NAME_PATTERN.search(content)
         name = class_match.group(2)
-        endpoints, bodies, helper_gates, action_gates = self._scan(content)
+        endpoints, bodies, helper_gates, action_gates, facts = self._scan(content)
 
         return _ClassInfo(
             path=file_path,
@@ -193,12 +211,18 @@ class ControllerParser:
             extends=class_match.group(3),
             uses=uses,
             endpoints=endpoints,
-            model_class=model_match.group(1) if model_match else None,
+            model_class=self._php_class_name(model_match.group(1)) if model_match else None,
             model_name=model_name_match.group(1) if model_name_match else None,
             helper_gates=helper_gates,
             action_gates=action_gates,
             bodies=bodies,
+            facts=facts,
         )
+
+    @staticmethod
+    def _php_class_name(written: str) -> str:
+        """Return a class name as PHP reads it: ``\\\\`` is one separator, no leading one."""
+        return written.replace("\\\\", "\\").lstrip("\\")
 
     @staticmethod
     def _resolve_parent(info: _ClassInfo, index: dict[str, _ClassInfo]) -> str | None:
@@ -248,6 +272,8 @@ class ControllerParser:
             Tuple of (endpoints, model_class, model_name)
         """
         endpoints: list[ApiEndpoint] = []
+        declaring: list[int] = []
+        chain: list[_ClassInfo] = []
         seen: set[str] = set()
         # Equivalent mutant: first pass computes '' or current.x.
         model_class: str | None = None  # pragma: no mutate
@@ -258,10 +284,12 @@ class ControllerParser:
 
         while current is not None and current.fqn not in visited:
             visited.add(current.fqn)
+            chain.append(current)
             for endpoint in current.endpoints:
                 if endpoint.name.lower() not in seen:
                     seen.add(endpoint.name.lower())
                     endpoints.append(self._with_chain_helpers(endpoint, current, index))
+                    declaring.append(len(chain) - 1)
             model_class = model_class or current.model_class
             model_name = model_name or current.model_name
 
@@ -277,7 +305,77 @@ class ControllerParser:
                     info.fqn,
                 )
 
-        return endpoints, model_class, model_name
+        return (
+            self._with_body_facts(endpoints, declaring, chain, model_name),
+            model_class,
+            model_name,
+        )
+
+    def _with_body_facts(
+        self,
+        endpoints: list[ApiEndpoint],
+        declaring: list[int],
+        chain: list[_ClassInfo],
+        model_name: str | None,
+    ) -> list[ApiEndpoint]:
+        """Record the body key and item path each action's PHP names.
+
+        The PHP comes first (ADR-0002): the first ``addBase``/``setBase`` call the action
+        reaches, directly or through the methods it calls, names the body key; an action that
+        reads ``getPost(static::$internalModelName)`` reads the controller's model name. An
+        action that names none keeps ``body_key`` None for the generator's name fallback.
+
+        Args:
+            endpoints: The merged endpoints, nearest class first
+            declaring: Position in ``chain`` of the class that declares each endpoint
+            chain: The concrete class followed by its ancestors
+            model_name: ``$internalModelName`` of the controller, when declared
+
+        Returns:
+            The endpoints, replaced where the PHP names a key or a path
+        """
+        methods = [info.facts for info in chain]
+        result: list[ApiEndpoint] = []
+        for endpoint, level in zip(endpoints, declaring, strict=True):
+            found = follow(f"{endpoint.name.lower()}action", level, methods)
+            call = self._primary_call(found.calls)
+            body_call = call if call and call.kind in ("add", "set") and call.key else None
+            body_key = self._body_key(body_call, found.reads, model_name)
+            result.append(
+                replace(
+                    endpoint,
+                    body_key=body_key,
+                    body_key_from_php=body_key is not None,
+                    base_call=call.kind if call else None,
+                    item_path=call.path if call else None,
+                    response_key=call.key if call and call.kind == "get" else None,
+                )
+            )
+        return result
+
+    @staticmethod
+    def _primary_call(calls: list[BaseCall]) -> BaseCall | None:
+        """Pick the call an action is about: a mutation, else a read, else a search.
+
+        An action may read the item before it saves it (``getBase`` then ``setBase``); what it
+        returns or accepts is described by the mutation.
+        """
+        for kinds in (("add", "set"), ("get",), ("search",)):
+            for call in calls:
+                if call.kind in kinds:
+                    return call
+        return None
+
+    @staticmethod
+    def _body_key(
+        call: BaseCall | None, reads: list[str | None], model_name: str | None
+    ) -> str | None:
+        """Pick the body key from a base call, else from a read of the model's own key."""
+        if call is not None:
+            return call.key
+        # A literal read counts only when it is the model's own key: other single-argument
+        # reads (``getPost("address")``) are flat fields, not a wrapper around the model.
+        return next((model_name for read in reads if read in (None, model_name)), None)
 
     def _with_chain_helpers(
         self, endpoint: ApiEndpoint, declaring: _ClassInfo, index: dict[str, _ClassInfo]
@@ -332,22 +430,29 @@ class ControllerParser:
         dict[str, str],
         dict[str, frozenset[str] | None],
         dict[str, frozenset[str] | None],
+        dict[str, MethodFacts],
     ]:
-        """Extract the actions, their blanked bodies and the gates of all methods.
+        """Extract the actions, their blanked bodies, the gates and the facts of all methods.
 
         Args:
             content: PHP file content
 
         Returns:
-            Tuple of (endpoints, action bodies, helper gates, action gates), the dicts keyed by
-            lower-case name
+            Tuple of (endpoints, action bodies, helper gates, action gates, facts), the dicts
+            keyed by lower-case name (facts by the full method name, ``addjobaction``)
         """
         clean = blank_literals(content)
+        facts: dict[str, MethodFacts] = {}
         helper_gates: dict[str, frozenset[str] | None] = {}
         for helper in self.HELPER_PATTERN.finditer(clean):
+            body = self._extract_method_body(clean, helper.end())
+            if body:
+                facts.setdefault(
+                    helper.group(1).lower(),
+                    scan_body(self._raw_method_body(content, clean, helper.end()), body),
+                )
             if helper.group(1).endswith("Action"):
                 continue
-            body = self._extract_method_body(clean, helper.end())
             if body:
                 helper_gates[helper.group(1).lower()] = gate_of(body)
 
@@ -384,7 +489,25 @@ class ControllerParser:
                 )
             )
 
-        return endpoints, bodies, helper_gates, action_gates
+        return endpoints, bodies, helper_gates, action_gates, facts
+
+    @staticmethod
+    def _raw_method_body(content: str, clean: str, signature_end: int) -> str:
+        """Return the body that ``_extract_method_body(clean, ...)`` finds, as written.
+
+        Args:
+            content: PHP file content
+            clean: The same content with literals blanked (same length)
+            signature_end: Index just after the method signature match
+
+        Returns:
+            The body text with its string literals, or an empty string when there is no body
+        """
+        body = ControllerParser._extract_method_body(clean, signature_end)
+        if not body:
+            return ""
+        start = clean.find("{", signature_end)
+        return content[start : start + len(body)]
 
     @staticmethod
     def _extract_method_body(content: str, signature_end: int) -> str:

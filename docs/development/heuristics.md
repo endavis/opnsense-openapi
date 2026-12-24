@@ -171,11 +171,17 @@ subclass by resolving the `extends` chain (see
 
 ### 7. Model-Based Patterns
 
-**Requires**: XML model file exists in `models/OPNsense/{Module}/{Controller}.xml`
+**Requires**: an XML model file. It is the file of the model class the controller declares
+with `$internalModelClass` (`OPNsense\IPsec\Swanctl` is `models/OPNsense/IPsec/Swanctl.xml`),
+and only a controller that declares none uses `models/OPNsense/{Module}/{Controller}.xml`. The
+module's own file (`{Module}.xml`) is used only by a controller that extends a model base class.
+A declared class with no file gets no model, and the name is not tried
+([Body key, model and item](#body-key-model-and-item)). Controllers that declare the same class
+share one schema, named after the class (`OPNsenseIPsecSwanctl`).
 
 #### Search & Find
 
-**Triggers**: `search`, `find`, or action ending with `item` (e.g., `searchItem`, `getItem`), except `add`, `set`, `del`, `toggle`, `update` and `remove` actions such as `addItem`, which return `StatusResponse`
+**Triggers**: the action calls `searchBase`, or its name contains `search` or `find`, or ends with `item` (e.g., `searchItem`), except `get`, `add`, `set`, `del`, `toggle`, `update` and `remove` actions such as `getItem` and `addItem`
 
 **Response**:
 ```json
@@ -194,11 +200,15 @@ subclass by resolving the `extends` chain (see
     "total": {"type": "integer", "example": 50},
     "rows": {
       "type": "array",
-      "items": {"$ref": "#/components/schemas/{ModelName}"}
+      "items": {"$ref": "#/components/schemas/{ItemSchema}"}
     }
   }
 }
 ```
+
+`{ItemSchema}` is the item `searchBase` names (`OPNsenseCronCronJobsJob` for
+`searchBase("jobs.job", ...)`), and the response is `{ItemSchema}Search`. A path that does not
+resolve in the model falls back to the whole model (`{ModelName}` and `{ModelName}Search`).
 
 **Examples**:
 - `/api/firewall/alias/search`
@@ -209,19 +219,24 @@ subclass by resolving the `extends` chain (see
 
 #### Get Operations
 
-**Triggers**: `get` in action name
+**Triggers**: the action calls `getBase`, or `get` is in the action name
 
 **Response**:
 ```json
 {
   "type": "object",
   "properties": {
-    "{controller_lowercase}": {
-      "$ref": "#/components/schemas/{ModelName}"
+    "{response_key}": {
+      "$ref": "#/components/schemas/{ItemSchema}"
     }
   }
 }
 ```
+
+`{response_key}` is the first argument of `getBase` (`job` for
+`getBase("job", "jobs.job", $uuid)`), else `$internalModelName`, else the lower-case controller
+name. `{ItemSchema}` is the item the second argument names, else the whole model. A `getItem`
+action returns one item; it is not a search.
 
 **Example**:
 ```
@@ -248,12 +263,17 @@ Response: {
 {
   "type": "object",
   "properties": {
-    "{controller_lowercase}": {
-      "$ref": "#/components/schemas/{ModelName}"
+    "{body_key}": {
+      "$ref": "#/components/schemas/{ItemSchema}"
     }
   }
 }
 ```
+
+`{body_key}` is the first argument of `addBase`/`setBase`, or `$internalModelName` for an action
+that reads the whole model (the inherited `set`). Only when the PHP states neither is it the
+lower-case controller name. `{ItemSchema}` is the item named by the second argument of
+`addBase`/`setBase`, else the whole model.
 
 **Examples**:
 - `/api/firewall/alias/addItem` → POST with alias data, returns StatusResponse
@@ -286,6 +306,33 @@ When no model exists but action matches common patterns:
 ```
 
 **Code Location**: Line 408-455
+
+## Body key, model and item
+
+Three more facts come from the PHP first and from a name only as a fallback
+([ADR-0002](../decisions/0002-what-the-php-declares-comes-first-the-name-is-a-fallback.md)).
+
+**Body key.** The parser follows an action's body, and the helpers and parent actions it calls,
+for the first `addBase`/`setBase` call whose first argument is a string literal. That literal
+is the key the firewall reads the body under (`addBase("job", "jobs.job")` reads `job`). An
+action that reads `getPost(static::$internalModelName)`, such as the inherited `set`, reads the
+controller's `$internalModelName`. Other `getPost("field")` reads are flat form fields and
+state nothing. The parsed endpoint records the key in `body_key` and whether the PHP stated it
+in `body_key_from_php`; false means the generator used the lower-case controller name.
+
+**Model file.** `$internalModelClass` names the file. A declared class whose file does not
+exist yields no model, and so does a class name that is not a plain namespace path.
+
+**Item.** The second argument of `addBase`/`setBase`/`getBase`, and the first of `searchBase`,
+is the dotted path of the item inside the model. The generator moves the node at that path
+(the `items` of an `ArrayField`, or a container) into a schema of its own named after the model
+and the path (`OPNsenseCronCronJobsJob`), and the model refers to it, so nothing is repeated.
+Two paths that spell one name get `_2`, `_3`, in generation order. Paths are not resolved
+through a node that is itself an item schema.
+
+What stays undetermined, and uses the controller-name fallback, is an action that passes a
+variable as the key, or reads flat fields or `$_POST` (for example the IDS `setRule`), or reads a
+key other than its model's (`setRulesetproperties`).
 
 ## HTTP Method
 

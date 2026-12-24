@@ -16,9 +16,11 @@ import yaml
 from jsonschema import Draft4Validator
 from test_openapi_generator_golden import MODELS_DIR, VERSION, _controllers
 
+from opnsense_openapi import list_available_specs
+from opnsense_openapi.downloader import SourceDownloader
 from opnsense_openapi.generator.openapi_generator import OpenApiGenerator
 from opnsense_openapi.openapi import APIWrapper
-from opnsense_openapi.parser import ApiController
+from opnsense_openapi.parser import ApiController, ControllerParser
 from opnsense_openapi.specs import get_spec_path
 
 SCHEMA_FILE = Path(__file__).parent / "fixtures" / "openapi" / "openapi-3.0-schema.yaml"
@@ -56,6 +58,30 @@ def test_generated_spec_is_valid_openapi_3_0(generated_spec: dict[str, Any]) -> 
         key=lambda e: [str(p) for p in e.absolute_path],
     )
     assert [f"{list(e.absolute_path)}: {e.message}" for e in errors[:5]] == []
+
+
+@pytest.mark.requires_opnsense_source
+def test_spec_generated_from_the_real_source_is_valid_openapi_3_0(tmp_path: Path) -> None:
+    """The latest committed version's source, models included, yields a valid document."""
+    available = list_available_specs()
+    if not available:
+        pytest.skip("No committed specs available")
+    try:
+        root = SourceDownloader().download(available[-1])
+    except (RuntimeError, OSError) as exc:
+        pytest.skip(f"Unable to materialize OPNsense source for {available[-1]}: {exc}")
+    controllers = ControllerParser().parse_directory(root)
+    out = OpenApiGenerator(tmp_path).generate(
+        controllers, "0.0", models_dir=root.parent.parent / "models"
+    )
+    spec = json.loads(out.read_text(encoding="utf-8"))
+    schema = yaml.safe_load(SCHEMA_FILE.read_text(encoding="utf-8"))
+    errors = sorted(
+        Draft4Validator(schema).iter_errors(spec),
+        key=lambda e: [str(p) for p in e.absolute_path],
+    )
+    assert [f"{list(e.absolute_path)}: {e.message}" for e in errors[:5]] == []
+    assert len(spec["components"]["schemas"]) > 100
 
 
 def test_server_url_does_not_repeat_api_prefix(generated_spec: dict[str, Any]) -> None:
