@@ -723,6 +723,27 @@ def test_functional_mock_transport_roundtrip(
     assert str(captured["request"].url) == "https://opnsense.local/api/core/firmware/info"
 
 
+def test_get_raw_returns_response_without_raising_or_parsing() -> None:
+    """``get_raw`` returns an error response and non-JSON body untouched."""
+    captured: dict[str, httpx.Request] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["request"] = request
+        return httpx.Response(503, text="not json")
+
+    client = OPNsenseClient(
+        base_url="https://opnsense.local",
+        api_key="key",
+        api_secret="secret",
+        auto_detect_version=False,
+        transport=httpx.MockTransport(handler),
+    )
+    response = client.get_raw("/api/core/firmware/info")
+    assert response.status_code == 503
+    assert response.text == "not json"
+    assert str(captured["request"].url) == "https://opnsense.local/api/core/firmware/info"
+
+
 # ------------------- constructor defaults and httpx wiring -------------------
 
 

@@ -6,7 +6,6 @@ from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 
-import jsonschema
 from jsonschema import ValidationError  # Import ValidationError
 from jsonschema.validators import validator_for
 
@@ -30,11 +29,17 @@ class SpecValidator:
         with spec_path.open(encoding="utf-8") as f:
             self.spec = json.load(f)
 
-        # Pre-resolve refs if needed, or rely on jsonschema's ref resolver
-        # We'll rely on jsonschema's resolver with a base URI
-        self.resolver = jsonschema.RefResolver(
-            base_uri=f"file://{spec_path.absolute()}", referrer=self.spec
-        )
+    def _with_components(self, schema: dict[str, Any]) -> dict[str, Any]:
+        """Return ``schema`` carrying the spec's components.
+
+        Response schemas point at ``#/components/schemas/...`` in the spec document. A
+        schema is its own document root to the validator, so those pointers resolve
+        only if the components travel with it.
+        """
+        components = self.spec.get("components")
+        if components is None:
+            return schema
+        return {**schema, "components": components}
 
     def validate_endpoints(self, max_endpoints: int = 50) -> Generator[dict[str, Any], None, None]:
         """Crawl safe GET endpoints and validate responses.
@@ -69,8 +74,7 @@ class SpecValidator:
             result = {"path": path, "method": "GET", "valid": False, "error": None, "status": 0}
 
             try:
-                url = f"{self.client.base_url}{path}"
-                response = self.client._client.get(url)
+                response = self.client.get_raw(path)
                 result["status"] = response.status_code
 
                 if response.status_code == 200:
@@ -95,8 +99,9 @@ class SpecValidator:
                                     "schema"
                                 ]
 
+                                response_schema = self._with_components(response_schema)
                                 cls = validator_for(response_schema)
-                                validator = cls(response_schema, resolver=self.resolver)
+                                validator = cls(response_schema)
                                 validator.validate(data)
 
                                 result["valid"] = True
