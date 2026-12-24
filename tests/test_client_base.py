@@ -1,17 +1,15 @@
 """Tests for :mod:`opnsense_openapi.client.base` covering paths missed by ``test_client.py``.
 
 The existing ``tests/test_client.py`` exercises constructor wiring, ``_build_url``,
-context-manager use, the no-version error path, and the ``api`` property's
-spec-missing / CLI-missing messages. ``tests/test_client_auto_generate.py``
-covers the standalone ``_auto_generate_client`` helper.
+context-manager use and the no-version error path.
 
 This module fills in the remaining gaps in ``OPNsenseClient`` itself:
 
 - ``get()`` / ``post()`` happy + ``APIResponseError`` paths.
 - ``detect_version()`` per-endpoint fallback chain (each branch + all-fail).
-- ``openapi`` property lazy-load against an injected mock spec.
+- Spec lookup for the configured or detected version.
 - The auto-detect-on-construct path (success + exception).
-- ``list_endpoints`` / ``get_endpoint_info`` lazy-init wiring.
+- ``list_endpoints`` / ``describe_endpoint`` against an injected mock spec.
 
 Tests reuse ``mock_httpx_response`` from ``tests/conftest.py``.
 """
@@ -364,10 +362,10 @@ def test_auto_detect_version_records_detected_version(
     assert any("Detected OPNsense version: 24.7.1" in r.message for r in caplog.records)
 
 
-# ------------------------- openapi property lazy-load ------------------------
+# ------------------------- spec lookup for the version ------------------------
 
 
-def test_openapi_property_lazy_loads_with_detected_version(
+def test_spec_lookup_uses_detected_version(
     tmp_path: Path,
     minimal_openapi_spec: dict[str, Any],
 ) -> None:
@@ -384,19 +382,13 @@ def test_openapi_property_lazy_loads_with_detected_version(
     # Bypass auto-detect and directly set the detected version.
     client._detected_version = "24.7.1"
 
-    with patch(
-        "opnsense_openapi.client.base.find_best_matching_spec",
-        return_value=spec_file,
-    ):
-        wrapper_first = client.openapi
-        # Second access returns the same instance (cached).
-        wrapper_second = client.openapi
+    with patch("opnsense_openapi.client.base.resolve_validation_spec", return_value=spec_file):
+        endpoints = client.list_endpoints()
 
-    assert wrapper_first is wrapper_second
-    assert wrapper_first.api_spec["openapi"] == "3.0.3"
+    assert ("/api/core/firmware/info", "GET", "") in endpoints
 
 
-def test_openapi_property_uses_explicit_spec_version_over_detected(
+def test_spec_lookup_uses_explicit_spec_version_over_detected(
     tmp_path: Path,
     minimal_openapi_spec: dict[str, Any],
 ) -> None:
@@ -413,70 +405,33 @@ def test_openapi_property_uses_explicit_spec_version_over_detected(
     )
     client._detected_version = "should-be-ignored"
 
-    captured: dict[str, str] = {}
+    captured: list[str] = []
 
-    def fake_find(version: str) -> Path:
-        captured["version"] = version
+    def fake_resolve(version: str) -> Path:
+        captured.append(version)
         return spec_file
 
-    with patch(
-        "opnsense_openapi.client.base.find_best_matching_spec",
-        side_effect=fake_find,
-    ):
-        _ = client.openapi
+    with patch("opnsense_openapi.client.base.resolve_validation_spec", side_effect=fake_resolve):
+        client.list_endpoints()
+        client.list_endpoints()
 
-    assert captured["version"] == "24.7.1"
+    assert captured == ["24.7.1"]  # resolved once, then cached
 
 
-# ----------------------- list_endpoints / get_endpoint_info ------------------
-
-
-def test_list_endpoints_initializes_openapi(
+def test_describe_endpoint_defaults_to_get(
     tmp_path: Path, minimal_openapi_spec: dict[str, Any]
 ) -> None:
-    """``list_endpoints`` triggers the lazy ``openapi`` property load."""
+    """Omitting ``method`` describes the endpoint as a GET."""
     spec_file = tmp_path / "opnsense-24.7.1.json"
     spec_file.write_text(json.dumps(minimal_openapi_spec))
-
     client = OPNsenseClient(
-        base_url="https://opnsense.local",
-        api_key="key",
-        api_secret="secret",
-        spec_version="24.7.1",
-        auto_detect_version=False,
+        "https://opnsense.local", spec_version="24.7.1", auto_detect_version=False
     )
-    with patch(
-        "opnsense_openapi.client.base.find_best_matching_spec",
-        return_value=spec_file,
-    ):
-        endpoints = client.list_endpoints()
+    with patch("opnsense_openapi.client.base.resolve_validation_spec", return_value=spec_file):
+        info = client.describe_endpoint("/api/core/firmware/info")
 
-    assert len(endpoints) > 0
-    assert client._openapi is not None
-
-
-def test_get_endpoint_info_initializes_openapi(
-    tmp_path: Path, minimal_openapi_spec: dict[str, Any]
-) -> None:
-    """``get_endpoint_info`` triggers the lazy ``openapi`` property load."""
-    spec_file = tmp_path / "opnsense-24.7.1.json"
-    spec_file.write_text(json.dumps(minimal_openapi_spec))
-
-    client = OPNsenseClient(
-        base_url="https://opnsense.local",
-        api_key="key",
-        api_secret="secret",
-        spec_version="24.7.1",
-        auto_detect_version=False,
-    )
-    with patch(
-        "opnsense_openapi.client.base.find_best_matching_spec",
-        return_value=spec_file,
-    ):
-        info = client.get_endpoint_info("/api/firewall/alias/set", method="POST")
-
-    assert info["path"] == "/api/firewall/alias/set"
-    assert info["method"] == "POST"
+    assert info.method == "GET"
+    assert info.path == "/api/core/firmware/info"
 
 
 # ------------------------- close / context manager ---------------------------
@@ -933,21 +888,3 @@ def test_detect_version_product_without_version_key_is_skipped() -> None:
         client.detect_version()
 
     assert exc_info.value.response_text == ""
-
-
-# ------------------------------ get_endpoint_info ----------------------------
-
-
-def test_get_endpoint_info_defaults_to_get(
-    tmp_path: Path, minimal_openapi_spec: dict[str, Any]
-) -> None:
-    """Omitting ``method`` looks the endpoint up as a GET."""
-    spec_file = tmp_path / "opnsense-24.7.1.json"
-    spec_file.write_text(json.dumps(minimal_openapi_spec))
-    client = OPNsenseClient(
-        "https://opnsense.local", spec_version="24.7.1", auto_detect_version=False
-    )
-    with patch("opnsense_openapi.client.base.find_best_matching_spec", return_value=spec_file):
-        info = client.get_endpoint_info("/api/core/firmware/info")
-
-    assert info["method"] == "GET"

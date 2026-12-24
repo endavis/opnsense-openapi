@@ -1,4 +1,4 @@
-"""Tests for path parameter encoding in the client and ``APIWrapper``.
+"""Tests for path parameter encoding in the client.
 
 Each path parameter is sent as exactly one percent-encoded path segment.
 """
@@ -8,13 +8,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock
 
 import httpx
 import pytest
 
 from opnsense_openapi.client import OPNsenseClient, UnknownEndpointError
-from opnsense_openapi.openapi import APIWrapper
 from opnsense_openapi.utils import encode_endpoint_segments, encode_path_segment
 
 PREFIX = "/api/firewall/alias/getAliasUUID/"
@@ -155,33 +153,50 @@ def test_encode_endpoint_segments_orders_and_encodes() -> None:
     assert encode_endpoint_segments("m", "c", "x", ("a/b", 5)) == ["m", "c", "x", "a%2Fb", "5"]
 
 
-# ------------------------------- APIWrapper --------------------------------
+# ----------------------------- call_endpoint -------------------------------
 
 
-def _wrapper(tmp_path: Path) -> tuple[APIWrapper, MagicMock]:
+def _spec_client(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[OPNsenseClient, list[httpx.Request]]:
     spec: dict[str, Any] = {
         "openapi": "3.0.3",
-        "paths": {"/api/x/{uuid}": {"get": {"responses": {"200": {"description": "ok"}}}}},
+        "paths": {"/api/x/y/{uuid}": {"get": {"responses": {"200": {"description": "ok"}}}}},
     }
     spec_file = tmp_path / "spec.json"
     spec_file.write_text(json.dumps(spec))
-    session = MagicMock(spec=httpx.Client)
-    session.headers = {}
-    response = httpx.Response(200, json={"ok": True}, request=httpx.Request("GET", "https://x/"))
-    session.request.return_value = response
-    return APIWrapper(api_json_file=str(spec_file), base_url="https://x", session=session), session
+    monkeypatch.setattr(
+        "opnsense_openapi.client.base.resolve_validation_spec", lambda _version: spec_file
+    )
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json={"ok": True})
+
+    client = OPNsenseClient(
+        "https://x",
+        spec_version="26.1.6",
+        auto_detect_version=False,
+        transport=httpx.MockTransport(handler),
+    )
+    return client, requests
 
 
 @pytest.mark.parametrize(("value", "encoded"), ENCODING_CASES)
-def test_wrapper_encodes_path_params(tmp_path: Path, value: str, encoded: str) -> None:
-    wrapper, session = _wrapper(tmp_path)
-    wrapper.call_endpoint("/api/x/{uuid}", method="GET", path_params={"uuid": value})
-    assert session.request.call_args.args[1] == f"https://x/api/x/{encoded}"
+def test_call_endpoint_encodes_path_params(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str, encoded: str
+) -> None:
+    client, requests = _spec_client(tmp_path, monkeypatch)
+    client.call_endpoint("/api/x/y/{uuid}", "GET", path_params={"uuid": value})
+    assert requests[0].url.raw_path == f"/api/x/y/{encoded}".encode()
 
 
 @pytest.mark.parametrize("value", ["", ".", ".."])
-def test_wrapper_rejects_unusable_path_params(tmp_path: Path, value: str) -> None:
-    wrapper, session = _wrapper(tmp_path)
+def test_call_endpoint_rejects_unusable_path_params(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    client, requests = _spec_client(tmp_path, monkeypatch)
     with pytest.raises(ValueError, match="path parameter 'uuid'"):
-        wrapper.call_endpoint("/api/x/{uuid}", method="GET", path_params={"uuid": value})
-    session.request.assert_not_called()
+        client.call_endpoint("/api/x/y/{uuid}", "GET", path_params={"uuid": value})
+    assert requests == []

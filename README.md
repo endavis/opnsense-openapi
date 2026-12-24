@@ -8,13 +8,11 @@ This tool downloads OPNsense source code from GitHub, parses PHP controller file
 
 ## Features
 
-- **Version-agnostic API**: Auto-detects OPNsense version, no version-specific imports needed
-- **Auto-generation**: Automatically generates Python client on first use if spec exists
-- **Full type hints**: Generated code uses Python 3.12+ type annotations with Pydantic models
-- **OpenAPI-based**: Generates OpenAPI 3.0 specs from OPNsense PHP source code
-- **IDE support**: Complete autocomplete and type checking in modern IDEs
-- **Async support**: Built-in async/await support for all endpoints
-- **Battle-tested**: Uses openapi-python-client for reliable code generation
+- **One client**: `OPNsenseClient` is the only object that sends requests, on your own session, proxy, transport and auth
+- **Spec-driven calls**: list, describe and call any endpoint from the bundled spec of your OPNsense version
+- **Version-agnostic**: auto-detects the OPNsense version and picks the matching bundled spec
+- **OpenAPI-based**: generates OpenAPI 3.0 specs from OPNsense PHP source code
+- **Optional typed client**: `build-client` writes a typed package with the external `openapi-python-client`, into a directory you choose
 
 ## Installation
 
@@ -32,59 +30,60 @@ uv pip install -e ".[dev]"
 
 ## Quick Start
 
-### Complete Setup (Easiest)
-
-The fastest way to get started is using the `setup` command, which does everything in one step:
-
-```bash
-# Complete setup for OPNsense 25.7.6: download, generate spec, build client
-uv run opnsense-openapi setup 25.7.6
-```
-
-This command:
-1. Downloads OPNsense source code
-2. Generates OpenAPI specification
-3. Builds Python client
-
-### Use the API Client
+### Use the Client
 
 ```python
 import os
 from opnsense_openapi import OPNsenseClient
 
-# Initialize client with auto-detection
 client = OPNsenseClient(
-    base_url=os.getenv("OPNSENSE_URL"),
-    api_key=os.getenv("OPNSENSE_API_KEY"),
-    api_secret=os.getenv("OPNSENSE_API_SECRET"),
-    verify_ssl=False,
-    auto_detect_version=True,  # Automatically detect OPNsense version
+    base_url=os.environ["OPNSENSE_URL"],
+    api_key=os.environ["OPNSENSE_API_KEY"],
+    api_secret=os.environ["OPNSENSE_API_SECRET"],
+    auto_detect_version=True,  # picks the bundled spec for the firewall's version
 )
 
-# Access the API - automatically generates client if needed
-# If the OpenAPI spec exists but the Python client hasn't been generated yet,
-# it will be automatically generated on first access (takes ~2 minutes)
-api = client.api
+# Call by module, controller and command
+info = client.get("core", "firmware", "info")
 
-# Call any API function - no version-specific imports needed!
-info = api.core.firmware_info()
-aliases = api.firewall.alias_search_item()
-
-print(f"OPNsense version: {info.product_version}")
-print(f"Aliases: {aliases.rows if aliases else []}")
+# Or work from the spec
+client.list_endpoints()                         # [(path, METHOD, summary), ...]
+description = client.describe_endpoint("/api/firewall/alias/getItem/{uuid}")
+print(description.path_parameters, description.response_schema)
+client.call_endpoint(
+    "/api/firewall/alias/getItem/{uuid}",
+    path_params={"uuid": "..."},
+)
+client.call_endpoint(
+    "/api/firewall/alias/addItem",
+    "POST",
+    body={"alias": {"name": "web", "type": "host", "content": "192.0.2.1"}},
+    validate_body=True,
+)
 ```
 
-**Note:** The first time you access `client.api`, if the OpenAPI spec exists for your version, the Python client will be automatically generated. This takes about 2 minutes. Subsequent uses are instant.
+Every method uses the client's own session, so proxy, transport, auth and headers apply to all of them.
+See [Client Usage](docs/usage/generated-client.md) for the details and a migration table from the
+removed `client.api` and `client.openapi`.
 
-If you don't have the OpenAPI spec yet (because you skipped the `setup` command), you'll get a helpful error message with the exact commands to run:
+### Build a Typed Client (Optional)
+
+For a typed package with models, generate one into a directory you choose. The generator is an
+external tool, not a dependency:
+
 ```bash
-opnsense-openapi setup <version>
-# or step-by-step:
-opnsense-openapi download <version>
-opnsense-openapi generate <version>
+uv tool install "openapi-python-client>=0.28,<0.31"
+uv run opnsense-openapi build-client --version 26.7.11 --output ./opnsense-client
 ```
 
-See [Generated Client Usage](docs/usage/generated-client.md) for complete documentation.
+### Complete Setup
+
+`setup` downloads the OPNsense source, generates a fresh spec and builds a typed client from it,
+all under the output directory (default `./opnsense-client`, never inside the installed package):
+
+```bash
+uv run opnsense-openapi setup 25.7.6 --output ./opnsense-client
+```
 
 ### Accessing OPNsense Through an SSH Tunnel
 
@@ -134,25 +133,26 @@ client = OPNsenseClient(
 
 ## CLI Commands
 
-### Complete Setup (Recommended)
+### Complete Setup
 
 ```bash
 opnsense-openapi setup [VERSION] [OPTIONS]
 
 Options:
-  -o, --output PATH  Output directory for generated client
-  -c, --cache PATH   Cache directory for source files (default: tmp/opnsense_source)
-  --force            Re-download source even when cached
-  --meta TEXT        Meta type: none, poetry, setup, pdm, uv (default: setup)
-  --overwrite        Overwrite existing client directory
+  -o, --output PATH            Directory for the new spec and the client (default: ./opnsense-client)
+  -c, --cache PATH             Cache directory for source files (default: tmp/opnsense_source)
+  --force                      Re-download source even when cached
+  -m, --meta TEXT              Packaging metadata: none, poetry, setup, pdm, uv (default: none)
+  --overwrite                  Overwrite an existing client in the output directory
+  --allow-untested-generator   Only warn when openapi-python-client is outside the tested range
 ```
 
-**One command to do it all!** This convenience command runs all three steps:
+This convenience command runs all three steps:
 1. Downloads OPNsense source code
-2. Generates OpenAPI specification
-3. Builds Python client
+2. Generates an OpenAPI specification into `<output>/spec/`
+3. Builds a typed Python client from that spec into `<output>`
 
-Use this when setting up a new OPNsense version for the first time.
+It needs the external `openapi-python-client` and checks it before downloading anything.
 
 **Example:**
 ```bash
@@ -189,20 +189,21 @@ Generates an OpenAPI 3.0 specification from OPNsense controller source code. The
 ### Build Python Client (Optional)
 
 ```bash
-opnsense-openapi build-client [OPTIONS]
+opnsense-openapi build-client --output PATH [OPTIONS]
 
 Options:
-  -v, --version TEXT  OPNsense version (e.g., '25.7.6'). Auto-detects if not specified.
-  -o, --output PATH   Output directory for generated client
-  --meta TEXT         Meta type: none, poetry, setup, pdm, uv (default: setup)
-  --overwrite         Overwrite existing client directory
-  --no-auto-detect    Disable auto-detection (requires --version)
+  -o, --output PATH            Directory to write the client into (required; not inside this package)
+  -v, --version TEXT           OPNsense version (e.g., '25.7.6'). Auto-detects if not specified.
+  -m, --meta TEXT              Packaging metadata: none, poetry, setup, pdm, uv (default: none)
+  --overwrite                  Overwrite an existing client in the output directory
+  --no-auto-detect             Disable auto-detection (requires --version)
+  --allow-untested-generator   Only warn when openapi-python-client is outside the tested range
 ```
 
-**Note:** This command is **optional** because the Python client is automatically generated when you first access `client.api` if the OpenAPI spec exists. Only use this command if you want to:
-- Pre-generate the client before first use
-- Customize the generation options (meta type, output path)
-- Regenerate/overwrite an existing client
+Runs the external `openapi-python-client` (tested with `>=0.28,<0.31`) on the bundled spec that
+matches the version. The package is always named `opnsense_openapi_client`. With `--meta none`
+the package is `<output>/opnsense_openapi_client`; put `<output>` on `PYTHONPATH` to import it.
+On failure the generator's error output is shown.
 
 ### Diff Specs
 
@@ -282,9 +283,6 @@ just lint
 4. **Client** (`src/opnsense_openapi/client/`)
    - Base HTTP client with OPNsense authentication
    - Handles API key/secret via Basic Auth
-   - Auto-generates Python client on first use
-   - Provides version-agnostic API access
-
 ### How It Works
 
 **Quick Setup (Recommended):**
@@ -297,10 +295,7 @@ opnsense-openapi setup 25.7.6
 2. **Parse**: Scan `src/opnsense/mvc/app/controllers/OPNsense/*/Api/` for controllers
 3. **Extract**: Parse controller classes to find public `*Action()` methods
 4. **Generate Spec**: Create OpenAPI 3.0 specification from parsed controllers
-5. **Auto-Generate Client**: When accessing `client.api`, automatically generate Python client if spec exists
-6. **Use**: Call API methods with full type hints and IDE autocomplete
-
-The auto-generation step (5) happens seamlessly on first use. If the OpenAPI spec exists for your version, the Python client is generated automatically (takes ~2 minutes). Subsequent uses are instant.
+5. **Use**: Call `OPNsenseClient` with the bundled spec, or build a typed client with `build-client`
 
 ### URL Mapping
 
@@ -312,41 +307,25 @@ OPNsense API URLs follow the pattern:
 For example:
 - PHP: `OPNsense\Firewall\Api\AliasController::searchItemAction()`
 - URL: `/api/firewall/alias/searchItem`
-- Python: `api.firewall.alias_search_item()`
+- Python: `client.get("firewall", "alias", "searchItem")` or `client.call_endpoint("/api/firewall/alias/searchItem")`
 
-The version-agnostic wrapper automatically maps Python function names to API endpoints.
+## Example: Generated Client Structure
 
-## Example: Generated Code Structure
+`opnsense-openapi build-client --output ./out --version 25.7.6` (default `--meta none`) writes:
 
 ```
-src/opnsense_openapi/
-├── generated/
-│   └── v25_7_6/                    # Version-specific generated client
-│       └── opnsense_openapi_client/
-│           ├── __init__.py
-│           ├── client.py           # HTTP client
-│           ├── models/             # Response models
-│           └── api/                # API endpoints
-│               ├── core/           # Core module
-│               │   ├── core_firmware_info.py
-│               │   └── core_firmware_status.py
-│               └── firewall/       # Firewall module
-│                   ├── firewall_alias_search_item.py
-│                   └── firewall_alias_get_item.py
-└── client/
-    ├── base.py                     # OPNsenseClient with auto-detection
-    └── generated_api.py            # Version-agnostic wrapper
-
-# Users access via version-agnostic API:
-# api.core.firmware_info()
-# api.firewall.alias_search_item()
+out/
+└── opnsense_openapi_client/
+    ├── __init__.py
+    ├── client.py           # HTTP client
+    ├── models/             # Response models
+    └── api/                # API endpoints, one package per OPNsense module tag
 ```
 
 ## Limitations
 
 - Requires git to be installed for downloading OPNsense source
-- Requires `openapi-python-client` for auto-generating Python clients
-- First-time client generation takes ~2 minutes (subsequent uses are instant)
+- `build-client` and `setup` need the external `openapi-python-client` (`>=0.28,<0.31` is tested)
 - Some complex XML model definitions may not parse perfectly
 - Requires access to OPNsense instance for version auto-detection
 

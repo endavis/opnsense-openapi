@@ -11,11 +11,19 @@ from typing import Annotated, Literal
 
 import typer
 
-from . import __version__
-from .downloader import SourceDownloader
-
 # ENFORCE: Ensure your generator file is named 'generator.py'
 # or update this import to 'from .openapi_generator import OpenApiGenerator'
+from . import __version__, client_builder
+from .client_builder import (
+    DEFAULT_META,
+    META_TYPES,
+    BuildResult,
+    ClientBuildError,
+    check_generator_version,
+    find_generator,
+    read_generator_version,
+)
+from .downloader import SourceDownloader
 from .endpoints import _endpoint_module, diff_specs
 from .generator import OpenApiGenerator
 from .logging import LogLevel, setup_logging
@@ -315,8 +323,44 @@ def validate(
         raise typer.Exit(code=1)
 
 
+def _build_or_exit(
+    version_or_spec: str | Path,
+    output: Path,
+    meta: str,
+    overwrite: bool,
+    allow_untested_generator: bool,
+) -> BuildResult:
+    """Run :func:`build_client`, printing its error and exiting 1 on failure."""
+    try:
+        return client_builder.build_client(
+            version_or_spec,
+            output,
+            meta=meta,
+            overwrite=overwrite,
+            allow_untested_generator=allow_untested_generator,
+        )
+    except ClientBuildError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+
+
+def _print_client_usage(result: BuildResult) -> None:
+    """Tell the user how to import the generated client."""
+    typer.echo(f"Client written to {result.project_dir} (spec {result.spec_version}).")
+    typer.echo(f"Add {result.import_root} to PYTHONPATH (or install it), then:")
+    typer.echo("  import opnsense_openapi_client")
+
+
 @app.command(name="build-client")
 def build_client(
+    output: Annotated[
+        Path,
+        typer.Option(
+            "--output",
+            "-o",
+            help="Directory to write the client into (not inside this package).",
+        ),
+    ],
     version: Annotated[
         str | None,
         typer.Option(
@@ -325,43 +369,31 @@ def build_client(
             help="OPNsense version (e.g., '25.7.6'). Auto-detects if not specified.",
         ),
     ] = None,
-    output: Annotated[
-        Path | None,
-        typer.Option(
-            "--output",
-            "-o",
-            help="Output directory for the generated client package.",
-        ),
-    ] = None,
     meta: Annotated[
         str,
         typer.Option(
             "--meta",
             "-m",
-            help="Meta type for the generated client (none, poetry, hatch, setuptools).",
+            help=f"Packaging metadata to generate: {', '.join(META_TYPES)}.",
         ),
-    ] = "hatch",
+    ] = DEFAULT_META,
     overwrite: Annotated[
         bool,
-        typer.Option("--overwrite", help="Overwrite existing client directory."),
+        typer.Option("--overwrite", help="Overwrite an existing client in the output directory."),
     ] = False,
     no_auto_detect: Annotated[
         bool,
         typer.Option("--no-auto-detect", help="Disable auto-detection (requires --version)"),
     ] = False,
+    allow_untested_generator: Annotated[
+        bool,
+        typer.Option(
+            "--allow-untested-generator",
+            help="Only warn when openapi-python-client is outside the tested version range.",
+        ),
+    ] = False,
 ) -> None:
-    """Generate a Python client library from the OpenAPI spec using openapi-python-client."""
-    import shutil
-    import subprocess  # nosec B404  # invoked only via shutil.which-validated entry point
-
-    # Check if openapi-python-client is installed
-    if not shutil.which("openapi-python-client"):
-        typer.secho(
-            "Error: 'openapi-python-client' not found in PATH.", fg=typer.colors.RED, err=True
-        )
-        typer.echo("Install it with: uv tool install openapi-python-client")
-        raise typer.Exit(code=1)
-
+    """Generate a typed client package with the external openapi-python-client."""
     # Determine version
     version_to_use = version
     if not version and not no_auto_detect:
@@ -384,71 +416,29 @@ def build_client(
         )
         raise typer.Exit(code=1)
 
-    # Find spec
-    try:
-        spec_path = find_best_matching_spec(version_to_use)
-        typer.echo(f"Using spec file: {spec_path}")
-    except InvalidVersionError as exc:
-        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=1) from exc
-    except FileNotFoundError:
-        typer.secho(
-            f"Error: No spec found for {version_to_use}. Run 'generate' first.",
-            fg=typer.colors.RED,
-            err=True,
-        )
-        raise typer.Exit(code=1)
-
-    # Determine output path
-    if output:
-        output_path = output
-    else:
-        # Default: src/opnsense_openapi/generated/v{version_clean}
-        version_clean = version_to_use.replace(".", "_")
-        output_path = Path(__file__).parent / "generated" / f"v{version_clean}"
-
-    typer.echo(f"Generating client in: {output_path}")
-
-    # Construct command
-    cmd = [
-        "openapi-python-client",
-        "generate",
-        "--path",
-        str(spec_path),
-        "--output-path",
-        str(output_path),
-        "--meta",
-        meta,
-    ]
-
-    if overwrite:
-        cmd.append("--overwrite")
-
-    # Execute
-    try:
-        subprocess.check_call(cmd)
-        typer.secho(
-            f"✓ Client generated successfully for OPNsense {version_to_use}", fg=typer.colors.GREEN
-        )
-    except subprocess.CalledProcessError as e:
-        typer.secho(f"Error generating client: {e}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=1)
+    result = _build_or_exit(version_to_use, output, meta, overwrite, allow_untested_generator)
+    typer.secho(
+        f"Client generated for OPNsense {version_to_use} with openapi-python-client "
+        f"{result.generator_version}",
+        fg=typer.colors.GREEN,
+    )
+    _print_client_usage(result)
 
 
 @app.command()
 def setup(
     version: Annotated[str, typer.Argument(help="OPNsense release tag, e.g. 24.7")],
     output: Annotated[
-        Path | None,
+        Path,
         typer.Option(
             "--output",
             "-o",
             help=(
-                "Output directory for generated client "
-                "(defaults to src/opnsense_openapi/generated/v{version})."
+                "Directory for the new spec and the generated client "
+                "(not inside this package; default ./opnsense-client)."
             ),
         ),
-    ] = None,
+    ] = Path("opnsense-client"),
     cache: Annotated[
         Path | None,
         typer.Option(
@@ -466,39 +456,44 @@ def setup(
         typer.Option(
             "--meta",
             "-m",
-            help="Meta type for the generated client (none, poetry, setup, pdm, uv).",
+            help=f"Packaging metadata to generate: {', '.join(META_TYPES)}.",
         ),
-    ] = "setup",
+    ] = DEFAULT_META,
     overwrite: Annotated[
         bool,
-        typer.Option("--overwrite", help="Overwrite existing client directory."),
+        typer.Option("--overwrite", help="Overwrite an existing client in the output directory."),
+    ] = False,
+    allow_untested_generator: Annotated[
+        bool,
+        typer.Option(
+            "--allow-untested-generator",
+            help="Only warn when openapi-python-client is outside the tested version range.",
+        ),
     ] = False,
 ) -> None:
-    """Complete setup: download source, generate spec, and build Python client.
+    """Download the source, generate a spec and build a typed client from it.
 
-    This is a convenience command that runs all three steps:
+    The new spec is written to ``<output>/spec/`` and the client next to it; nothing is
+    written into the installed package. Steps:
     1. opnsense-openapi download {version}
-    2. opnsense-openapi generate {version}
-    3. opnsense-openapi build-client --version {version}
-
-    Use this when setting up a new OPNsense version for the first time.
+    2. opnsense-openapi generate {version} --output <output>/spec
+    3. opnsense-openapi build-client --version {version} --output <output>
     """
-    import shutil
-    import subprocess  # nosec B404  # invoked only via shutil.which-validated entry point
-
     version = _release_version_or_exit(version)
     typer.echo("=" * 70)
     typer.echo(f"Setting up OPNsense {version}")
     typer.echo("=" * 70)
     typer.echo()
 
-    # Check if openapi-python-client is installed
-    if not shutil.which("openapi-python-client"):
-        typer.secho(
-            "Error: 'openapi-python-client' not found in PATH.", fg=typer.colors.RED, err=True
+    # Fail before the download when the generator cannot run.
+    try:
+        executable = find_generator()
+        check_generator_version(
+            read_generator_version(executable), allow_untested=allow_untested_generator
         )
-        typer.echo("Install it with: uv tool install openapi-python-client")
-        raise typer.Exit(code=1)
+    except ClientBuildError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
 
     # Step 1: Download source
     typer.echo(f"[1/3] Downloading OPNsense {version} source...")
@@ -513,15 +508,15 @@ def setup(
 
     # Step 2: Generate OpenAPI spec
     typer.echo("[2/3] Generating OpenAPI specification...")
-    output_dir = Path(__file__).parent / "specs"
-    output_dir.mkdir(parents=True, exist_ok=True)
+    spec_dir = output / "spec"
+    spec_dir.mkdir(parents=True, exist_ok=True)
 
     models_path = controllers_path.parent.parent / "models"
     parser = ControllerParser()
     controllers = parser.parse_directory(controllers_path)
     typer.echo(f"  Found {len(controllers)} controllers")
 
-    generator = OpenApiGenerator(output_dir)
+    generator = OpenApiGenerator(spec_dir)
     valid_models_path = models_path if models_path.exists() else None
 
     if valid_models_path:
@@ -538,49 +533,14 @@ def setup(
 
     # Step 3: Build Python client
     typer.echo("[3/3] Building Python client...")
-
-    # Determine output path
-    if output:
-        output_path = output
-    else:
-        version_clean = version.replace(".", "_")
-        output_path = Path(__file__).parent / "generated" / f"v{version_clean}"
-
-    typer.echo(f"  Output: {output_path}")
-
-    # Construct command
-    cmd = [
-        "openapi-python-client",
-        "generate",
-        "--path",
-        str(output_file),
-        "--output-path",
-        str(output_path),
-        "--meta",
-        meta,
-    ]
-
-    if overwrite:
-        cmd.append("--overwrite")
-
-    # Execute
-    try:
-        subprocess.check_call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        typer.secho("  ✓ Client generated successfully", fg=typer.colors.GREEN)
-    except subprocess.CalledProcessError as e:
-        typer.secho(f"  ✗ Error generating client: {e}", fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=1)
-
+    result = _build_or_exit(output_file, output, meta, overwrite, allow_untested_generator)
+    typer.secho("  ✓ Client generated successfully", fg=typer.colors.GREEN)
     typer.echo()
     typer.echo("=" * 70)
     typer.secho(f"✓ Setup complete for OPNsense {version}!", fg=typer.colors.GREEN, bold=True)
     typer.echo("=" * 70)
     typer.echo()
-    typer.echo("You can now use the client:")
-    typer.echo()
-    typer.echo("  from opnsense_openapi import OPNsenseClient")
-    typer.echo("  client = OPNsenseClient(...)")
-    typer.echo("  api = client.api")
+    _print_client_usage(result)
 
 
 @app.command(name="serve-docs")

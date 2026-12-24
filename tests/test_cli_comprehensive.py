@@ -1,6 +1,5 @@
 """Comprehensive tests for the CLI."""
 
-import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -9,6 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from opnsense_openapi.cli import app
+from opnsense_openapi.client_builder import BuildResult, ClientBuildError
 
 runner = CliRunner()
 
@@ -220,148 +220,105 @@ def test_validate_failure_count(
 # === Build Client Command Tests ===
 
 
-@patch("shutil.which")
-def test_build_client_tool_missing(mock_which: MagicMock) -> None:
-    """Test error when openapi-python-client is missing."""
-    mock_which.return_value = None
+def _built(tmp_path: Path) -> BuildResult:
+    return BuildResult(
+        spec_path=Path("opnsense-25.7.6.json"),
+        spec_version="25.7.6",
+        generator_version="0.29.1",
+        project_dir=tmp_path / "opnsense_openapi_client",
+        import_root=tmp_path,
+    )
+
+
+@pytest.fixture
+def mock_build() -> Iterator[MagicMock]:
+    with patch("opnsense_openapi.client_builder.build_client") as mock:
+        yield mock
+
+
+def test_build_client_requires_output() -> None:
+    """The output directory has no default for build-client."""
     result = runner.invoke(app, ["build-client", "--version", "25.7.6"])
-    assert result.exit_code == 1
-    assert "'openapi-python-client' not found" in result.stderr
+    assert result.exit_code == 2
 
 
-@patch("shutil.which")
-@patch("subprocess.check_call")
-def test_build_client_success(
-    mock_call: MagicMock, mock_which: MagicMock, mock_find_spec: MagicMock
-) -> None:
-    """Test successful client build."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
-    mock_find_spec.return_value = Path("spec.json")
+def test_build_client_success(mock_build: MagicMock, tmp_path: Path) -> None:
+    """A successful build reports where the client is and how to import it."""
+    mock_build.return_value = _built(tmp_path)
 
-    result = runner.invoke(app, ["build-client", "--version", "25.7.6"])
+    result = runner.invoke(app, ["build-client", "--version", "25.7.6", "-o", str(tmp_path)])
 
     assert result.exit_code == 0
-    assert "Client generated successfully" in result.stdout
-    mock_call.assert_called_once()
+    assert "import opnsense_openapi_client" in result.stdout
+    assert str(tmp_path) in result.stdout
+    args, kwargs = mock_build.call_args
+    assert args == ("25.7.6", tmp_path)
+    assert kwargs == {"meta": "none", "overwrite": False, "allow_untested_generator": False}
 
 
-@patch("shutil.which")
-@patch("subprocess.check_call")
-def test_build_client_failure(
-    mock_call: MagicMock, mock_which: MagicMock, mock_find_spec: MagicMock
-) -> None:
-    """Test failure during subprocess execution."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
-    mock_find_spec.return_value = Path("spec.json")
-    mock_call.side_effect = subprocess.CalledProcessError(1, "cmd")
+def test_build_client_failure_shows_generator_error(mock_build: MagicMock, tmp_path: Path) -> None:
+    """A failing generator exits 1 and its error output reaches the user."""
+    mock_build.side_effect = ClientBuildError("generator failed\nboom on stderr")
 
-    result = runner.invoke(app, ["build-client", "--version", "25.7.6"])
+    result = runner.invoke(app, ["build-client", "--version", "25.7.6", "-o", str(tmp_path)])
 
     assert result.exit_code == 1
-    assert "Error generating client" in result.stderr
+    assert "boom on stderr" in result.stderr
 
 
-# === Build Client: install hint, auto-detect, overwrite, no version ===
+def test_build_client_passes_options(mock_build: MagicMock, tmp_path: Path) -> None:
+    """--meta, --overwrite and --allow-untested-generator reach the helper."""
+    mock_build.return_value = _built(tmp_path)
+
+    result = runner.invoke(
+        app,
+        [
+            "build-client",
+            "-v",
+            "25.7.6",
+            "-o",
+            str(tmp_path),
+            "--meta",
+            "uv",
+            "--overwrite",
+            "--allow-untested-generator",
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert mock_build.call_args.kwargs == {
+        "meta": "uv",
+        "overwrite": True,
+        "allow_untested_generator": True,
+    }
 
 
-@patch("shutil.which")
-def test_build_client_install_hint_emitted(mock_which: MagicMock) -> None:
-    """Missing openapi-python-client tool emits the install hint (cli.py:344)."""
-    mock_which.return_value = None
-
-    result = runner.invoke(app, ["build-client", "--version", "25.7.6"])
-
-    assert result.exit_code == 1
-    # Stderr carries the secho error; stdout carries the typer.echo install hint.
-    assert "uv tool install openapi-python-client" in result.stdout
-
-
-@patch("shutil.which")
-@patch("subprocess.check_call")
 @patch("opnsense_openapi.client.OPNsenseClient")
 def test_build_client_auto_detects_version(
-    mock_client_cls: MagicMock,
-    mock_call: MagicMock,
-    mock_which: MagicMock,
-    mock_find_spec: MagicMock,
+    mock_client_cls: MagicMock, mock_build: MagicMock, tmp_path: Path
 ) -> None:
     """build-client without --version uses OPNsenseClient auto-detect."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
-    mock_find_spec.return_value = Path("spec.json")
+    mock_build.return_value = _built(tmp_path)
     mock_client_cls.return_value._detected_version = "24.7.5"
 
-    result = runner.invoke(app, ["build-client"])
+    result = runner.invoke(app, ["build-client", "-o", str(tmp_path)])
 
     assert result.exit_code == 0
-    # The detected version should appear in output and used for spec lookup.
-    assert "24.7.5" in result.stdout
-    mock_find_spec.assert_called_once_with("24.7.5")
+    assert mock_build.call_args.args[0] == "24.7.5"
 
 
-@patch("shutil.which")
-@patch("subprocess.check_call")
 @patch("opnsense_openapi.client.OPNsenseClient")
 def test_build_client_auto_detect_failure_then_no_version(
-    mock_client_cls: MagicMock,
-    mock_call: MagicMock,
-    mock_which: MagicMock,
+    mock_client_cls: MagicMock, mock_build: MagicMock, tmp_path: Path
 ) -> None:
     """If auto-detect raises and no --version is given, command exits with hint."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
     mock_client_cls.side_effect = Exception("network down")
 
-    result = runner.invoke(app, ["build-client"])
+    result = runner.invoke(app, ["build-client", "-o", str(tmp_path)])
 
     assert result.exit_code == 1
     assert "Please specify --version" in result.stderr
-
-
-@patch("shutil.which")
-@patch("subprocess.check_call")
-def test_build_client_no_spec_found(
-    mock_call: MagicMock, mock_which: MagicMock, mock_find_spec: MagicMock
-) -> None:
-    """build-client surfaces 'No spec found' when find_best_matching_spec raises."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
-    mock_find_spec.side_effect = FileNotFoundError
-
-    result = runner.invoke(app, ["build-client", "--version", "25.7.6"])
-
-    assert result.exit_code == 1
-    assert "No spec found" in result.stderr
-
-
-@patch("shutil.which")
-@patch("subprocess.check_call")
-def test_build_client_overwrite_passes_flag(
-    mock_call: MagicMock, mock_which: MagicMock, mock_find_spec: MagicMock
-) -> None:
-    """--overwrite must propagate to the openapi-python-client subprocess command."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
-    mock_find_spec.return_value = Path("spec.json")
-
-    result = runner.invoke(app, ["build-client", "--version", "25.7.6", "--overwrite"])
-
-    assert result.exit_code == 0
-    cmd = mock_call.call_args.args[0]
-    assert "--overwrite" in cmd
-
-
-@patch("shutil.which")
-@patch("subprocess.check_call")
-def test_build_client_custom_output_path(
-    mock_call: MagicMock, mock_which: MagicMock, mock_find_spec: MagicMock, tmp_path: Path
-) -> None:
-    """When --output is provided, the explicit path is used (skips default-version dir branch)."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
-    mock_find_spec.return_value = Path("spec.json")
-    custom = tmp_path / "client_out"
-
-    result = runner.invoke(app, ["build-client", "--version", "25.7.6", "--output", str(custom)])
-
-    assert result.exit_code == 0
-    cmd = mock_call.call_args.args[0]
-    assert str(custom) in cmd
+    mock_build.assert_not_called()
 
 
 # === Validate: spec-found / detected-version branches ===
@@ -459,28 +416,39 @@ def test_validate_long_path_is_truncated(
 # === Setup Command Tests (3-step orchestration) ===
 
 
-@patch("shutil.which")
-@patch("subprocess.check_call")
+@pytest.fixture
+def generator_ok() -> Iterator[None]:
+    """Pretend the generator is installed at a tested version."""
+    with (
+        patch("opnsense_openapi.cli.find_generator", return_value="/usr/bin/gen"),
+        patch("opnsense_openapi.cli.read_generator_version", return_value="0.29.1"),
+    ):
+        yield
+
+
+@pytest.fixture
+def setup_mocks(
+    mock_downloader: MagicMock, mock_parser: MagicMock, mock_generator: MagicMock
+) -> None:
+    mock_downloader.return_value.download.return_value = Path(
+        "/tmp/source/src/opnsense/mvc/app/controllers"
+    )
+    mock_parser.return_value.parse_directory.return_value = [MagicMock()]
+    mock_generator.return_value.generate.return_value = Path("/tmp/spec.json")
+
+
+@pytest.mark.usefixtures("generator_ok", "setup_mocks")
 def test_setup_success(
-    mock_call: MagicMock,
-    mock_which: MagicMock,
+    mock_build: MagicMock,
     mock_downloader: MagicMock,
     mock_parser: MagicMock,
     mock_generator: MagicMock,
+    tmp_path: Path,
 ) -> None:
     """Full setup orchestration: download -> generate -> build-client."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
+    mock_build.return_value = _built(tmp_path)
 
-    dl = mock_downloader.return_value
-    dl.download.return_value = Path("/tmp/source/src/opnsense/mvc/app/controllers")
-
-    parser_inst = mock_parser.return_value
-    parser_inst.parse_directory.return_value = [MagicMock()]
-
-    gen_inst = mock_generator.return_value
-    gen_inst.generate.return_value = Path("/tmp/spec.json")
-
-    result = runner.invoke(app, ["setup", "25.7.6"])
+    result = runner.invoke(app, ["setup", "25.7.6", "--output", str(tmp_path)])
 
     assert result.exit_code == 0
     # All three orchestration banners should fire.
@@ -488,27 +456,49 @@ def test_setup_success(
     assert "[2/3]" in result.stdout
     assert "[3/3]" in result.stdout
     assert "Setup complete" in result.stdout
-    dl.download.assert_called_once()
-    parser_inst.parse_directory.assert_called_once()
-    gen_inst.generate.assert_called_once()
-    mock_call.assert_called_once()
+    mock_downloader.return_value.download.assert_called_once()
+    mock_parser.return_value.parse_directory.assert_called_once()
+    mock_generator.assert_called_once_with(tmp_path / "spec")
+    mock_generator.return_value.generate.assert_called_once()
+    # The client is built from the spec that was just generated, not from the package.
+    assert mock_build.call_args.args == (Path("/tmp/spec.json"), tmp_path)
 
 
-@patch("shutil.which")
-def test_setup_missing_openapi_python_client(mock_which: MagicMock) -> None:
-    """setup early-exits with install hint when openapi-python-client is absent."""
-    mock_which.return_value = None
+@pytest.mark.usefixtures("generator_ok", "setup_mocks")
+def test_setup_default_output_is_under_the_current_directory(mock_build: MagicMock) -> None:
+    mock_build.return_value = _built(Path("opnsense-client"))
 
     result = runner.invoke(app, ["setup", "25.7.6"])
 
+    assert result.exit_code == 0
+    assert mock_build.call_args.args[1] == Path("opnsense-client")
+
+
+def test_setup_missing_generator_stops_before_download(mock_downloader: MagicMock) -> None:
+    """setup exits with the install hint, before downloading anything."""
+    with patch("shutil.which", return_value=None):
+        result = runner.invoke(app, ["setup", "25.7.6"])
+
     assert result.exit_code == 1
-    assert "uv tool install openapi-python-client" in result.stdout
+    assert "uv tool install" in result.stderr
+    mock_downloader.return_value.download.assert_not_called()
 
 
-@patch("shutil.which")
-def test_setup_download_failure(mock_which: MagicMock, mock_downloader: MagicMock) -> None:
+def test_setup_untested_generator_stops_before_download(mock_downloader: MagicMock) -> None:
+    with (
+        patch("opnsense_openapi.cli.find_generator", return_value="/usr/bin/gen"),
+        patch("opnsense_openapi.cli.read_generator_version", return_value="0.1.0"),
+    ):
+        result = runner.invoke(app, ["setup", "25.7.6"])
+
+    assert result.exit_code == 1
+    assert "outside the tested range" in result.stderr
+    mock_downloader.return_value.download.assert_not_called()
+
+
+@pytest.mark.usefixtures("generator_ok")
+def test_setup_download_failure(mock_downloader: MagicMock) -> None:
     """setup propagates a RuntimeError from the downloader as exit code 1."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
     mock_downloader.return_value.download.side_effect = RuntimeError("git failure")
 
     result = runner.invoke(app, ["setup", "25.7.6"])
@@ -517,76 +507,29 @@ def test_setup_download_failure(mock_which: MagicMock, mock_downloader: MagicMoc
     assert "git failure" in result.stderr
 
 
-@patch("shutil.which")
-@patch("subprocess.check_call")
-def test_setup_build_client_subprocess_failure(
-    mock_call: MagicMock,
-    mock_which: MagicMock,
-    mock_downloader: MagicMock,
-    mock_parser: MagicMock,
-    mock_generator: MagicMock,
-) -> None:
-    """setup surfaces subprocess.CalledProcessError from the build-client step."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
-
-    dl = mock_downloader.return_value
-    dl.download.return_value = Path("/tmp/source/src/opnsense/mvc/app/controllers")
-
-    mock_parser.return_value.parse_directory.return_value = [MagicMock()]
-    mock_generator.return_value.generate.return_value = Path("/tmp/spec.json")
-    mock_call.side_effect = subprocess.CalledProcessError(1, "openapi-python-client")
+@pytest.mark.usefixtures("generator_ok", "setup_mocks")
+def test_setup_build_failure_shows_generator_error(mock_build: MagicMock) -> None:
+    """setup surfaces a failing generator with its error output."""
+    mock_build.side_effect = ClientBuildError("generator failed\nboom on stderr")
 
     result = runner.invoke(app, ["setup", "25.7.6"])
 
     assert result.exit_code == 1
-    assert "Error generating client" in result.stderr
+    assert "boom on stderr" in result.stderr
 
 
-@patch("shutil.which")
-@patch("subprocess.check_call")
-def test_setup_overwrite_flag_propagates(
-    mock_call: MagicMock,
-    mock_which: MagicMock,
-    mock_downloader: MagicMock,
-    mock_parser: MagicMock,
-    mock_generator: MagicMock,
-) -> None:
-    """setup --overwrite must reach the openapi-python-client subprocess command."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
-    mock_downloader.return_value.download.return_value = Path(
-        "/tmp/source/src/opnsense/mvc/app/controllers"
+@pytest.mark.usefixtures("generator_ok", "setup_mocks")
+def test_setup_options_reach_the_helper(mock_build: MagicMock, tmp_path: Path) -> None:
+    mock_build.return_value = _built(tmp_path)
+
+    result = runner.invoke(
+        app,
+        ["setup", "25.7.6", "--overwrite", "--meta", "uv", "--allow-untested-generator"],
     )
-    mock_parser.return_value.parse_directory.return_value = [MagicMock()]
-    mock_generator.return_value.generate.return_value = Path("/tmp/spec.json")
-
-    result = runner.invoke(app, ["setup", "25.7.6", "--overwrite"])
 
     assert result.exit_code == 0
-    cmd = mock_call.call_args.args[0]
-    assert "--overwrite" in cmd
-
-
-@patch("shutil.which")
-@patch("subprocess.check_call")
-def test_setup_custom_output_path(
-    mock_call: MagicMock,
-    mock_which: MagicMock,
-    mock_downloader: MagicMock,
-    mock_parser: MagicMock,
-    mock_generator: MagicMock,
-    tmp_path: Path,
-) -> None:
-    """setup --output overrides the default version-derived output directory."""
-    mock_which.return_value = "/usr/bin/openapi-python-client"
-    mock_downloader.return_value.download.return_value = Path(
-        "/tmp/source/src/opnsense/mvc/app/controllers"
-    )
-    mock_parser.return_value.parse_directory.return_value = [MagicMock()]
-    mock_generator.return_value.generate.return_value = Path("/tmp/spec.json")
-
-    custom = tmp_path / "out_dir"
-    result = runner.invoke(app, ["setup", "25.7.6", "--output", str(custom)])
-
-    assert result.exit_code == 0
-    cmd = mock_call.call_args.args[0]
-    assert str(custom) in cmd
+    assert mock_build.call_args.kwargs == {
+        "meta": "uv",
+        "overwrite": True,
+        "allow_untested_generator": True,
+    }

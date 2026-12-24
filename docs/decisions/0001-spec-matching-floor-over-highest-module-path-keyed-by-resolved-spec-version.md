@@ -1,6 +1,6 @@
 ---
 title: "ADR-0001: Spec matching: floor over highest, module path keyed by resolved spec version"
-description: "Match a requested OPNsense version to the highest bundled spec at or below it, and key the generated-client module by the resolved spec version"
+description: "Match a requested OPNsense version to the highest bundled spec at or below it; the generated-client module path half is superseded by ADR-0006"
 audience:
   - contributors
 tags:
@@ -11,17 +11,20 @@ tags:
 
 ## Status
 
-Accepted
+Accepted. The generated-client module path half of the decision was superseded by
+[ADR-0006](0006-opnsenseclient-is-the-only-client-typed-clients-are-built-on-request.md): the
+client no longer generates code into the package, so there is no module path to key. Floor
+matching, the cross-series rule and the suffix handling stay in force.
 
 ## Decision
 
 `find_best_matching_spec(version)` defaults to **floor** matching: when no
 exact spec is committed, return the highest spec at or below the
-requested version, not the highest spec sharing `major.minor`. The
-generated-client module directory is keyed off the *resolved* spec
-version, not the raw user-supplied version, so security-patch revisions
-of the same release (`26.1.6`, `26.1.6_2`, ...) share a single generated
-client.
+requested version, not the highest spec sharing `major.minor`. *(Superseded by ADR-0006: the generated-client module
+directory, keyed off the resolved spec version, no longer exists. The
+resolved spec version is still what `build-client` builds from, so
+security-patch revisions of the same release (`26.1.6`, `26.1.6_2`, ...)
+share one client.)*
 
 The legacy "highest" behavior remains available via
 `find_best_matching_spec(version, mode="highest")` for callers that
@@ -56,14 +59,10 @@ box drove this decision:
    reshape endpoints, so the floor spec may list an endpoint the box no
    longer has. Only a spec for the exact version is exact.
 
-2. **Module-path churn across security patches.** The auto-generator
-   keyed its output directory off `version.replace(".", "_")`, so each
-   security-patch boot (`26.1.6_1`, `26.1.6_2`, ...) wrote a fresh
-   `generated/v26_1_6_N/` even though the resolver mapped them all to
-   `opnsense-26.1.6.json`. Codegen ran on every boot. Keying the module
-   directory off the resolved spec version (which strips the `_N`
-   suffix) collapses these to a single `generated/v26_1_6/` and the
-   second boot is a no-op.
+2. **Module-path churn across security patches.** *(Historical: the auto-generator
+   keyed its output directory off the raw version, so each security-patch boot wrote a fresh
+   `generated/v26_1_6_N/`. Keying it off the resolved spec version fixed that. ADR-0006 removed
+   runtime generation, so the problem and its fix no longer exist.)*
 
 The default flip is a deliberate breaking change: callers requesting a
 non-exact version receive a different spec than before. The PR
@@ -74,9 +73,8 @@ description and changelog flag it explicitly.
 - **Breaking change.** `find_best_matching_spec("25.7.5")` against
   `[25.7.4, 25.7.6, 25.7.7]` now returns `25.7.4`, not `25.7.7`. Callers
   that need the old behavior must opt in with `mode="highest"`.
-- **Stable generated-client paths.** A `26.1.6_2` box and a `26.1.6_3`
-  box share a single `generated/v26_1_6/` directory. Old per-revision
-  directories (`v26_1_6_2/`) are not auto-deleted; they sit unused.
+- **Stable spec choice across patches.** A `26.1.6_2` box and a `26.1.6_3`
+  box use the same spec, and `build-client` builds the same client for both.
 - **Floor failure raises.** If no committed spec is at or below the
   requested version in any series, `find_best_matching_spec` raises
   `FileNotFoundError` rather than silently returning a spec above the box.
@@ -89,6 +87,7 @@ description and changelog flag it explicitly.
 
 - Issue #34 — refactor: stabilize generated-client module path across
   patch revisions; add closest-floor spec matching
+- Issue #285 — refactor: make OPNsenseClient the only client (supersedes the module-path half; see ADR-0006)
 - Issue #283 — fix: handle release-candidate version strings and unbundled
   series the same way everywhere
 - Issue #278 — fix: resolve a pN hotfix version such as 26.7.11p3
@@ -99,5 +98,5 @@ description and changelog flag it explicitly.
   end-user explanation of the matching rule and the `_N` suffix policy.
 - `src/opnsense_openapi/specs.py` — `find_best_matching_spec`,
   `_version_key`, `version_from_spec_path`.
-- `src/opnsense_openapi/client/base.py` — `_resolved_module_dir`,
-  `_auto_generate_client`, `OPNsenseClient.api`.
+- `src/opnsense_openapi/client_builder.py` — `build_client`, which builds from the
+  resolved spec.

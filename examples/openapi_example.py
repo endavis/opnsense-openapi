@@ -1,7 +1,7 @@
 """Example usage of OpenAPI integration with OPNsense client.
 
 This example demonstrates how to use the integrated OpenAPI features
-to discover and introspect API endpoints.
+to discover, describe and call API endpoints.
 
 Prerequisites:
 1. Set environment variables or update the credentials below
@@ -10,7 +10,7 @@ Prerequisites:
 
 import os
 
-from opnsense_api.client import OPNsenseClient
+from opnsense_openapi import OPNsenseClient
 
 
 def main() -> None:
@@ -72,33 +72,30 @@ def main() -> None:
         # Pick a common endpoint to inspect
         if firewall_endpoints:
             example_path, example_method, _ = firewall_endpoints[0]
-            info = client.get_endpoint_info(example_path, example_method)
+            info = client.describe_endpoint(example_path, example_method)
 
-            print(f"Endpoint: {example_method} {info['path']}")
-            print(f"Summary: {info.get('summary', 'N/A')}")
+            print(f"Endpoint: {info.method} {info.path}")
+            print(f"Summary: {info.summary or 'N/A'}")
 
-            if info["path_params"]:
-                print("\nPath Parameters:")
-                for param in info["path_params"]:
-                    req = "required" if param["required"] else "optional"
-                    print(f"  - {param['name']} ({param['type']}, {req})")
+            for title, parameters in (
+                ("Path Parameters", info.path_parameters),
+                ("Query Parameters", info.query_parameters),
+            ):
+                if parameters:
+                    print(f"\n{title}:")
+                    for param in parameters:
+                        req = "required" if param.required else "optional"
+                        kind = (param.schema or {}).get("type")
+                        print(f"  - {param.name} ({kind}, {req})")
 
-            if info["query_params"]:
-                print("\nQuery Parameters:")
-                for param in info["query_params"]:
-                    req = "required" if param["required"] else "optional"
-                    print(f"  - {param['name']} ({param['type']}, {req})")
+            if info.request_schema:
+                print("\nRequest body schema:")
+                print(f"  {info.request_schema}")
 
-            if info.get("body_sample"):
-                print("\nExample Request Body:")
-                print(f"  {info['body_sample']}")
-
-        # Example 4: Access the underlying OpenAPI wrapper
-        print("\n=== Direct OpenAPI Access ===")
-        openapi = client.openapi
-        print(f"OpenAPI wrapper initialized: {openapi is not None}")
-        print(f"Base URL: {openapi.base_url}")
-        print("Spec file loaded: Yes")
+        # Example 4: Call an endpoint from the spec on the client's own session
+        print("\n=== Calling an Endpoint ===")
+        result = client.call_endpoint("/api/core/firmware/info")
+        print(f"Response keys: {sorted(result)[:5]}")
 
     except Exception as e:
         print(f"Error: {e}")

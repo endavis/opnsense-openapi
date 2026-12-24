@@ -1,9 +1,9 @@
 """Generated specs are valid OpenAPI 3.0 and describe the real request URL.
 
 The OpenAPI 3.0 JSON Schema in ``tests/fixtures/openapi`` (source and licence recorded next to
-it) is applied with ``jsonschema``. The same generated spec is then loaded into ``APIWrapper``
-with a mock transport, and the bundled specs are exercised the same way, because they predate
-the server URL change.
+it) is applied with ``jsonschema``. The same generated spec is then used by
+``OPNsenseClient.call_endpoint`` with a mock transport, and the bundled specs are exercised the
+same way, because they predate the server URL change.
 """
 
 import json
@@ -17,9 +17,10 @@ from jsonschema import Draft4Validator
 from test_openapi_generator_golden import MODELS_DIR, VERSION, _controllers
 
 from opnsense_openapi import list_available_specs
+from opnsense_openapi.client import OPNsenseClient
 from opnsense_openapi.downloader import SourceDownloader
 from opnsense_openapi.generator.openapi_generator import OpenApiGenerator
-from opnsense_openapi.openapi import APIWrapper
+from opnsense_openapi.operations import describe_operation, list_operations
 from opnsense_openapi.parser import ApiController, ControllerParser
 from opnsense_openapi.specs import get_spec_path
 
@@ -121,20 +122,32 @@ def test_item_mutations_return_status_response(generated_spec: dict[str, Any], a
     assert seen
 
 
-def test_generated_spec_requests_api_prefix_once(generated_spec_file: Path) -> None:
-    """``APIWrapper`` built from a generated spec requests ``/api/...`` exactly once."""
-    seen: list[str] = []
-
+def _client(seen: list[str]) -> OPNsenseClient:
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(str(request.url))
         return httpx.Response(200, json={})
 
-    session = httpx.Client(transport=httpx.MockTransport(handler))
-    wrapper = APIWrapper(
-        str(generated_spec_file), "https://fw.example", api_key="k", api_secret="s", session=session
+    return OPNsenseClient(
+        "https://fw.example",
+        api_key="k",
+        api_secret="s",
+        spec_version="26.7.11",
+        auto_detect_version=False,
+        transport=httpx.MockTransport(handler),
     )
-    path = next(p for p in wrapper.api_spec["paths"] if "get" in wrapper.api_spec["paths"][p])
-    wrapper.call_endpoint(path, "GET")
+
+
+def test_generated_spec_requests_api_prefix_once(
+    generated_spec_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``call_endpoint`` on a generated spec requests ``/api/...`` exactly once."""
+    monkeypatch.setattr(
+        "opnsense_openapi.client.base.resolve_validation_spec", lambda _v: generated_spec_file
+    )
+    seen: list[str] = []
+    spec = json.loads(generated_spec_file.read_text(encoding="utf-8"))
+    path = next(p for p, item in spec["paths"].items() if "get" in item and "{" not in p)
+    _client(seen).call_endpoint(path, "GET")
     assert seen == [f"https://fw.example{path}"]
 
 
@@ -142,32 +155,14 @@ def test_generated_spec_requests_api_prefix_once(generated_spec_file: Path) -> N
 def test_bundled_spec_requests_api_prefix_once(version: str) -> None:
     """The bundled specs still declare ``/api`` in the server URL; it is requested once."""
     seen: list[str] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        seen.append(str(request.url))
-        return httpx.Response(200, json={})
-
-    session = httpx.Client(transport=httpx.MockTransport(handler))
-    wrapper = APIWrapper(
-        str(get_spec_path(version)),
-        "https://fw.example",
-        api_key="k",
-        api_secret="s",
-        session=session,
-    )
-    wrapper.call_endpoint("/api/core/firmware/info", "GET")
+    _client(seen).call_endpoint("/api/core/firmware/info", "GET")
     assert seen == ["https://fw.example/api/core/firmware/info"]
 
 
-def test_every_bundled_operation_has_a_request_schema_lookup() -> None:
-    """Null ``requestBody`` entries in bundled specs no longer crash the wrapper."""
+def test_every_bundled_operation_can_be_described() -> None:
+    """Null ``requestBody`` entries in bundled specs no longer crash the reader."""
     path = get_spec_path("26.7.11")
-    wrapper = APIWrapper(str(path), "https://fw.example", session=httpx.Client())
-    count = 0
-    for p, method, _op in _operations(wrapper.api_spec):
-        wrapper.get_request_schema_for_endpoint(p, method.upper(), human_readable=False)
-        count += 1
-    assert count > 1000
-    assert wrapper.suggest_parameters("/api/core/firmware/info", "GET")["path"] == (
-        "/api/core/firmware/info"
-    )
+    operations = list_operations(path)
+    for p, method, _summary in operations:
+        describe_operation(path, p, method)
+    assert len(operations) > 1000
