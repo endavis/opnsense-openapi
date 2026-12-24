@@ -28,7 +28,7 @@ uv sync --all-extras --dev
 doit code_test
 
 # Start development
-uv run python -m __PACKAGE_NAME__
+uv run opnsense-openapi --help
 ```
 
 ## Environment Setup
@@ -113,14 +113,14 @@ The project supports local configuration overrides:
 The recommended way to run commands:
 
 ```bash
-# Run the main module
-uv run python -m __PACKAGE_NAME__
+# Run the command
+uv run opnsense-openapi --help
 
 # Run a specific script
 uv run python scripts/example.py
 
 # Run with arguments
-uv run python -m __PACKAGE_NAME__ --verbose
+uv run opnsense-openapi --log-level DEBUG diff 26.7.8 26.7.11
 ```
 
 ### Using doit Tasks
@@ -152,7 +152,7 @@ If you've activated the virtual environment:
 source .venv/bin/activate
 
 # Then run directly
-python -m __PACKAGE_NAME__
+opnsense-openapi --help
 ```
 
 ## Development Workflow
@@ -210,10 +210,11 @@ Add to `.vscode/launch.json`:
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Python: Module",
+      "name": "Python: opnsense-openapi",
       "type": "debugpy",
       "request": "launch",
-      "module": "__PACKAGE_NAME__",
+      "program": "${workspaceFolder}/.venv/bin/opnsense-openapi",
+      "args": ["--help"],
       "cwd": "${workspaceFolder}",
       "envFile": "${workspaceFolder}/.env"
     },
@@ -233,7 +234,7 @@ Add to `.vscode/launch.json`:
 
 1. Go to **Run > Edit Configurations**
 2. Add new **Python** configuration
-3. Set **Module name**: `__PACKAGE_NAME__`
+3. Set **Script path**: `.venv/bin/opnsense-openapi`, and put the command and its options in **Parameters**
 4. Set **Working directory**: project root
 5. Add **Environment variables** from `.env`
 
@@ -241,11 +242,11 @@ Add to `.vscode/launch.json`:
 
 ```bash
 # Using pdb
-uv run python -m pdb -m __PACKAGE_NAME__
+uv run python -m pdb .venv/bin/opnsense-openapi diff 26.7.8 26.7.11
 
 # Using breakpoint() in code
 # Add breakpoint() where you want to stop, then run normally
-uv run python -m __PACKAGE_NAME__
+uv run opnsense-openapi diff 26.7.8 26.7.11
 ```
 
 ## Local Services
@@ -372,7 +373,7 @@ uv sync --all-extras --dev
 doit install_dev
 
 # Verify installation
-uv run python -c "import __PACKAGE_NAME__; print(__PACKAGE_NAME__.__version__)"
+uv run python -c "import opnsense_openapi; print(opnsense_openapi.__version__)"
 ```
 
 #### Permission Denied
@@ -464,17 +465,12 @@ Recommended settings (`.vscode/settings.json`):
 
 ## Hot Reloading
 
-For web applications or services that support it:
+This project has no long-running service except `opnsense-openapi serve-docs`, which does not
+reload on its own. Stop it with Ctrl+C and start it again after a change:
 
 ```bash
-# Using uvicorn with reload
-uv run uvicorn __PACKAGE_NAME__.app:app --reload
-
-# Using Flask debug mode
-FLASK_DEBUG=1 uv run flask run
-
-# Using watchfiles for custom scripts
-uv run watchfiles "python -m __PACKAGE_NAME__" src/
+uv run opnsense-openapi serve-docs --list
+uv run opnsense-openapi serve-docs --version 26.7.11
 ```
 
 ## Performance Profiling
@@ -483,7 +479,7 @@ uv run watchfiles "python -m __PACKAGE_NAME__" src/
 
 ```bash
 # Using cProfile
-uv run python -m cProfile -o profile.stats -m __PACKAGE_NAME__
+uv run python -m cProfile -o profile.stats .venv/bin/opnsense-openapi diff 26.7.8 26.7.11
 
 # Analyze results
 uv run python -c "import pstats; p = pstats.Stats('profile.stats'); p.sort_stats('cumulative').print_stats(20)"

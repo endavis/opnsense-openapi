@@ -1,6 +1,6 @@
 ---
 title: Usage Guide
-description: Package usage and development workflows
+description: Create a client, call endpoints, describe them, use strict mode, and handle errors
 audience:
   - users
 tags:
@@ -10,813 +10,242 @@ tags:
 
 # Usage Guide
 
-This guide covers both package usage and development workflows.
+This page shows how to use `opnsense_openapi` from Python. For the `opnsense-openapi` command,
+see the [CLI Guide](cli.md). Every example here also runs against a mock firewall: see
+[Examples](../examples/README.md).
 
-> Looking for the `opnsense-openapi` command-line interface? See the
-> [CLI Guide](cli.md) for the console script, subcommands, and how to
-> extend them.
-
-## Package Usage
-
-### Basic Usage
-
-```python
-from opnsense_openapi import greet
-
-# Simple greeting
-message = greet("World")
-print(message)  # Output: Hello, World!
-
-# Custom name
-message = greet("Python")
-print(message)  # Output: Hello, Python!
-```
-
-### API Documentation
-
-See the [API Reference](../reference/api.md) for complete documentation of all available functions and classes.
-
----
-
-## Development Workflows
-
-This section is for developers working on the project.
-
-### Quick Reference
+## Install
 
 ```bash
-# Run tests (parallel)
-doit code_test
-
-# Run all quality checks
-uv run doit code_check
-
-# Format code
-uv run doit code_format
-
-# Build documentation
-uv run doit docs_serve
+pip install opnsense-openapi
 ```
 
-### Available Tasks
+For other ways to install, see the [Installation Guide](../getting-started/installation.md).
+The package needs Python 3.12 or newer.
 
-Use `doit list` to see all available tasks:
+## Create a client
 
-```bash
-uv run doit list
-```
-
-#### Testing Tasks
-
-```bash
-# Run tests with parallel execution
-uv run doit code_test
-# per-test output: uv run pytest -n auto -v
-
-# Run tests with coverage report
-uv run doit code_coverage
-
-# Run specific test file
-uv run pytest tests/test_example.py -v
-
-# Run specific test function
-uv run pytest tests/test_example.py::test_version -v
-```
-
-#### Code Quality Tasks
-
-```bash
-# Format code (ruff format + ruff check --fix)
-uv run doit code_format
-
-# Check formatting without changes
-uv run doit code_format_check
-
-# Run linting
-uv run doit code_lint
-
-# Run type checking
-uv run doit code_type_check
-
-# Run all checks (format, lint, type check, test)
-uv run doit code_check
-```
-
-#### Security Tasks
-
-```bash
-# Run security scan with bandit
-uv run doit code_security
-
-# Run dependency vulnerability audit
-uv run doit deps_audit
-
-# Check for typos
-uv run doit code_spell_check
-```
-
-#### Documentation Tasks
-
-```bash
-# Serve docs locally with live reload (http://127.0.0.1:8000)
-uv run doit docs_serve
-
-# Build static documentation site
-uv run doit docs_build
-
-# Deploy documentation to GitHub Pages
-uv run doit docs_deploy
-```
-
-#### Pre-commit Tasks
-
-```bash
-# Install pre-commit hooks
-uv run doit pre_commit_install
-
-# Run pre-commit on all files
-uv run doit pre_commit_run
-
-# Or run pre-commit directly
-uv run pre-commit run --all-files
-```
-
-#### GitHub Workflow Tasks
-
-```bash
-# Create GitHub issue (interactive - opens $EDITOR with template)
-uv run doit issue_create --type=feature    # For new features
-uv run doit issue_create --type=bug        # For bugs and defects
-uv run doit issue_create --type=refactor   # For code refactoring
-
-# Create GitHub issue (non-interactive - for scripts/AI)
-uv run doit issue_create --type=feature --title="Add export" --body-file=issue.md
-uv run doit issue_create --type=feature --title="Add export" --body="## Problem\n..."
-
-# Create Pull Request (interactive - opens $EDITOR with template)
-uv run doit pr_create
-
-# Create Pull Request (non-interactive - for scripts/AI)
-uv run doit pr_create --title="feat: add export" --body-file=pr.md
-uv run doit pr_create --title="feat: add export" --body="## Description\n..."
-
-# Create draft PR
-uv run doit pr_create --draft
-```
-
-Features:
-- **Interactive mode**: Opens `$EDITOR` with pre-filled template
-- **Auto-detection**: Extracts issue number from branch name (e.g., `feat/42-add-feature`)
-- **Validation**: Checks required fields before creating issue/PR
-- **Non-interactive mode**: Pass `--body` or `--body-file` for AI agents or scripts
-
-### Pre-commit Hooks
-
-The project includes pre-commit hooks that run automatically before each commit:
-
-- **ruff** - Code formatting and linting (auto-fixes issues)
-- **mypy** - Type checking (options in `[tool.mypy]`)
-- **bandit** - Security vulnerability scanning
-- **codespell** - Spell checking
-- **trailing-whitespace** - Remove trailing whitespace
-- **end-of-file-fixer** - Ensure files end with newline
-- **check-yaml** - Validate YAML syntax
-- **check-toml** - Validate TOML syntax
-- **check-merge-conflict** - Detect merge conflict markers
-- **detect-private-key** - Prevent committing private keys
-
-Install hooks after cloning:
-
-```bash
-doit pre_commit_install
-```
-
-`pre_commit_install` also uninstalls any `post-merge`/`post-checkout` hook from an earlier version of
-this project (see [Consumer Notes](../template/consumer-notes.md#re-run-doit-pre_commit_install)):
-either hook type ran `uv sync --all-extras --dev` automatically after a `git pull` or branch switch,
-which meant checking out a branch you had not reviewed could run that branch's dependency set and
-build before you looked at it (#1033). `doit code_check` and `doit code_test` now warn instead — "`uv.lock`
-changed — run: `doit install_dev`" — without failing, so you still get the reminder on a branch
-you've chosen to run `doit` on.
-
-## Creating Custom doit Tasks
-
-While the template provides standard tasks (test, lint, format, etc.), you'll likely need application-specific tasks for your project. This section shows patterns for extending `dodo.py`.
-
-### Pattern 1: CLI Wrapper Tasks
-
-If your package provides a CLI, create convenience tasks:
-
-```python
-# dodo.py
-def task_run_server():
-    """Start development server."""
-    return {
-        "actions": ["uv run opnsense-openapi server --debug --port 8080"],
-        "title": title_with_actions,
-    }
-
-def task_init_db():
-    """Initialize database."""
-    return {
-        "actions": [
-            "uv run opnsense-openapi db create",
-            "uv run opnsense-openapi db migrate",
-            "uv run opnsense-openapi db seed-dev",
-        ],
-        "title": title_with_actions,
-    }
-```
-
-Usage:
-```bash
-doit run_server
-doit init_db
-```
-
-### Pattern 2: Environment-Specific Tasks
-
-For applications with multiple deployment environments:
-
-```python
-def task_deploy_dev():
-    """Deploy to development environment."""
-    return {
-        "actions": [
-            "uv run opnsense-openapi validate --env dev",
-            "uv run opnsense-openapi deploy --env dev --auto-approve",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_deploy_prod():
-    """Deploy to production (with safety checks)."""
-
-    def check_and_deploy():
-        console = Console()
-
-        # Safety check
-        response = input("Deploy to PRODUCTION? Type 'yes' to confirm: ")
-        if response.lower() != "yes":
-            console.print("[red]✗ Deployment cancelled[/red]")
-            return False
-
-        # Run deployment
-        subprocess.run(
-            "uv run opnsense-openapi deploy --env prod",
-            shell=True,
-            check=True
-        )
-        console.print("[green]✓ Deployed to production[/green]")
-
-    return {
-        "actions": [check_and_deploy],
-        "verbosity": 2,
-    }
-```
-
-### Pattern 3: Integration Test Tasks
-
-For tests requiring external services (databases, APIs, Docker containers):
-
-```python
-def task_test_integration():
-    """Run integration tests (requires Docker)."""
-    return {
-        "actions": [
-            # Start services
-            "docker-compose up -d postgres redis",
-            # Wait for services to be ready
-            "sleep 5",
-            # Run integration tests
-            "pytest tests/integration/ -v --maxfail=1",
-            # Cleanup (always runs)
-            "docker-compose down || true",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_test_e2e():
-    """Run end-to-end tests with full stack."""
-    return {
-        "actions": [
-            "docker-compose -f docker-compose.test.yml up --abort-on-container-exit",
-            "docker-compose -f docker-compose.test.yml down -v",
-        ],
-        "title": title_with_actions,
-    }
-```
-
-### Pattern 4: Data Processing Tasks
-
-For data pipelines, ETL operations, or batch processing:
-
-```python
-def task_process_data():
-    """Run data processing pipeline."""
-    return {
-        "actions": [
-            "uv run opnsense-openapi extract --source api --output tmp/raw.json",
-            "uv run opnsense-openapi transform --input tmp/raw.json --output tmp/clean.json",
-            "uv run opnsense-openapi load --input tmp/clean.json --target postgres",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_backup_data():
-    """Backup production database."""
-    return {
-        "actions": [
-            "uv run opnsense-openapi backup create --env prod --output backups/$(date +%Y%m%d-%H%M%S).sql.gz",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_restore_data():
-    """Restore from latest backup."""
-
-    def restore_latest():
-        import glob
-        backups = sorted(glob.glob("backups/*.sql.gz"), reverse=True)
-        if not backups:
-            print("No backups found!")
-            return False
-
-        latest = backups[0]
-        print(f"Restoring from: {latest}")
-        subprocess.run(
-            f"uv run opnsense-openapi backup restore --file {latest} --env dev",
-            shell=True,
-            check=True
-        )
-
-    return {
-        "actions": [restore_latest],
-        "title": title_with_actions,
-    }
-```
-
-### Pattern 5: Dependency Tasks
-
-Tasks that depend on other tasks completing first:
-
-```python
-def task_full_check():
-    """Run all quality checks before committing."""
-    return {
-        "actions": [success_message],  # Run after all deps complete
-        "task_dep": [
-            "format_check",
-            "lint",
-            "type_check",
-            "test",
-            "security",
-            "spell_check",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_build_all():
-    """Build package and documentation."""
-    return {
-        "actions": [
-            lambda: print("✓ All builds complete!"),
-        ],
-        "task_dep": ["build", "docs_build"],
-        "title": title_with_actions,
-    }
-```
-
-### Pattern 6: Tasks with Parameters
-
-Create tasks that accept arguments:
-
-```python
-def task_deploy():
-    """Deploy to specified environment."""
-
-    def deploy_to_env(env):
-        console = Console()
-        console.print(f"[cyan]Deploying to {env}...[/cyan]")
-
-        # Validate environment
-        valid_envs = ["dev", "staging", "prod"]
-        if env not in valid_envs:
-            console.print(f"[red]Invalid environment: {env}[/red]")
-            console.print(f"Valid: {', '.join(valid_envs)}")
-            return False
-
-        # Deploy
-        subprocess.run(
-            f"uv run opnsense-openapi deploy --env {env}",
-            shell=True,
-            check=True
-        )
-        console.print(f"[green]✓ Deployed to {env}[/green]")
-
-    return {
-        "actions": [CmdAction(deploy_to_env)],
-        "params": [
-            {
-                "name": "env",
-                "short": "e",
-                "long": "env",
-                "default": "dev",
-                "help": "Environment to deploy to (dev, staging, prod)",
-            }
-        ],
-        "title": title_with_actions,
-    }
-```
-
-Usage:
-```bash
-doit deploy              # Deploys to dev (default)
-doit deploy --env staging # Deploys to staging
-doit deploy -e prod      # Deploys to prod
-```
-
-### Pattern 7: Monitoring and Validation Tasks
-
-Tasks for checking system health, validating configs, or monitoring:
-
-```python
-def task_validate_config():
-    """Validate all configuration files."""
-    return {
-        "actions": [
-            "uv run opnsense-openapi config validate --env dev",
-            "uv run opnsense-openapi config validate --env prod",
-        ],
-        "title": title_with_actions,
-    }
-
-def task_health_check():
-    """Check health of all services."""
-    return {
-        "actions": [
-            "curl -f http://localhost:8000/health || echo 'Service down!'",
-            "uv run opnsense-openapi db ping",
-            "uv run opnsense-openapi cache status",
-        ],
-        "title": title_with_actions,
-    }
-```
-
-### Pattern 8: Code Generation Tasks
-
-For projects that generate code from schemas, templates, or specs:
-
-```python
-def task_generate_models():
-    """Generate data models from OpenAPI spec."""
-    return {
-        "actions": [
-            "uv run datamodel-codegen --input api-spec.yaml --output src/opnsense_openapi/models/",
-        ],
-        "file_dep": ["api-spec.yaml"],
-        "targets": ["src/opnsense_openapi/models/api.py"],
-        "title": title_with_actions,
-    }
-
-def task_generate_client():
-    """Generate API client from specification."""
-    return {
-        "actions": [
-            "openapi-generator generate -i api-spec.yaml -g python -o generated/client/",
-        ],
-        "file_dep": ["api-spec.yaml"],
-        "title": title_with_actions,
-    }
-```
-
-### Best Practices for Custom Tasks
-
-1. **Descriptive Names**: Use verb-noun format (e.g., `run_server`, `deploy_prod`, `backup_data`)
-2. **Clear Docstrings**: They appear in `doit list` - make them helpful
-3. **Use title_with_actions**: Shows what's running during execution
-4. **Set Verbosity**: For important tasks, set `"verbosity": 2`
-5. **Handle Errors**: Use `|| true` for optional steps, or proper error handling in Python functions
-6. **Cleanup After Failures**: Use try/finally or `|| cleanup_command` patterns
-7. **Group Related Tasks**: Use task dependencies to compose workflows
-8. **Document Parameters**: If using params, document them clearly
-9. **Validate Inputs**: Check that required files/configs exist before running
-10. **Provide Feedback**: Use Rich console or simple prints to show progress
-11. **Print Outside Text Verbatim**: Rich reads a string as markup and replaces emoji shortcodes in it. It drops an unknown tag such as `[tool.x]` and raises `MarkupError` on one like `[/tmp]`. It also drops a backslash before a `[` that opens no tag, and turns `:memo:` into an emoji. `rich.markup.escape()` stops only the tags. So pass text your task did not write, such as a command's output, an exception, a flag value the user typed, a path or a label name, through `verbatim()` from `tools/doit/base.py`, as in `console.print(verbatim(f"Stderr: {stderr}", "red"))`. It returns a `rich.text.Text`, which Rich prints as is. To style only part of a line, join the parts with `Text.assemble(verbatim("= no change", "dim"), verbatim(f" {name}"))`. `tests/template/test_doit_markup_escaping.py` checks `tools/doit/` for command output, exceptions, paths and label data, and rejects `escape()`. It finds them by the names the tasks give them, so add a new name to its `_OUTSIDE_TEXT`. Each task's own tests cover its flag values.
-
-### Example: Complete Custom Task
-
-Here's a complete example combining several patterns. It is a sample task named `run_app`; the template's own `benchmark_run` takes no options:
+You need the firewall's URL and an API key and secret. In the OPNsense web interface, create
+them under System > Access > Users.
 
 ```python
 import os
-import subprocess
-from pathlib import Path
-from rich.console import Console
-from doit.action import CmdAction
-from doit.tools import title_with_actions
 
-console = Console()
+from opnsense_openapi import OPNsenseClient
 
-def task_run_app():
-    """Run one benchmark suite and generate a report."""
-
-    def run_benchmarks(suite="all"):
-        console.print(f"[cyan]Running benchmark suite: {suite}[/cyan]")
-
-        # Validate benchmark suite exists
-        benchmark_dir = Path("benchmarks")
-        if not benchmark_dir.exists():
-            console.print("[red]✗ benchmarks/ directory not found[/red]")
-            return False
-
-        # Create output directory
-        output_dir = Path("tmp/benchmarks")
-        output_dir.mkdir(parents=True, exist_ok=True)
-
-        # Run benchmarks
-        cmd = f"uv run pytest benchmarks/test_{suite}.py --benchmark-only --benchmark-json=tmp/benchmarks/results.json"
-        result = subprocess.run(cmd, shell=True)
-
-        if result.returncode != 0:
-            console.print("[red]✗ Benchmarks failed[/red]")
-            return False
-
-        # Generate HTML report
-        subprocess.run(
-            "uv run pytest-benchmark compare tmp/benchmarks/results.json --html=tmp/benchmarks/report.html",
-            shell=True
-        )
-
-        console.print("[green]✓ Benchmarks complete[/green]")
-        console.print(f"Report: tmp/benchmarks/report.html")
-
-    return {
-        "actions": [CmdAction(run_benchmarks)],
-        "params": [
-            {
-                "name": "suite",
-                "short": "s",
-                "long": "suite",
-                "default": "all",
-                "help": "Benchmark suite to run (all, api, database, etc.)",
-            }
-        ],
-        "verbosity": 2,
-        "title": title_with_actions,
-    }
+client = OPNsenseClient(
+    base_url=os.environ["OPNSENSE_URL"],
+    api_key=os.environ["OPNSENSE_API_KEY"],
+    api_secret=os.environ["OPNSENSE_API_SECRET"],
+)
 ```
 
-Usage:
-```bash
-doit run_app                # Run the default suite ("all")
-doit run_app --suite api    # Run the "api" suite only
-doit list                       # See the task description
+The key and secret are sent as HTTP Basic credentials. The client verifies the firewall's TLS
+certificate by default; see [TLS certificates](#tls-certificates).
+
+Use the client as a context manager to close its connection when you are done:
+
+```python
+with OPNsenseClient(base_url, api_key, api_secret) as client:
+    info = client.get("core", "firmware", "info")
 ```
 
-## Making Changes
+The constructor takes these main arguments. The full list is in the
+[API Reference](../reference/api.md).
 
-1. **Create a branch**:
-   ```bash
-   git checkout -b feature/my-feature
-   ```
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `base_url` | required | URL of the firewall, with no `/api` at the end. |
+| `api_key`, `api_secret` | none | Credentials. |
+| `verify_ssl` | `True` | Verify the firewall's certificate. |
+| `timeout` | `30.0` | Seconds to wait for a response. |
+| `spec_version` | none | Use the bundled spec for this version. |
+| `auto_detect_version` | `True` | Ask the firewall for its version when `spec_version` is not set. |
+| `validate_endpoints` | `False` | Strict mode; see [Strict mode](#strict-mode). |
+| `proxy`, `transport`, `mounts`, `session`, `trust_env`, `headers`, `auth` | none | Networking options; see [Proxies, transports and sessions](#proxies-transports-and-sessions). |
 
-2. **Make your changes**
+## Call an endpoint
 
-3. **Format and check**:
-   ```bash
-   uv run doit code_format
-   uv run doit code_check
-   ```
+An OPNsense URL has the form `/api/MODULE/CONTROLLER/COMMAND`. `get` and `post` take those
+three parts as separate arguments:
 
-4. **Commit** (pre-commit hooks run automatically):
-   ```bash
-   git add .
-   git commit -m "feat: add new feature"
-   ```
-
-5. **Push and create PR**:
-   ```bash
-   git push -u origin feature/my-feature
-   ```
-
-### Running CI Locally
-
-To run the same checks that CI runs:
-
-```bash
-# Format check (what CI runs)
-doit code_format_check
-
-# Linting
-doit code_lint
-
-# Type checking
-doit code_type_check
-
-# Tests with coverage
-doit code_coverage
+```python
+info = client.get("core", "firmware", "info")                    # GET /api/core/firmware/info
+client.get("firewall", "alias", "searchItem", searchPhrase="web")  # query string
+client.post(
+    "firewall", "alias", "addItem",
+    json={"alias": {"name": "web", "type": "host", "content": "192.0.2.1"}},
+)
 ```
 
-### Updating Dependencies
+- Extra positional arguments are path parameters: `client.get("firewall", "alias", "getItem", uuid)`.
+  Each one is sent as one path segment, with unsafe characters encoded. Pass the plain value.
+- Keyword arguments to `get` become query parameters.
+- `json=` on `post` is the request body.
+- Both return the decoded JSON as a `dict`.
 
-```bash
-# Show outdated packages
-uv pip list --outdated
+See [Client Usage](generated-client.md#path-parameters) for the exact rules on path segments.
 
-# Update dependencies and run tests
-uv run doit deps_update
+## Call an endpoint from the spec
 
-# Or manually:
-uv sync --all-extras --dev --upgrade
-uv run doit code_check
+`call_endpoint` takes the path as the spec writes it, with `{name}` placeholders, and the
+HTTP method:
+
+```python
+client.call_endpoint("/api/core/firmware/info")
+
+client.call_endpoint(
+    "/api/firewall/alias/getItem/{uuid}",
+    path_params={"uuid": "0123-uuid"},
+)
+
+client.call_endpoint(
+    "/api/firewall/alias/addItem",
+    "POST",
+    body={"alias": {"name": "web", "type": "host", "content": "192.0.2.1"}},
+    validate_body=True,
+)
 ```
 
-### Building Documentation
+It raises `UnknownEndpointError` before sending anything when the endpoint or method is not in
+the spec. `path_params` must name exactly the placeholders in the path. `validate_body=True`
+checks the body against the spec's schema first and raises `ValueError` when it does not match.
+`params=` sets query parameters. See [Client Usage](generated-client.md#spec-driven-methods) for
+the full rules.
 
-#### Local Development
+## Describe an endpoint
 
-```bash
-# Serve with live reload
-doit docs_serve
+`describe_endpoint` reads the bundled spec. It sends nothing to the firewall.
+
+```python
+description = client.describe_endpoint("/api/firewall/alias/getItem/{uuid}")
+for parameter in description.path_parameters:
+    print(parameter.name, parameter.required, parameter.schema)
+print(description.request_schema)    # None when the endpoint takes no body
+print(description.response_schema)
 ```
 
-Open http://127.0.0.1:8000 in your browser.
+The result is an `EndpointDescription`. It has `path`, `method`, `summary`, `description`,
+`path_parameters`, `query_parameters`, `request_schema` and `response_schema`. Each parameter is
+a `ParameterDescription` with `name`, `location`, `required`, `schema` and `description`.
 
-#### Switching to Material Theme
+`client.list_endpoints()` returns `(path, METHOD, summary)` tuples for every endpoint in the
+spec.
 
-The template includes mkdocs-material but uses ReadTheDocs theme by default. To switch:
+## Strict mode
 
-1. Edit `mkdocs.yml`
-2. Change `name: readthedocs` to `name: material`
-3. Uncomment the Material theme features
-4. Rebuild docs: `uv run doit docs_build`
+With `validate_endpoints=True`, `get` and `post` check the endpoint and method against the spec
+before they send anything. A miss raises `UnknownEndpointError`:
 
-#### Deploying to GitHub Pages
+```python
+from opnsense_openapi import OPNsenseClient, UnknownEndpointError
 
-```bash
-# Build and deploy to gh-pages branch
-uv run doit docs_deploy
+client = OPNsenseClient(base_url, api_key, api_secret, validate_endpoints=True)
+try:
+    client.post("core", "firmware", "frobnicate")
+except UnknownEndpointError as exc:
+    print(exc)              # POST core/firmware/frobnicate is not in the OPNsense ... spec ...
+    print(exc.suggestions)  # the closest known paths in the same module
 ```
 
-This builds the documentation and pushes to the `gh-pages` branch. Enable GitHub Pages in your repository settings to host it.
+The default is off. See [Endpoint Lookup](endpoint-lookup.md#strict-mode-on-the-client) for the
+rules.
 
-### Creating a Release
+## Look up endpoints without a firewall
 
-A release goes through a pull request:
+These functions read only the bundled specs, so they work offline and in CI:
 
-```bash
-# Open a release PR (commitizen-powered)
-uv run doit release_create
-uv run doit release_create --prerelease=alpha   # a pre-release for TestPyPI: alpha, beta or rc
+```python
+from opnsense_openapi import endpoint_exists, list_available_specs, list_spec_endpoints
 
-# After the PR merges: tag main and push the tag
-uv run doit release_tag
+list_available_specs()                                     # the versions that have a spec
+endpoint_exists("core/firmware/info", "GET", version="26.7.11")  # True
+list_spec_endpoints("26.7.11")                             # [(path, METHOD), ...]
 ```
 
-Notes:
-- Versions are derived from git tags via hatch-vcs; no manual edits to `pyproject.toml` or `_version.py` are required.
-- Production tags look like `v1.0.0`. Pre-release tags use the PEP 440 form commitizen writes, such as `v1.0.1a0`, and publish to TestPyPI only.
+See [Endpoint Lookup](endpoint-lookup.md) for path matching, comparing two versions and
+checking a version is covered.
 
-`doit release_create` will:
-1. Verify you're on the main branch
-2. Check for uncommitted changes
-3. Pull latest changes
-4. Validate merge-commit format and issue links
-5. Run all quality checks
-6. Use commitizen to choose the next version
-7. Create a `release/v<version>` branch and update CHANGELOG.md on it (merging prerelease entries)
-8. Push the branch and open a PR titled `release: v<version>`
+## Version detection
 
-After the PR merges, `doit release_tag` tags `main` with `v<version>` and pushes the tag, which triggers CI/CD to build and publish.
+The client needs to know the firewall's version to pick a spec. It does one of these:
 
-The release workflow, which a production tag triggers, includes:
-- ✅ All CI checks (format, lint, type check, tests)
-- ✅ Build package artifacts
-- ✅ Publish to TestPyPI (for verification)
-- ✅ Publish to PyPI (production)
+- If you pass `spec_version`, it uses that and asks the firewall nothing.
+- Otherwise, with `auto_detect_version=True` (the default), it asks the firewall when you create
+  the client. It tries `core/firmware/info`, then `core/firmware/status`, then
+  `diagnostics/system/systemInformation`.
+- If detection fails, the client logs a warning and carries on without a version. `get`
+  and `post` still work. `list_endpoints`, `describe_endpoint`, `call_endpoint` and strict mode
+  then raise `RuntimeError`.
 
-### Environment Configuration
+`client.detect_version()` asks again and returns the version string. It raises
+`APIResponseError` when no endpoint answers.
 
-#### Using direnv (Optional)
+The spec is the newest bundled one at or below the version. See
+[Spec Version Resolution](../development/spec-version-resolution.md) for the rules.
 
-The project includes `.envrc` for automatic environment setup:
+## Errors
 
-```bash
-# Install direnv
-uv run doit install_direnv
+| Exception | When |
+| --- | --- |
+| `httpx.HTTPStatusError` | The firewall answered with an error status such as 401 or 404. |
+| `httpx.HTTPError` (other subclasses) | The request could not be sent, for example a timeout. |
+| `APIResponseError` | The response is not JSON, or version detection found no answer. It has a `response_text` attribute. |
+| `UnknownEndpointError` | The endpoint or method is not in the spec. A subclass of `APIResponseError`. It has `method`, `path`, `version`, `spec_path` and `suggestions`. |
+| `ValueError` | A path segment is empty, `.` or `..`, `path_params` do not match the path, or `validate_body` found a mismatch. |
+| `RuntimeError` | A spec-driven method or strict mode needs a version and there is none. |
 
-# Hook into your shell (one-time)
-echo 'eval "$(direnv hook bash)"' >> ~/.bashrc
-source ~/.bashrc
+`APIResponseError`, `UnknownEndpointError`, `EndpointDescription` and `ParameterDescription` are
+importable from `opnsense_openapi`.
 
-# Allow direnv in this directory
-direnv allow
+## Proxies, transports and sessions
+
+Pass `proxy`, `transport`, `mounts` or `session` to control how requests are sent. A pre-built
+`session` (an `httpx.Client`) makes the client ignore `verify_ssl`, `timeout`, `proxy`,
+`trust_env`, `transport` and `mounts`, and the client does not close it. For tunnels, SOCKS
+proxies and the rules httpx applies, see
+[Proxy / Transport Configuration](generated-client.md#proxy-transport-configuration).
+
+To test your own code without a firewall, give the client an `httpx.MockTransport`:
+
+```python
+import httpx
+
+from opnsense_openapi import OPNsenseClient
+
+
+def handler(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(200, json={"product_version": "26.7.11"})
+
+
+client = OPNsenseClient(
+    base_url="https://opnsense.local",
+    api_key="key",
+    api_secret="secret",
+    transport=httpx.MockTransport(handler),
+)
+print(client.get("core", "firmware", "info"))  # {'product_version': '26.7.11'}
 ```
 
-Once configured, direnv automatically:
-- Activates the virtual environment
-- Sets cache directories (RUFF_CACHE_DIR, MYPY_CACHE_DIR, etc.); uv keeps its default shared cache
-- Loads project-specific environment variables
+## TLS certificates
 
-#### Manual Environment Setup
-
-Without direnv:
+The client verifies the firewall's certificate unless you pass `verify_ssl=False`. To use a
+self-signed or private-CA certificate, trust it instead of turning verification off: set
+`SSL_CERT_FILE` to a PEM file that holds the certificate or its CA.
 
 ```bash
-# Activate virtual environment
-source .venv/bin/activate
-
-# Set cache directories (optional); uv keeps its default shared cache
-export RUFF_CACHE_DIR="$(pwd)/tmp/.ruff_cache"
-export MYPY_CACHE_DIR="$(pwd)/tmp/.mypy_cache"
-export COVERAGE_FILE="$(pwd)/tmp/.coverage"
+export SSL_CERT_FILE=/path/to/opnsense-ca.pem
 ```
 
-### Troubleshooting
+To read the same `OPNSENSE_VERIFY_SSL` setting the commands use, call
+`opnsense_openapi.tls.resolve_verify_ssl()` and pass the result as `verify_ssl`. See
+[Client Usage](generated-client.md#tls-certificates) for the order the setting is read in and
+when `verify_ssl=False` is acceptable.
 
-#### Tests Failing
+## Next steps
 
-```bash
-# Run with verbose output
-uv run pytest -vv
-
-# Run without parallel execution
-uv run pytest -v
-
-# Clear cache and retry
-rm -rf .pytest_cache tmp/
-uv run pytest -v
-```
-
-#### Type Checking Issues
-
-```bash
-# Show detailed error information
-uv run mypy --show-error-codes --pretty src/
-
-# Check specific file
-uv run mypy src/opnsense_openapi/core.py
-```
-
-#### Pre-commit Hook Failures
-
-```bash
-# Skip hooks (only when absolutely necessary)
-git commit --no-verify -m "message"
-
-# Update pre-commit hooks
-uv run pre-commit autoupdate
-
-# Clear pre-commit cache
-uv run pre-commit clean
-```
-
-#### Clean Build
-
-```bash
-# Deep clean all artifacts
-uv run doit code_cleanup
-
-# Remove virtual environment and reinstall
-rm -rf .venv
-uv venv
-uv sync --all-extras --dev
-uv run pre-commit install
-```
-
-## Best Practices
-
-### Code Style
-
-- Follow PEP 8 (enforced by ruff)
-- Use type hints for all functions
-- Write docstrings for public APIs
-- Keep functions small and focused
-
-### Testing
-
-- Write tests for all new features
-- Maintain test coverage above 80%
-- Use descriptive test names
-- Test edge cases and error conditions
-
-### Documentation
-
-- Update docstrings when changing functions
-- Add examples for new features
-- Leave CHANGELOG.md to `doit release_create`, which writes it from the commit messages
-- Keep README.md up to date
-
-### Git Commits
-
-- Use conventional commit messages: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`
-- Keep commits atomic and focused
-- Write clear commit messages
-- Reference issues in commits when applicable
-
-## Next Steps
-
-- Check the [API Reference](../reference/api.md) for complete documentation
-- Read [CONTRIBUTING.md](https://github.com/username/package_name/blob/main/.github/CONTRIBUTING.md) for contribution guidelines
-- Review the docs and TODOs in this template to identify improvements for your project
+- [Client Usage](generated-client.md): proxies, TLS, the typed client, and migrating from the
+  removed `client.api` and `client.openapi`.
+- [Endpoint Lookup](endpoint-lookup.md): offline endpoint checks and spec diffs.
+- [CLI Guide](cli.md): the `opnsense-openapi` command.
+- [Examples](../examples/README.md): runnable scripts.

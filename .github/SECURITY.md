@@ -6,23 +6,20 @@ We release patches for security vulnerabilities for the following versions:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
+| 0.9.x   | :white_check_mark: |
+| < 0.9   | :x:                |
 
 ## Reporting a Vulnerability
 
 **Please do not report security vulnerabilities through public GitHub issues.**
 
-Instead, please report them via one of the following methods:
+Instead, please report them through a private security advisory:
 
-### Preferred Method: Private Security Advisory
+### Private Security Advisory
 
 1. Go to the [Security tab](https://github.com/endavis/opnsense-openapi/security)
 2. Click "Report a vulnerability"
 3. Fill out the form with details
-
-### Alternative: Email
-
-Send an email to: security@example.com
 
 Include as much information as possible:
 - Type of vulnerability
@@ -135,7 +132,7 @@ We recognize security researchers who help us keep this project secure:
 
 ## Questions?
 
-If you have questions about this security policy, please open a GitHub issue with the "security" label or contact us at security@example.com.
+If you have questions about this security policy, please open a GitHub issue with the "security" label. Do not put details of a vulnerability in it.
 
 ---
 

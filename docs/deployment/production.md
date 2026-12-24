@@ -473,7 +473,7 @@ COPY --chown=appuser:appuser . .
 
 USER appuser
 
-CMD ["python", "-m", "__PACKAGE_NAME__"]
+CMD ["opnsense-openapi", "--help"]
 ```
 
 ### Read-only Filesystems
@@ -655,8 +655,8 @@ jobs:
 uv build
 
 # This creates:
-# - dist/__PACKAGE_NAME__-x.y.z.tar.gz (source distribution)
-# - dist/__PACKAGE_NAME__-x.y.z-py3-none-any.whl (wheel)
+# - dist/opnsense_openapi-x.y.z.tar.gz (source distribution)
+# - dist/opnsense_openapi-x.y.z-py3-none-any.whl (wheel)
 
 # Publish to PyPI
 uv publish

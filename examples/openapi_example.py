@@ -4,18 +4,28 @@ This example demonstrates how to use the integrated OpenAPI features
 to discover, describe and call API endpoints.
 
 Prerequisites:
-1. Set environment variables or update the credentials below
+1. Set OPNSENSE_URL, OPNSENSE_API_KEY and OPNSENSE_API_SECRET
 2. Ensure network access to your OPNsense instance
+
+To run it without a firewall, pass ``--mock``: it then talks to a pretend firewall.
 """
 
 import os
+import sys
+
+import httpx
 
 from opnsense_openapi import OPNsenseClient
 from opnsense_openapi.tls import resolve_verify_ssl
 
 
-def main() -> None:
-    """Example demonstrating OpenAPI integration."""
+def main(transport: httpx.BaseTransport | None = None) -> None:
+    """Example demonstrating OpenAPI integration.
+
+    Args:
+        transport: Send requests through this transport instead of the network. Tests and
+            ``--mock`` pass a mock transport here.
+    """
     # Initialize client with automatic version detection
     print("=== Initializing Client ===")
 
@@ -34,19 +44,8 @@ def main() -> None:
         verify_ssl=resolve_verify_ssl(),
         spec_version=spec_version,  # Use specified version if provided
         auto_detect_version=spec_version is None,  # Only auto-detect if not specified
+        transport=transport,
     )
-
-    if client._detected_version:
-        print(f"Successfully detected version: {client._detected_version}")
-    elif spec_version:
-        print(f"Using manually specified version: {spec_version}")
-    else:
-        print("\n⚠ Warning: Could not determine OPNsense version!")
-        print("OpenAPI features will not be available.")
-        print("\nTo use OpenAPI features, either:")
-        print("  1. Set OPNSENSE_VERSION environment variable (e.g., '24.7.1')")
-        print("  2. Ensure API access to version detection endpoints")
-        return
 
     try:
         # Example 1: List all available endpoints
@@ -102,8 +101,13 @@ def main() -> None:
         print(f"Error: {e}")
         return
 
-    print("\n✓ Example completed successfully")
+    print("\nExample completed successfully")
 
 
 if __name__ == "__main__":
-    main()
+    if "--mock" in sys.argv[1:]:
+        from mock_firewall import mock_transport
+
+        main(mock_transport())
+    else:
+        main()

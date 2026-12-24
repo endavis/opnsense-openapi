@@ -55,47 +55,35 @@ For testing uploads before going to production:
 
 ## Publishing Workflow
 
-### First Release
+Releases go through a release PR and a tag; the publish workflow runs when the tag is pushed.
+See [Release Automation](../development/release-and-automation.md#release-management) for the
+full flow. The steps are:
 
 ```bash
-# 1. Install dev dependencies
-just install
+# 1. Open the release PR (bumps the version and writes the changelog)
+uv run doit release_create
 
-# 2. Run tests
-just test
-
-# 3. Build and publish
-just publish
+# 2. After the PR is merged, tag main; this starts the publish workflow
+uv run doit release_tag
 ```
 
-### Subsequent Releases
+### Publishing by hand
+
+`doit package_publish` builds the package and uploads it with `uv publish`. It reads the token
+from `PYPI_TOKEN`:
 
 ```bash
-# 1. Bump version
-just bump patch  # 0.1.0 -> 0.1.1
-just bump minor  # 0.1.0 -> 0.2.0
-just bump major  # 0.1.0 -> 1.0.0
-
-# 2. Commit version bump
-git add -A && git commit -m "chore: bump version to X.Y.Z"
-
-# 3. Tag release
-git tag vX.Y.Z
-
-# 4. Push
-git push && git push --tags
-
-# 5. Publish
-just publish
+uv run doit code_check        # run every check first
+uv run doit package_publish
 ```
 
 ### Testing with TestPyPI
 
-```bash
-# Upload to test server
-just publish-test
+Pre-releases go to TestPyPI; see
+[Pre-releases (TestPyPI)](../development/release-and-automation.md#pre-releases-testpypi).
+To install one and verify it:
 
-# Install from test server to verify
+```bash
 pip install --index-url https://test.pypi.org/simple/ opnsense-openapi
 ```
 
@@ -103,12 +91,10 @@ pip install --index-url https://test.pypi.org/simple/ opnsense-openapi
 
 | Command | Description |
 |---------|-------------|
-| `just build` | Build wheel and sdist |
-| `just publish` | Build and upload to PyPI |
-| `just publish-test` | Build and upload to TestPyPI |
-| `just bump patch` | Bump patch version (0.1.0 -> 0.1.1) |
-| `just bump minor` | Bump minor version (0.1.0 -> 0.2.0) |
-| `just bump major` | Bump major version (0.1.0 -> 1.0.0) |
+| `uv run doit package_build` | Build wheel and sdist |
+| `uv run doit package_publish` | Build and upload to PyPI |
+| `uv run doit release_create` | Open the release PR |
+| `uv run doit release_tag` | Tag main after the release PR merges |
 
 ## Troubleshooting
 
