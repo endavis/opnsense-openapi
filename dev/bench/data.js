@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798125383540,
+  "lastUpdate": 1798125668610,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3154,6 +3154,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00005717088327801993",
             "extra": "mean: 2.9509217571424937 msec\nrounds: 350"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "764752f8385cdad46cb76c28f0c88d18190c3a6d",
+          "message": "fix: read the value of DEBUG and keep the host's log handlers (merges PR #309, addresses #300)\n\nfix: honour false DEBUG values and keep the host's logging handlers\n\nsetup_logging now enables debug output only when DEBUG holds a true value\n(1, true, yes or on), so DEBUG=0 leaves it off. It removes only the handlers\nit added earlier, so calling it again does not duplicate output and handlers\nthat belong to the host application stay in place. The console handler\nresolves sys.stdout when it emits, so it never stays bound to a closed stream.\n\nAddresses #300\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:20:19Z",
+          "tree_id": "d85906e89f9334d9a5ed9f8755d00ce4f5663efb",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/764752f8385cdad46cb76c28f0c88d18190c3a6d"
+        },
+        "date": 1798125667473,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 492.88059166900234,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0010333487059445328",
+            "extra": "mean: 2.0288889781879615 msec\nrounds: 596"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 455.58976448883544,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0001364402829983203",
+            "extra": "mean: 2.194957125786143 msec\nrounds: 477"
           }
         ]
       }
