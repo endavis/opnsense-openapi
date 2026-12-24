@@ -16,6 +16,36 @@ from typing import Any, Literal
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
+_OWNED_ATTR = "_opnsense_openapi_owned"
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
+
+
+class _StdoutHandler(logging.StreamHandler):
+    """Console handler that writes to whatever ``sys.stdout`` is at emit time.
+
+    Resolving the stream per record keeps the handler usable after the stream it
+    was created with is replaced or closed (for example by a test runner).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(sys.stdout)
+
+    def emit(self, record: logging.LogRecord) -> None:
+        """Emit a record to the current ``sys.stdout``."""
+        self.stream = sys.stdout
+        super().emit(record)
+
+
+def _mark_owned(handler: logging.Handler) -> logging.Handler:
+    """Tag a handler as added by this package."""
+    setattr(handler, _OWNED_ATTR, True)
+    return handler
+
+
+def _debug_env_enabled() -> bool:
+    """Return True when the DEBUG environment variable holds a true value."""
+    return os.getenv("DEBUG", "").strip().lower() in _TRUE_VALUES
+
 
 class SimpleConsoleFormatter(logging.Formatter):
     """Simple formatter for console output with ISO8601 timestamps."""
@@ -79,10 +109,14 @@ def setup_logging(
 
     Args:
         level: Log level (DEBUG, INFO, WARNING, ERROR, CRITICAL).
-               Defaults to INFO, or DEBUG if DEBUG environment variable is set.
+               Defaults to INFO, or DEBUG if the DEBUG environment variable is
+               set to a true value (1, true, yes or on).
         log_file: Optional file path for structured JSON logging.
                   If provided, creates parent directories if needed.
         console: Enable console logging. Defaults to True.
+
+    Handlers that were not added by this function are left in place. Calling it
+    again replaces the handlers it added earlier, so output is never duplicated.
 
     Returns:
         Configured root logger
@@ -102,20 +136,23 @@ def setup_logging(
     """
     # Determine log level - ensure it's never None
     resolved_level: LogLevel = (
-        level if level is not None else ("DEBUG" if os.getenv("DEBUG") else "INFO")
+        level if level is not None else ("DEBUG" if _debug_env_enabled() else "INFO")
     )
 
-    # Get root logger and clear existing handlers
+    # Get root logger and remove only the handlers a previous call added
     root_logger = logging.getLogger()
     root_logger.setLevel(getattr(logging, resolved_level))
-    root_logger.handlers.clear()
+    for existing in list(root_logger.handlers):
+        if getattr(existing, _OWNED_ATTR, False):
+            root_logger.removeHandler(existing)
+            existing.close()
 
     # Add console handler with simple formatting
     if console:
-        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler = _StdoutHandler()
         console_handler.setLevel(getattr(logging, resolved_level))
         console_handler.setFormatter(SimpleConsoleFormatter())
-        root_logger.addHandler(console_handler)
+        root_logger.addHandler(_mark_owned(console_handler))
 
     # Add file handler with structured JSON formatting
     if log_file:
@@ -126,7 +163,7 @@ def setup_logging(
         file_handler = logging.FileHandler(log_path)
         file_handler.setLevel(getattr(logging, resolved_level))
         file_handler.setFormatter(StructuredFileFormatter())
-        root_logger.addHandler(file_handler)
+        root_logger.addHandler(_mark_owned(file_handler))
 
     return root_logger
 

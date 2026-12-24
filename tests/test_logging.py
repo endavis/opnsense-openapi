@@ -1,7 +1,10 @@
 """Tests for logging configuration."""
 
+import io
 import json
 import logging
+import sys
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 
@@ -13,6 +16,25 @@ from opnsense_openapi.logging import (
     get_logger,
     setup_logging,
 )
+
+
+def _owned(logger: logging.Logger) -> list[logging.Handler]:
+    """Return the handlers on ``logger`` that setup_logging added."""
+    return [h for h in logger.handlers if getattr(h, "_opnsense_openapi_owned", False)]
+
+
+@pytest.fixture(autouse=True)
+def _restore_root_logger() -> Iterator[None]:
+    """Put the root logger back as found after each test."""
+    root = logging.getLogger()
+    level = root.level
+    before = list(root.handlers)
+    yield
+    for handler in list(root.handlers):
+        if handler not in before:
+            root.removeHandler(handler)
+            handler.close()
+    root.setLevel(level)
 
 
 class TestSimpleConsoleFormatter:
@@ -167,8 +189,8 @@ class TestSetupLogging:
 
         assert logger == logging.getLogger()
         assert logger.level == logging.INFO
-        assert len(logger.handlers) == 1
-        assert isinstance(logger.handlers[0], logging.StreamHandler)
+        assert len(_owned(logger)) == 1
+        assert isinstance(_owned(logger)[0], logging.StreamHandler)
 
     def test_custom_level(self) -> None:
         """Test setting custom log level."""
@@ -187,7 +209,7 @@ class TestSetupLogging:
     def test_console_disabled(self) -> None:
         """Test disabling console logging."""
         logger = setup_logging(console=False)
-        assert len(logger.handlers) == 0
+        assert len(_owned(logger)) == 0
 
     def test_file_logging(self, tmp_path: Path) -> None:
         """Test file logging setup."""
@@ -195,8 +217,8 @@ class TestSetupLogging:
         logger = setup_logging(log_file=log_file)
 
         # Should have both console and file handlers
-        assert len(logger.handlers) == 2
-        file_handlers = [h for h in logger.handlers if isinstance(h, logging.FileHandler)]
+        assert len(_owned(logger)) == 2
+        file_handlers = [h for h in _owned(logger) if isinstance(h, logging.FileHandler)]
         assert len(file_handlers) == 1
 
         # Test that file is created
@@ -215,8 +237,8 @@ class TestSetupLogging:
         log_file = tmp_path / "test.log"
         logger = setup_logging(console=False, log_file=log_file)
 
-        assert len(logger.handlers) == 1
-        assert isinstance(logger.handlers[0], logging.FileHandler)
+        assert len(_owned(logger)) == 1
+        assert isinstance(_owned(logger)[0], logging.FileHandler)
 
     def test_logging_output_console(self, capfd: pytest.CaptureFixture[str]) -> None:
         """Test console logging output format."""
@@ -268,20 +290,64 @@ class TestSetupLogging:
             data = json.loads(line)
             assert data["level"] == levels[i]
 
-    def test_handlers_cleared_on_setup(self) -> None:
-        """Test that existing handlers are cleared when setup is called."""
-        # First setup
+    def test_own_handlers_replaced_on_setup(self) -> None:
+        """Test that handlers added by an earlier call are replaced, not stacked."""
         logger1 = setup_logging()
-        handler_count_1 = len(logger1.handlers)
+        handler_count_1 = len(_owned(logger1))
 
-        # Second setup should clear previous handlers
         logger2 = setup_logging(level="DEBUG")
-        handler_count_2 = len(logger2.handlers)
 
-        # Should be same logger instance
         assert logger1 is logger2
-        # Handler count should be the same (old handlers cleared)
-        assert handler_count_1 == handler_count_2
+        assert handler_count_1 == len(_owned(logger2)) == 1
+
+    def test_setup_twice_does_not_duplicate_output(self, capfd: pytest.CaptureFixture[str]) -> None:
+        """Test that a message is printed once after two setup calls."""
+        setup_logging()
+        setup_logging()
+
+        logging.getLogger("test").info("only once")
+
+        assert capfd.readouterr().out.count("only once") == 1
+
+    def test_host_handlers_left_alone(self) -> None:
+        """Test that handlers the package did not add survive setup_logging."""
+        host_handler = logging.NullHandler()
+        root = logging.getLogger()
+        root.addHandler(host_handler)
+
+        setup_logging()
+        setup_logging(level="DEBUG")
+
+        assert host_handler in root.handlers
+
+    def test_closed_stream_not_reused(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Test that the console handler follows sys.stdout, not a stale stream."""
+        first = io.StringIO()
+        monkeypatch.setattr(sys, "stdout", first)
+        setup_logging()
+        first.close()
+
+        second = io.StringIO()
+        monkeypatch.setattr(sys, "stdout", second)
+        logging.getLogger("test").info("after close")
+
+        assert "INFO: after close" in second.getvalue()
+
+    @pytest.mark.parametrize("value", ["0", "false", "no", "off", ""])
+    def test_debug_environment_variable_false_values(
+        self, monkeypatch: pytest.MonkeyPatch, value: str
+    ) -> None:
+        """Test that a false-valued DEBUG variable leaves the level at INFO."""
+        monkeypatch.setenv("DEBUG", value)
+        assert setup_logging().level == logging.INFO
+
+    @pytest.mark.parametrize("value", ["1", "true", "TRUE", "yes", "on"])
+    def test_debug_environment_variable_true_values(
+        self, monkeypatch: pytest.MonkeyPatch, value: str
+    ) -> None:
+        """Test that a true-valued DEBUG variable sets the level to DEBUG."""
+        monkeypatch.setenv("DEBUG", value)
+        assert setup_logging().level == logging.DEBUG
 
 
 class TestGetLogger:
