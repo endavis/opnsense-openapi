@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798127350031,
+  "lastUpdate": 1798127561923,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3420,6 +3420,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00009753120031657184",
             "extra": "mean: 4.095925670682104 msec\nrounds: 249"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d68c4234ace7f77f6a7dd47d97dcece63f323938",
+          "message": "fix: make the source downloader recover from failed downloads (merges PR #316, addresses #299)\n\nClone into a temporary directory inside the cache and rename it into place\nonce whole, with a completion marker, so an interrupted download leaves\nnothing behind and two processes fetching one version do not disturb each\nother. A cache directory made by an earlier version, with no marker, is\nreused when it has PHP controllers and git reports no missing tracked file.\n\nFailures now say what happened: a missing tag, a git error such as a network\nfailure, a missing git executable and a timeout are separate DownloadError\nsubclasses (still RuntimeError). Only a missing tag falls back to the\nv-prefixed name. Clone and tag listing have time limits.\n\nget_available_versions lists release tags only and sorts them with the\nversion ordering in specs.py. clean_cache validates its argument as a version.\n\nAddresses #299\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:51:56Z",
+          "tree_id": "1b83590dcc3030d5f168e4008b9d35fa43f14f4e",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/d68c4234ace7f77f6a7dd47d97dcece63f323938"
+        },
+        "date": 1798127560777,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 587.207822867398,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0013524613060303932",
+            "extra": "mean: 1.7029745876287787 msec\nrounds: 679"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 354.31727102848924,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00003420404453201856",
+            "extra": "mean: 2.8223292561981657 msec\nrounds: 363"
           }
         ]
       }
