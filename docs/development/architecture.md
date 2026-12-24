@@ -32,7 +32,7 @@ The OPNsense API Generator is a lightweight Python tool that automatically gener
 │              Source Downloader (source_downloader.py)            │
 │  - Clones OPNsense core repository                              │
 │  - Checks out specific version tag                               │
-│  - Caches in tmp/opnsense_source/<version>/                     │
+│  - Caches in tmp/opnsense_source/<version>/ (clone, then rename)│
 └───────────────────┬─────────────────────────────────────────────┘
                     │
                     ▼
