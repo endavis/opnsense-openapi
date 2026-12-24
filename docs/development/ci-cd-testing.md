@@ -136,11 +136,10 @@ versions, raw `pytest` instead of `doit`, and mutable action tags this project's
 | :--- | :--- |
 | `setup` | Builds the test matrix from `.github/python-versions.json` |
 | `test` | `pytest`, called directly, on each OS and Python version in the matrix. It does not measure coverage. It prints the duration of each test over 0.05s (`--durations-min=0.05`), writes a JUnit report and uploads it as the `junit-test-<os>-<python>` artifact (see [Run diagnostics](#run-diagnostics)). On Windows it then also runs `doit code_format_check`, `doit code_security` and `doit code_cleanup`, on Git's default line-ending settings (see [Windows doit tasks](#windows-doit-tasks)). |
-| `opnsense-source` | Project-specific. Clones the OPNsense source for the newest committed spec (cached by version) and uploads it as the `opnsense-source` artifact for `coverage`, whose `requires_opnsense_source` tests read it. It uses pip, not setup-uv, so its `actions/cache` step does not sit beside setup-uv's cache. Skipped on `full_matrix` runs. |
 | `coverage` | `pytest --cov` on the newest Python on `ubuntu-latest`, in parallel with `test`, plus the opt-in Codecov upload (the only job holding `id-token: write`). It logs which coverage core ran (`COVERAGE_DEBUG=core`) and prints the duration of each test over 0.05s (`--durations-min=0.05`), and uploads its JUnit report as the `junit-coverage` artifact. Skipped on `full_matrix` runs; the PR's own CI run already measures coverage on the newest Python. |
 | `lint` | `doit deps_check`, `doit code_format_check`, `doit code_lint`, `doit code_type_check`, `doit code_deadcode`, `doit code_security`, `doit code_spell_check`, `doit deps_audit` and `doit package_wheel_check`, on `ubuntu-latest`. Each runs even when one before it failed, so CI reports every failing check at once. A failure in any of them fails CI. |
 | `docs` | `doit docs_build`, described below |
-| `ci-complete` | Fails if any other job (`test`, `opnsense-source`, `coverage`, `lint`, `docs`) failed; a skipped job passes. It gives the run one result to require ([ADR-9013](../decisions/9013-python-version-support-policy.md)). |
+| `ci-complete` | Fails if any other job (`test`, `coverage`, `lint`, `docs`) failed; a skipped job passes. It gives the run one result to require ([ADR-9013](../decisions/9013-python-version-support-policy.md)). |
 
 `tests/test_ci_jobs_doc.py` checks this table against `ci.yml`: the same jobs, and the same `doit` tasks in each.
 

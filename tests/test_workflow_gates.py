@@ -192,8 +192,7 @@ def check_ci_complete_script(workflow: dict[Any, Any], tolerated_skips: set[str]
 class TestCiComplete:
     # coverage is skipped on a full-matrix run (see test_ci_workflow.py); a
     # skip of any other job means setup failed, so it must fail the gate.
-    # This project's opnsense-source job is skipped on that run too.
-    TOLERATED_SKIPS: ClassVar[set[str]] = {"coverage", "opnsense-source"}
+    TOLERATED_SKIPS: ClassVar[set[str]] = {"coverage"}
 
     def test_always_runs_and_needs_every_other_job(self) -> None:
         check_ci_complete_shape(_load("ci.yml"))
