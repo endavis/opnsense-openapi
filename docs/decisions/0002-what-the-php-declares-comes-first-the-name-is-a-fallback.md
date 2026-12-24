@@ -35,8 +35,10 @@ The rule covers three facts today:
 
 A fact that comes from the name is a guess and is recorded as one: the parsed endpoint
 carries `method_from_php`, false when the method came from the name, and `body_key_from_php`,
-false when the body key is the controller name (or absent). A later change may publish these
-flags in the spec so strict mode and readers can tell a stated fact from a guess.
+false when the body key is the controller name (or absent). The spec publishes both: an
+operation whose single method is a guess carries `x-opnsense-inferred: true`, and a request body
+wrapped under the controller name carries `x-opnsense-inferred-body-key: true`. Strict mode and
+`endpoint_exists` accept GET or POST on an operation with the first marker.
 
 Where the PHP states a fact, it overrides the name even when the name looks conclusive:
 `saveWidgets` is POST because its body only acts on POST, whatever its name contains.
@@ -79,6 +81,13 @@ gated the same way.
 - `getItem`-style actions return one item under the key `getBase` names; they are no longer
   described with the paginated search response.
 
+- An action the PHP serves through `__call` is listed when its hook can be read, and its controller
+  is marked `x-opnsense-dynamic-controllers` when it cannot. Strict mode warns for an unknown
+  action of a marked controller. A keyword-less method is public, as in PHP.
+- The literal names an action passes to `get`, `getQuery` and `getPost` are published as optional
+  query parameters and request-body properties; a modelled body is not changed.
+- Names are matched as whole words of the camelCase name, so `reset` is not a `set`.
+
 ### Implementation notes
 
 - `src/opnsense_openapi/parser/body_facts.py` reads the calls and `getPost` reads of every method body on text whose
@@ -98,12 +107,18 @@ gated the same way.
 - Issue #269: take the HTTP method from the PHP body
 - Issue #270: body key and model file from the PHP
 - Issue #291: describe item bodies with the item's own schema
+- Issue #292: list query and form parameters the PHP reads
+- Issue #290: mark guessed methods and body keys, strict mode accepts either method
+- Issue #271: actions served through `__call` and declared without `public`
 
 ## Related Documentation
 
 - [Heuristic Schema Generation: HTTP method](../development/heuristics.md#http-method)
+- [Heuristic Schema Generation: Query parameters and form fields](../development/heuristics.md#query-parameters-and-form-fields)
+- [Heuristic Schema Generation: Marking a guess](../development/heuristics.md#marking-a-guess)
 - [Architecture: Why Mostly POST Methods?](../development/architecture.md#why-mostly-post-methods)
 - [Heuristic Schema Generation: Body key, model and item](../development/heuristics.md#body-key-model-and-item)
-- `src/opnsense_openapi/parser/method_gate.py`, `src/opnsense_openapi/parser/body_facts.py`,
+- [Heuristic Schema Generation: Actions served through the call hook](../development/heuristics.md#actions-served-through-the-call-hook)
+- `src/opnsense_openapi/parser/method_gate.py`, `src/opnsense_openapi/parser/call_hook.py`, `src/opnsense_openapi/parser/body_facts.py`,
   `src/opnsense_openapi/parser/controller_parser.py`,
   `src/opnsense_openapi/generator/openapi_generator.py`

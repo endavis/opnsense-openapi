@@ -40,7 +40,9 @@ def test_path_forms_are_equivalent(path: str) -> None:
 def test_templated_paths() -> None:
     assert endpoint_exists("core/tunables/setItem/abc-123", "POST", version=VERSION)
     assert endpoint_exists("core/tunables/getItem/abc-123", "GET", version=VERSION)
-    assert not endpoint_exists("core/tunables/getItem/abc-123", "POST", version=VERSION)
+    # setItem checks isPost(); getItem checks no method, so both are accepted (#290)
+    assert not endpoint_exists("core/tunables/setItem/abc-123", "GET", version=VERSION)
+    assert endpoint_exists("core/tunables/getItem/abc-123", "POST", version=VERSION)
     assert not endpoint_exists("core/tunables/getItem/a/b", "GET", version=VERSION)
     # getItemAction($uuid = null): the bare path is valid too (#168)
     assert endpoint_exists("core/tunables/getItem", "GET", version=VERSION)

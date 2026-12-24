@@ -41,8 +41,39 @@ def _resolve_spec_path(version: str) -> Path:
         ) from exc
 
 
+INFERRED_METHOD_KEY = "x-opnsense-inferred"
+"""Operation extension: the published method is a guess; the action takes GET or POST."""
+
+DYNAMIC_CONTROLLERS_KEY = "x-opnsense-dynamic-controllers"
+"""Spec extension: path prefixes (``/api/<module>/<controller>``) of controllers that answer
+actions the spec does not list."""
+
+
+class _SpecPaths(dict[str, frozenset[str]]):
+    """Mapping of path to uppercase HTTP methods, with the markers the spec carries.
+
+    Attributes:
+        dynamic: ``(module key, controller key)`` of each controller the spec marks as
+            answering actions it does not list (see ``DYNAMIC_CONTROLLERS_KEY``).
+        inferred: Paths with an operation marked ``x-opnsense-inferred``.
+    """
+
+    dynamic: frozenset[tuple[str, str]]
+    inferred: frozenset[str]
+
+    def __init__(
+        self,
+        paths: dict[str, frozenset[str]],
+        dynamic: frozenset[tuple[str, str]],
+        inferred: frozenset[str] = frozenset(),
+    ) -> None:
+        super().__init__(paths)
+        self.dynamic = dynamic
+        self.inferred = inferred
+
+
 @cache
-def _load_spec_paths(spec_path: Path) -> dict[str, frozenset[str]]:
+def _load_spec_paths(spec_path: Path) -> _SpecPaths:
     """Load a spec file into a mapping of path to uppercase HTTP methods.
 
     Args:
@@ -54,7 +85,29 @@ def _load_spec_paths(spec_path: Path) -> dict[str, frozenset[str]]:
     with spec_path.open(encoding="utf-8") as handle:
         data = json.load(handle)
     paths = data.get("paths", {})
-    return {path: frozenset(m.upper() for m in ops) for path, ops in paths.items()}
+    return _SpecPaths(
+        {path: frozenset(m.upper() for m in ops) for path, ops in paths.items()},
+        _dynamic_controllers(data.get(DYNAMIC_CONTROLLERS_KEY)),
+        frozenset(
+            path
+            for path, ops in paths.items()
+            if any(
+                isinstance(op, dict) and op.get(INFERRED_METHOD_KEY) is True for op in ops.values()
+            )
+        ),
+    )
+
+
+def _dynamic_controllers(marked: object) -> frozenset[tuple[str, str]]:
+    """Read the dynamic-controller marker of a spec; anything malformed marks nothing."""
+    if not isinstance(marked, list):
+        return frozenset()
+    keys: set[tuple[str, str]] = set()
+    for prefix in marked:
+        segments = _route_segments(prefix) if isinstance(prefix, str) else []
+        if len(segments) == 2:
+            keys.add((_module_key(segments[0]), _controller_key(segments[1])))
+    return frozenset(keys)
 
 
 def _normalize_path(path: str) -> str:
@@ -343,7 +396,9 @@ def endpoint_exists(path: str, method: str = "GET", *, version: str) -> bool:
             answered from the newest older spec, with a logged warning.
 
     Returns:
-        ``True`` if the path exists in the resolved spec with that method.
+        ``True`` if the path exists in the resolved spec with that method. An operation
+        marked ``x-opnsense-inferred`` (its method is a guess) also answers ``True`` for
+        the other of GET and POST.
 
     Raises:
         FileNotFoundError: If the version is not a version string or is older
@@ -353,7 +408,7 @@ def endpoint_exists(path: str, method: str = "GET", *, version: str) -> bool:
     found = _lookup(path, spec_path)
     if found is None:
         return False
-    return method.strip().upper() in found[1]
+    return method.strip().upper() in accepted_methods(spec_path, *found)
 
 
 def _lookup(path: str, spec_path: Path) -> tuple[str, frozenset[str]] | None:
@@ -373,6 +428,48 @@ def _lookup(path: str, spec_path: Path) -> tuple[str, frozenset[str]] | None:
     if matched is None:
         return None
     return matched, _load_spec_paths(spec_path)[matched]
+
+
+def accepted_methods(spec_path: Path, template: str, methods: frozenset[str]) -> frozenset[str]:
+    """Return the methods an endpoint accepts: the published ones, and GET and POST when guessed.
+
+    An action whose PHP checks no request method is served over GET and POST. The generator
+    publishes one of them, chosen from the action name, and marks the operation
+    ``x-opnsense-inferred``; the other one is accepted here. A spec without markers gives
+    ``methods`` back.
+
+    Args:
+        spec_path: Spec file the endpoint comes from.
+        template: The spec path that matched (``/api/core/firmware/status``).
+        methods: The methods the spec publishes for it.
+
+    Returns:
+        The accepted methods.
+    """
+    if template in _load_spec_paths(spec_path).inferred:
+        return methods | {"GET", "POST"}
+    return methods
+
+
+def is_dynamic_endpoint(path: str, spec_path: Path) -> bool:
+    """Say whether the controller of a path answers actions the spec does not list.
+
+    The spec marks such a controller (``x-opnsense-dynamic-controllers``) when its ``__call``
+    hook serves any action name and the generator could not list them. The module and the
+    controller are compared as the router compares them (see ``endpoint_exists``).
+
+    Args:
+        path: Endpoint path in any form ``endpoint_exists`` accepts.
+        spec_path: Spec file to look in.
+
+    Returns:
+        ``True`` when the path names an action of a marked controller.
+    """
+    segments = _route_segments(_normalize_path(path))
+    if len(segments) < len(_HEAD_KEYS):
+        return False
+    key = (_module_key(segments[0]), _controller_key(segments[1]))
+    return key in _load_spec_paths(spec_path).dynamic
 
 
 def resolve_validation_spec(version: str) -> Path:

@@ -45,7 +45,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/service/stop": {
@@ -77,7 +78,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/service/restart": {
@@ -109,7 +111,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/service/reconfigure": {
@@ -145,7 +148,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/service/status": {
@@ -190,7 +194,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/service/widgetStatus": {
@@ -238,7 +243,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/arp": {
@@ -267,7 +273,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/ndp": {
@@ -296,7 +303,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/log": {
@@ -325,7 +333,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/leases": {
@@ -354,7 +363,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/sessions": {
@@ -383,7 +393,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/states": {
@@ -412,7 +423,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/routes": {
@@ -441,7 +453,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/arpTable": {
@@ -457,7 +470,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/isEnabled": {
@@ -490,7 +504,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/is_enabled": {
@@ -523,7 +538,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/stats": {
@@ -548,7 +564,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/info": {
@@ -573,7 +590,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/overview": {
@@ -598,7 +616,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/diag/summary": {
@@ -623,7 +642,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/apply": {
@@ -646,7 +666,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/flush": {
@@ -669,7 +690,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/revert": {
@@ -692,7 +714,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/savepoint": {
@@ -715,7 +738,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/rollback": {
@@ -738,7 +762,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/upload": {
@@ -761,7 +786,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/generate": {
@@ -784,7 +810,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/kill": {
@@ -807,7 +834,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/connect": {
@@ -830,7 +858,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/disconnect": {
@@ -853,7 +882,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/export": {
@@ -878,7 +908,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/download": {
@@ -903,7 +934,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/dump": {
@@ -928,7 +960,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/rawdump": {
@@ -953,7 +986,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/providers": {
@@ -978,7 +1012,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/accounts": {
@@ -1003,7 +1038,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/templates": {
@@ -1028,7 +1064,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/list": {
@@ -1053,7 +1090,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/aliases": {
@@ -1078,7 +1116,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/countries": {
@@ -1103,7 +1142,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/groups": {
@@ -1128,7 +1168,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/users": {
@@ -1153,7 +1194,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ops/categories": {
@@ -1178,7 +1220,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/search": {
@@ -1218,7 +1261,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/find": {
@@ -1258,7 +1302,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/lookupItem": {
@@ -1298,7 +1343,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/addItem": {
@@ -1332,7 +1378,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/setItem": {
@@ -1366,7 +1413,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/delItem": {
@@ -1389,7 +1437,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/toggleItem": {
@@ -1412,7 +1461,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/get": {
@@ -1437,7 +1487,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/add": {
@@ -1471,7 +1522,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/set": {
@@ -1505,7 +1557,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/update": {
@@ -1539,7 +1592,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/remove": {
@@ -1562,7 +1616,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/del": {
@@ -1585,7 +1640,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/delete": {
@@ -1608,7 +1664,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/toggle": {
@@ -1631,7 +1688,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/setGet": {
@@ -1667,7 +1725,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/setThing": {
@@ -1690,7 +1749,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/ping": {
@@ -1706,7 +1766,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/plain/noDescription": {
@@ -1722,7 +1783,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/list": {
@@ -1745,7 +1807,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/listAll": {
@@ -1770,7 +1833,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/search": {
@@ -1793,7 +1857,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/find": {
@@ -1816,7 +1881,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/getItem": {
@@ -1844,7 +1910,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/get": {
@@ -1872,7 +1939,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/add": {
@@ -1909,7 +1977,9 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred-body-key": true,
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/set": {
@@ -1946,7 +2016,9 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred-body-key": true,
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/update": {
@@ -1983,7 +2055,9 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred-body-key": true,
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/del": {
@@ -2006,7 +2080,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/toggle": {
@@ -2029,7 +2104,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/ping": {
@@ -2045,7 +2121,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/addItem": {
@@ -2082,7 +2159,9 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred-body-key": true,
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/setItem": {
@@ -2119,7 +2198,9 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred-body-key": true,
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/delItem": {
@@ -2142,7 +2223,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/toggleItem": {
@@ -2165,7 +2247,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/item/setThing": {
@@ -2188,7 +2271,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/fallback/settings/get": {
@@ -2216,7 +2300,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/fallback/settings/set": {
@@ -2253,7 +2338,9 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred-body-key": true,
+        "x-opnsense-inferred": true
       }
     },
     "/api/fallback/other/get": {
@@ -2278,7 +2365,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/fallback/other/set": {
@@ -2312,7 +2400,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/get": {
@@ -2340,7 +2429,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/set": {
@@ -2377,7 +2467,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/addJob": {
@@ -2414,7 +2505,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/setJob": {
@@ -2451,7 +2543,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/getJob": {
@@ -2479,7 +2572,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/searchJobs": {
@@ -2502,7 +2596,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/addRule": {
@@ -2539,7 +2634,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/searchRules": {
@@ -2562,7 +2658,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/searchSnat": {
@@ -2585,7 +2682,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/getPlain": {
@@ -2613,7 +2711,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/getGeneral": {
@@ -2641,7 +2740,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/searchFirst": {
@@ -2664,7 +2764,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/searchSecond": {
@@ -2687,7 +2788,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/addOpaque": {
@@ -2724,7 +2826,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/addAbsent": {
@@ -2761,7 +2864,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/searchAbsent": {
@@ -2784,7 +2888,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/getAbsent": {
@@ -2812,7 +2917,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/list": {
@@ -2835,7 +2941,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/shared/setUnstated": {
@@ -2872,7 +2979,9 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred-body-key": true,
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/twin/get": {
@@ -2900,7 +3009,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/twin/searchJobs": {
@@ -2923,7 +3033,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ghost/get": {
@@ -2948,7 +3059,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/ghost/set": {
@@ -2982,7 +3094,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/broken/broken/get": {
@@ -3007,7 +3120,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/params/get/{uuid}": {
@@ -3043,7 +3157,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/params/setValue/{name}": {
@@ -3087,7 +3202,8 @@
               }
             }
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/params/fetch/{uuid}": {
@@ -3114,7 +3230,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/params/fetch/{uuid}/{page}": {
@@ -3150,7 +3267,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/params/fetchAll": {
@@ -3166,7 +3284,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/params/fetchAll/{a}": {
@@ -3192,7 +3311,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/params/fetchAll/{a}/{b}": {
@@ -3227,7 +3347,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/params/apply": {
@@ -3372,7 +3493,8 @@
           "200": {
             "description": "Successful response"
           }
-        }
+        },
+        "x-opnsense-inferred": true
       }
     },
     "/api/golden/params/multi": {

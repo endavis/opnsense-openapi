@@ -7,8 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from opnsense_openapi import get_spec_path, list_available_specs
-from opnsense_openapi.downloader import SourceDownloader
+from opnsense_openapi import get_spec_path
 from opnsense_openapi.generator.openapi_generator import OpenApiGenerator
 from opnsense_openapi.parser import ApiEndpoint, ControllerParser
 from opnsense_openapi.parser.method_gate import (
@@ -382,21 +381,17 @@ _ISSUE_GET_ONLY = {
 
 
 @pytest.mark.requires_opnsense_source
-def test_published_methods_match_the_method_gate_of_the_source(tmp_path: Path) -> None:
+def test_published_methods_match_the_method_gate_of_the_source(
+    tmp_path: Path, opnsense_source: Path, opnsense_source_version: str
+) -> None:
     """Fails when a path is published with a method its action does not act on.
 
     The spec is generated from the latest committed version's source (the bundled file is
     refreshed separately), then every action whose PHP states its method is compared to
     the operations published for it.
     """
-    available = list_available_specs()
-    if not available:
-        pytest.skip("No committed specs available")
-    latest = available[-1]
-    try:
-        root = SourceDownloader().download(latest)
-    except (RuntimeError, OSError) as exc:
-        pytest.skip(f"Unable to materialize OPNsense source for {latest}: {exc}")
+    root = opnsense_source
+    latest = opnsense_source_version
     controllers = ControllerParser().parse_directory(root)
     OpenApiGenerator(tmp_path).generate(controllers, "0.0", models_dir=None)
     spec = json.loads((tmp_path / "opnsense-0.0.json").read_text(encoding="utf-8"))

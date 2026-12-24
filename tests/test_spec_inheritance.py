@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 
-from opnsense_openapi import list_available_specs
-from opnsense_openapi.downloader import SourceDownloader
 from opnsense_openapi.parser import ControllerParser
 
 CHAINS = {
@@ -23,15 +22,8 @@ CHAINS = {
 
 
 @pytest.mark.requires_opnsense_source
-def test_latest_source_chain_matches_independent_read() -> None:
-    available = list_available_specs()
-    if not available:
-        pytest.skip("No committed specs available")
-    latest = available[-1]
-    try:
-        root = SourceDownloader().download(latest)
-    except (RuntimeError, OSError) as exc:
-        pytest.skip(f"Unable to materialize OPNsense source for {latest}: {exc}")
+def test_latest_source_chain_matches_independent_read(opnsense_source: Path) -> None:
+    root = opnsense_source
     controllers = ControllerParser().parse_directory(root)
     by_key = {f"{c.module}/{c.controller}": c for c in controllers}
     action = re.compile(r"public\s+function\s+(\w+)Action\s*\(")

@@ -16,9 +16,7 @@ import yaml
 from jsonschema import Draft4Validator
 from test_openapi_generator_golden import MODELS_DIR, VERSION, _controllers
 
-from opnsense_openapi import list_available_specs
 from opnsense_openapi.client import OPNsenseClient
-from opnsense_openapi.downloader import SourceDownloader
 from opnsense_openapi.generator.openapi_generator import OpenApiGenerator
 from opnsense_openapi.operations import describe_operation, list_operations
 from opnsense_openapi.parser import ApiController, ControllerParser
@@ -62,15 +60,11 @@ def test_generated_spec_is_valid_openapi_3_0(generated_spec: dict[str, Any]) -> 
 
 
 @pytest.mark.requires_opnsense_source
-def test_spec_generated_from_the_real_source_is_valid_openapi_3_0(tmp_path: Path) -> None:
+def test_spec_generated_from_the_real_source_is_valid_openapi_3_0(
+    tmp_path: Path, opnsense_source: Path
+) -> None:
     """The latest committed version's source, models included, yields a valid document."""
-    available = list_available_specs()
-    if not available:
-        pytest.skip("No committed specs available")
-    try:
-        root = SourceDownloader().download(available[-1])
-    except (RuntimeError, OSError) as exc:
-        pytest.skip(f"Unable to materialize OPNsense source for {available[-1]}: {exc}")
+    root = opnsense_source
     controllers = ControllerParser().parse_directory(root)
     out = OpenApiGenerator(tmp_path).generate(
         controllers, "0.0", models_dir=root.parent.parent / "models"

@@ -9,9 +9,17 @@ on:
       - "src/opnsense_openapi/parser/**"
       - "src/opnsense_openapi/cli.py"
       - "src/opnsense_openapi/specs.py"
+      - "src/opnsense_openapi/specs/**"
+      - "src/opnsense_openapi/utils.py"
       - "tools/generate_matrix_versions.py"
+      - "tools/doit/project.py"
       - ".github/workflows/generate-matrix.yml"
   workflow_dispatch:
+    inputs:
+      all_versions:
+        description: "Regenerate every bundled spec (not only the newest of each series) and fail on any difference"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,6 +27,8 @@ permissions:
 jobs:
   versions:
     name: Select versions
+    # A manual run for every version replaces the per-series matrix.
+    if: ${{ !inputs.all_versions }}
     runs-on: ubuntu-latest
     outputs:
       versions: ${{ steps.select.outputs.versions }}
@@ -117,3 +127,109 @@ jobs:
         run: |
           ls -l src/opnsense_openapi/specs/opnsense-${{ matrix.opnsense-version }}.json
           uv run python -c "import json; json.load(open('src/opnsense_openapi/specs/opnsense-${{ matrix.opnsense-version }}.json'))"
+
+      # The committed spec must be what the generator writes (#294). If this fails, run
+      # `uv run doit code_specs_regenerate` and commit the result in its own commit.
+      - name: Fail if the committed spec differs from the generated one
+        run: git diff --exit-code -- src/opnsense_openapi/specs/opnsense-${{ matrix.opnsense-version }}.json
+
+  # Manual run (`all_versions`): regenerate every bundled spec with the doit task and fail on
+  # any difference, then run the checks that are opt-in because they take a minute or more.
+  regenerate-all:
+    name: Regenerate every bundled spec
+    if: ${{ inputs.all_versions }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: pv
+        uses: ./.github/actions/python-versions
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.pv.outputs.oldest }}
+
+      - name: Point uv at the installed Python
+        env:
+          PYTHON_VERSION: ${{ steps.pv.outputs.oldest }}
+        run: echo "UV_PYTHON=${PYTHON_VERSION}" >> "$GITHUB_ENV"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install dependencies
+        run: uv sync --all-extras --dev
+
+      # Fails the job when uv runs another Python than the one requested
+      # above (#1261). Assumes the requested version is in X.Y form.
+      - name: Check the Python version
+        shell: bash
+        run: >-
+          uv run python -c 'import os, sys;
+          v = "%d.%d" % sys.version_info[:2];
+          want = os.environ["UV_PYTHON"];
+          print("uv runs Python " + v + ", requested " + want);
+          sys.exit(0 if v == want else 1)'
+
+      - name: Regenerate every bundled spec
+        run: uv run doit code_specs_regenerate --jobs 3
+
+      - name: Fail if any committed spec differs from the generated one
+        run: |
+          git diff --exit-code -- src/opnsense_openapi/specs
+          test -z "$(git status --porcelain -- src/opnsense_openapi/specs)"
+
+      - name: Validate every bundled spec
+        run: uv run pytest -n auto -m all_bundled_specs tests/test_bundled_specs.py
+
+  # The source distribution must hold the specs and the tests, and its wheel must install.
+  sdist-check:
+    name: Check the source distribution
+    if: ${{ !inputs.all_versions }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # hatch-vcs reads the version from git tags
+
+      - id: pv
+        uses: ./.github/actions/python-versions
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.pv.outputs.oldest }}
+
+      - name: Point uv at the installed Python
+        env:
+          PYTHON_VERSION: ${{ steps.pv.outputs.oldest }}
+        run: echo "UV_PYTHON=${PYTHON_VERSION}" >> "$GITHUB_ENV"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install dependencies
+        run: uv sync --all-extras --dev
+
+      # Fails the job when uv runs another Python than the one requested
+      # above (#1261). Assumes the requested version is in X.Y form.
+      - name: Check the Python version
+        shell: bash
+        run: >-
+          uv run python -c 'import os, sys;
+          v = "%d.%d" % sys.version_info[:2];
+          want = os.environ["UV_PYTHON"];
+          print("uv runs Python " + v + ", requested " + want);
+          sys.exit(0 if v == want else 1)'
+
+      - name: Check the source distribution and the wheel built from it
+        run: uv run doit package_sdist_check

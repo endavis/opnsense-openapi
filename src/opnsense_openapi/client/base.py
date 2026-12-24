@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Mapping
+from dataclasses import replace
 from json import JSONDecodeError
 from pathlib import Path
 from typing import Any, cast
@@ -13,7 +14,12 @@ from urllib.parse import unquote
 import httpx
 
 from opnsense_openapi.endpoints import (
+    _load_spec_paths,
     _lookup,
+    _normalize_path,
+    _route_segments,
+    accepted_methods,
+    is_dynamic_endpoint,
     resolve_validation_spec,
     suggest_endpoints,
 )
@@ -29,6 +35,18 @@ from opnsense_openapi.utils import encode_endpoint_segments, encode_path_segment
 _PLACEHOLDER_RE = re.compile(r"\{([^{}/]+)\}")
 
 logger = logging.getLogger(__name__)
+
+
+def _published_method(spec_path: Path, template: str, method: str) -> str:
+    """Return the method the spec lists ``template`` under, for a call made with ``method``.
+
+    That is ``method`` when the spec lists it, otherwise (an inferred operation called with
+    the other of GET and POST) the method it does list.
+    """
+    listed = _load_spec_paths(spec_path).get(template, frozenset())
+    if method in listed or not listed:
+        return method
+    return sorted(listed)[0]
 
 
 class APIResponseError(Exception):
@@ -374,15 +392,20 @@ class OPNsenseClient:
         path = "/".join(encode_endpoint_segments(module, controller, command, params))
         self._match_endpoint(method, path)
 
-    def _match_endpoint(self, method: str, path: str) -> str:
-        """Return the spec's path template for ``path``, or raise if it is not accepted.
+    def _match_endpoint(self, method: str, path: str) -> tuple[str, str]:
+        """Return the spec's path template for ``path`` and its operation, or raise.
 
         Args:
             method: Uppercase HTTP method.
             path: Endpoint path in any form ``endpoint_exists`` accepts.
 
         Returns:
-            The spec path template (with the ``/api`` prefix).
+            ``(template, published method)``. The template is the spec path with the ``/api``
+            prefix. The published method is the method the spec lists the operation under:
+            ``method`` itself, or, for an operation marked ``x-opnsense-inferred`` that is
+            called with the other of GET and POST, the method the spec does list. For an
+            unlisted action of a dynamic controller the template is the normalized path
+            and the method is ``method``.
 
         Raises:
             UnknownEndpointError: If the endpoint or method is not in the spec.
@@ -390,12 +413,16 @@ class OPNsenseClient:
         """
         spec_path = self._spec_path_for_version()
         found = _lookup(path, spec_path)
-        if found is not None and (found[0], method) in self._verified_endpoints:
-            return found[0]
+        if found is not None:
+            found = (found[0], accepted_methods(spec_path, *found))
+        if found is not None:
+            published = _published_method(spec_path, found[0], method)
+            if (found[0], method) in self._verified_endpoints:
+                return found[0], published
         version = self._spec_version or self._detected_version or ""
         if found is not None and method in found[1]:
             self._verified_endpoints.add((found[0], method))
-            return found[0]
+            return found[0], published
         if found is not None:
             allowed = ", ".join(sorted(found[1]))
             message = (
@@ -404,6 +431,16 @@ class OPNsenseClient:
             )
             suggestions: list[str] = []
         else:
+            if is_dynamic_endpoint(path, spec_path):
+                logger.warning(
+                    f"{method} {path} is not in the OPNsense {version} spec ({spec_path.name}), "
+                    "but its controller answers any action; sending the request"
+                )
+                segments = _route_segments(_normalize_path(path))
+                encoded = encode_endpoint_segments(
+                    segments[0], segments[1], segments[2], tuple(segments[3:])
+                )
+                return f"/api/{'/'.join(encoded)}", method
             suggestions = suggest_endpoints(path, spec_path)
             message = f"{method} {path} is not in the OPNsense {version} spec ({spec_path.name})"
             if suggestions:
@@ -522,8 +559,20 @@ class OPNsenseClient:
             RuntimeError: If no version is known or no spec can be resolved.
         """
         verb = method.strip().upper()
-        template = self._match_endpoint(verb, path)
-        return describe_operation(self._spec_path_for_version(), template, verb)
+        template, published = self._match_endpoint(verb, path)
+        try:
+            description = describe_operation(self._spec_path_for_version(), template, published)
+        except KeyError:
+            # A call let through for a dynamic controller: the spec lists nothing to describe.
+            raise UnknownEndpointError(
+                f"{verb} {path} is not listed in the spec, so there is nothing to describe",
+                method=verb,
+                path=path,
+                version=self._spec_version or self._detected_version or "",
+                spec_path=self._spec_path_for_version(),
+                suggestions=[],
+            ) from None
+        return replace(description, method=verb)
 
     def call_endpoint(
         self,
@@ -561,7 +610,7 @@ class OPNsenseClient:
             RuntimeError: If no version is known or no spec can be resolved.
         """
         verb = method.strip().upper()
-        template = self._match_endpoint(verb, path)
+        template, published = self._match_endpoint(verb, path)
         given = dict(path_params or {})
         names = _PLACEHOLDER_RE.findall(template)
         if set(given) != set(names):
@@ -575,8 +624,9 @@ class OPNsenseClient:
             else segment
             for segment in template.split("/")
         ]
-        if validate_body and body is not None:
-            check_body(self._spec_path_for_version(), template, verb, body)
+        listed = template in _load_spec_paths(self._spec_path_for_version())
+        if validate_body and body is not None and listed:
+            check_body(self._spec_path_for_version(), template, published, body)
         url = f"{self.base_url}{'/'.join(segments)}"
         response = self._client.request(
             verb, url, params=dict(params) if params else None, json=body

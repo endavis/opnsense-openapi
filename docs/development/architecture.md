@@ -483,6 +483,27 @@ Every generator or parser change that can alter output is followed by this full
 regeneration; see
 [ADR-0005](../decisions/0005-every-generated-spec-is-committed-and-shipped-and-regenerated-after-every-generator-fix.md).
 
+### Checking that the Committed Specs Are Current
+
+The committed specs are the generator's output, and CI fails when they are not:
+
+- `.github/workflows/generate-matrix.yml` regenerates the newest spec of every series and
+  runs `git diff --exit-code` on the file. It runs when the downloader, parser, generator,
+  `utils.py`, the specs themselves or the workflow change. A failure means a generator change
+  was not followed by `doit code_specs_regenerate`.
+- A manual run of that workflow with `all_versions` set regenerates every committed spec with
+  `doit code_specs_regenerate`, fails on any difference, and runs the checks marked
+  `all_bundled_specs` for every version.
+- The same workflow runs `doit package_sdist_check`, which builds the source distribution and
+  the wheel from it and checks that all specs are in them and that the wheel installs.
+- The normal test run validates the newest spec of each series as OpenAPI 3.0, sends one mocked
+  call per operation of the newest spec (and one per HTTP method of the others) through the
+  client, and, with the OPNsense source, compares the newest spec with the PHP:
+  `tests/test_bundled_spec_against_source.py` checks that every declared action is published,
+  that the methods the PHP checks are published, and that request-body keys are those the PHP
+  passes to `addBase`/`setBase`. `uv run pytest -m all_bundled_specs` repeats the first two
+  for every version.
+
 ### Programmatic Usage
 
 ```python

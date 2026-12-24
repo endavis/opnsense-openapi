@@ -25,6 +25,16 @@ Accepted
    regeneration** of all committed specs with `uv run doit code_specs_regenerate`, and the
    regenerated specs are committed with the change or in a pull request that follows it
    immediately. Regenerating only the version used to test the fix is not enough.
+3. **CI fails when a committed spec differs from what the generator writes.**
+   `generate-matrix.yml` regenerates the newest spec of every series and fails on
+   `git diff --exit-code`; a manual run with `all_versions` regenerates all of them with
+   `doit code_specs_regenerate` and fails on any difference. A path filter makes the workflow run
+   when the downloader, parser, generator or `utils.py` change. The source distribution is
+   checked in the same workflow (`doit package_sdist_check`).
+4. **The committed specs are tested as they are shipped.** The newest spec of each series
+   is validated as OpenAPI 3.0 and called through the client with a mock transport, and
+   the newest of all is compared with the PHP of its own source (methods, body keys, every
+   action). Those tests fail instead of skipping when `CI` is set.
 
 ## Rationale
 
@@ -45,14 +55,18 @@ generator.
   that the change cannot alter output.
 - Pull requests that change specs are large. Review the generator change first and treat the
   spec diff as its result.
-- Checking that the committed specs match the current generator in CI is tracked in #294. Until
-  it exists, the rule above is kept by review.
+- A pull request that changes generator output without regenerating the specs fails
+  `generate-matrix` for the series whose newest spec it changes; run `doit
+  code_specs_regenerate` and commit the result.
+- The matrix only regenerates the newest spec of each series. Run the workflow manually with
+  `all_versions` after a change that could differ only in an older version.
 - Dropping or adding a supported version changes the set of committed files and the wheel.
 
 ## Related Issues
 
 - Issue #304: record the Typer CLI, regex parsing and bundled-spec decisions in ADRs
 - Issue #294: regenerate all bundled specs and fail CI when they drift
+- Issue #271: facts the generator takes from the PHP, the reason for the full regeneration
 - Issue #266: follow-up work from the v0.9.0 code audit
 
 ## Related Documentation
@@ -60,4 +74,6 @@ generator.
 - [Architecture: Regenerating All Committed Specs](../development/architecture.md#regenerating-all-committed-specs)
 - [Endpoint Lookup](../usage/endpoint-lookup.md)
 - [Spec version resolution](../development/spec-version-resolution.md)
+- [Checking that the committed specs are current](../development/architecture.md#checking-that-the-committed-specs-are-current)
+- [Spec path routing: the source marker](../development/spec-path-routing.md#the-requires_opnsense_source-marker)
 - `tools/doit/project.py` (`code_specs_regenerate`)
