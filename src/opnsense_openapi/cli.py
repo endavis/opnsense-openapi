@@ -857,7 +857,7 @@ def diff(
         typer.Option("--module", "-m", help="Only compare one module (e.g., 'core')."),
     ] = None,
 ) -> None:
-    """Show endpoints added and removed between two bundled spec versions."""
+    """Show endpoints added, removed and renamed between two bundled spec versions."""
     try:
         result = diff_specs(from_version, to_version, module=module)
     except FileNotFoundError as exc:
@@ -875,6 +875,7 @@ def diff(
             "module": module,
             "added": [{"method": m, "path": p} for p, m in result.added],
             "removed": [{"method": m, "path": p} for p, m in result.removed],
+            "renamed": [{"method": m, "from": a, "to": b} for a, b, m in result.renamed],
         }
         typer.echo(json.dumps(payload, indent=2))
         return
@@ -890,8 +891,13 @@ def diff(
     for sign, entries in (("+", result.added), ("-", result.removed)):
         for path, method in entries:
             by_module[_endpoint_module(path)].append(f"  {sign} {method} {path}")
+    for old_path, new_path, method in result.renamed:
+        by_module[_endpoint_module(new_path)].append(f"  ~ {method} {old_path} -> {new_path}")
     for name in sorted(by_module):
         typer.echo(f"{name}:")
         for line in by_module[name]:
             typer.echo(line)
-    typer.echo(f"{len(result.added)} added, {len(result.removed)} removed")
+    summary = f"{len(result.added)} added, {len(result.removed)} removed"
+    if result.renamed:
+        summary += f", {len(result.renamed)} renamed"
+    typer.echo(summary)

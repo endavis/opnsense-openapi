@@ -27,7 +27,20 @@ list_spec_endpoints("26.1.6")  # [("/api/core/...", "GET"), ...]
 
 Path handling: the leading slash and `api/` prefix are optional, a trailing
 slash, repeated slashes and a query string are ignored, and templated
-segments (any `{name}`, such as `core/firmware/install/{pkg_name}`) match any non-empty value. Methods are case-insensitive.
+segments (any `{name}`, such as `core/firmware/install/{pkg_name}`) match any non-empty value,
+which keeps its case and underscores. Methods are case-insensitive.
+
+The first three segments are compared the way the firewall's router resolves them, so
+`firewall/alias/search_item` finds `searchItem`:
+
+- module: underscores are dropped and case is ignored (`ipsec` equals `IPsec`);
+- controller: underscores are dropped and each word is capitalised, but the rest of the
+  case matters, because it names a file (`alias_util`, `aliasUtil` and `AliasUtil` are one
+  controller, `aliasutil` is not);
+- action: underscores are dropped and case is ignored, as for PHP method names.
+
+Nothing else is relaxed. The endpoint must still be published in the spec, with the
+same number of parameter segments. This applies to `endpoint_exists` and to strict mode.
 
 Versions resolve with floor matching, and `_N` security-patch and `pN` hotfix
 suffixes are ignored. A series with no bundled spec is answered from the newest
@@ -76,6 +89,8 @@ for path, method in result.added:
     print(f"+ {method} {path}")
 for path, method in result.removed:
     print(f"- {method} {path}")
+for old_path, new_path, method in result.renamed:
+    print(f"~ {method} {old_path} -> {new_path}")
 ```
 
 From the command line:
@@ -85,8 +100,12 @@ opnsense-openapi diff 26.1.6 26.1.11
 opnsense-openapi diff 26.1.6 26.1.11 --module core --format json
 ```
 
-Endpoints are `(path, METHOD)` pairs. A path that differs only in case shows up as one
-removed and one added endpoint. Changed parameters or request bodies are not reported.
+Endpoints are `(path, METHOD)` pairs. An endpoint published under a different spelling in
+the target (a renamed path parameter such as `{uuid}` to `{uuids}`, or a change of case or
+underscores that the router treats as the same endpoint) is listed in `result.renamed` as
+`(old_path, new_path, METHOD)` and not in `added` or `removed`. The text output marks it
+`~ METHOD old -> new`, and the JSON output has a `renamed` list of `method`, `from` and
+`to`. Changed parameters or request bodies are not reported.
 An unknown version or module exits with status 1; a non-empty diff still exits 0.
 
 ## Strict mode on the client

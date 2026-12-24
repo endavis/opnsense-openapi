@@ -214,7 +214,7 @@ Options:
   -m, --module TEXT    Only compare one module (e.g., 'core')
 ```
 
-Lists the endpoints added and removed between two bundled specs.
+Lists the endpoints added, removed and renamed between two bundled specs.
 
 ### Serve Documentation
 

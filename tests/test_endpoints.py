@@ -386,3 +386,112 @@ def test_diff_empty_module_selects_non_api_paths(fake_specs: SpecFactory) -> Non
     with patch("opnsense_openapi.specs.get_specs_dir", return_value=specs_dir):
         result = endpoints_mod.diff_specs("37.4.1", "37.4.5", module="")
     assert result.added == [("/health", "GET")]
+
+
+# --- router-style matching (#284) ---------------------------------------------------
+
+ROUTER_SPEC: dict[str, dict[str, object]] = {
+    "/api/firewall/alias/searchItem": {"get": {}, "post": {}},
+    "/api/firewall/alias_util/add/{address}": {"post": {}},
+    "/api/ipsec/connections/delItem/{uuid}": {"post": {}},
+    "/api/core/tunables/getItem": {"get": {}},
+    "/api/core/tunables/getItem/{uuid}": {"get": {}},
+}
+
+
+@pytest.mark.parametrize(
+    ("path", "method"),
+    [
+        ("firewall/alias/search_item", "GET"),
+        ("firewall/alias/SearchItem", "GET"),
+        ("firewall/alias/SEARCHITEM", "POST"),
+        ("Firewall/Alias/searchItem", "GET"),
+        ("fire_wall/alias/searchItem", "GET"),
+        ("firewall/alias_util/add/x", "POST"),
+        ("firewall/aliasUtil/add/x", "POST"),
+        ("firewall/AliasUtil/add/x", "POST"),
+        ("firewall/_alias__util/add/x", "POST"),
+        ("IPsec/connections/del_item/abc", "POST"),
+        ("api/firewall/alias/search_item/", "GET"),
+    ],
+)
+def test_router_accepted_forms(
+    fake_specs: Callable[[dict[str, dict[str, dict[str, object]]]], Path],
+    path: str,
+    method: str,
+) -> None:
+    with patch(
+        "opnsense_openapi.specs.get_specs_dir", return_value=fake_specs({"31.1.1": ROUTER_SPEC})
+    ):
+        assert endpoint_exists(path, method, version="31.1.1")
+
+
+@pytest.mark.parametrize(
+    ("path", "method"),
+    [
+        # controller names are file names: only the first letter of a word is relaxed
+        ("firewall/aliasutil/add/x", "POST"),
+        ("firewall/ALIAS_UTIL/add/x", "POST"),
+        ("firewall/alias/search-item", "GET"),
+        ("firewall/alias/searchItem", "DELETE"),
+        ("firewall/alias/searchItem/extra", "GET"),
+        ("firewall/alias_util/add", "POST"),
+        ("firewall/alias", "GET"),
+        ("core/tunables/get_item/a/b", "GET"),
+    ],
+)
+def test_router_refused_forms(
+    fake_specs: Callable[[dict[str, dict[str, dict[str, object]]]], Path],
+    path: str,
+    method: str,
+) -> None:
+    with patch(
+        "opnsense_openapi.specs.get_specs_dir", return_value=fake_specs({"31.1.1": ROUTER_SPEC})
+    ):
+        assert not endpoint_exists(path, method, version="31.1.1")
+
+
+def test_parameter_values_are_not_converted(
+    fake_specs: Callable[[dict[str, dict[str, dict[str, object]]]], Path],
+) -> None:
+    spec: dict[str, dict[str, object]] = {
+        "/api/a/b/lit/{id}": {"get": {}},
+        "/api/a/b/lit/fixed/{id}": {"post": {}},
+    }
+    with patch("opnsense_openapi.specs.get_specs_dir", return_value=fake_specs({"31.1.1": spec})):
+        assert endpoint_exists("a/b/lit/My_Value", "GET", version="31.1.1")
+        # a literal tail segment is still compared exactly
+        assert endpoint_exists("a/b/lit/fixed/X_y", "POST", version="31.1.1")
+        assert not endpoint_exists("a/b/lit/Fixed/x", "POST", version="31.1.1")
+
+
+def test_strict_lookup_returns_spec_path_and_methods(
+    fake_specs: Callable[[dict[str, dict[str, dict[str, object]]]], Path],
+) -> None:
+    with patch(
+        "opnsense_openapi.specs.get_specs_dir", return_value=fake_specs({"31.1.1": ROUTER_SPEC})
+    ):
+        spec = endpoints_mod._resolve_spec_path("31.1.1")
+        assert endpoints_mod._lookup("firewall/alias/search_item", spec) == (
+            "/api/firewall/alias/searchItem",
+            frozenset({"GET", "POST"}),
+        )
+        assert endpoints_mod.suggest_endpoints("Firewall/alias/nope", spec) == [
+            "firewall/alias/searchItem"
+        ]
+
+
+def test_every_bundled_spec_keeps_endpoints_distinct() -> None:
+    """No two published paths share a router key, so folding never merges methods."""
+    specs_dir = Path(endpoints_mod.__file__).parent / "specs"
+    for spec in sorted(specs_dir.glob("opnsense-*.json")):
+        seen: dict[tuple[str, ...], str] = {}
+        for path in endpoints_mod._load_spec_paths(spec):
+            key = endpoints_mod._route_key(path)
+            assert seen.setdefault(key, path) == path, f"{spec.name}: {seen[key]} vs {path}"
+
+
+def test_every_bundled_path_matches_itself_and_its_snake_form() -> None:
+    spec = find_best_matching_spec(VERSION)
+    for path, methods in endpoints_mod._load_spec_paths(spec).items():
+        assert endpoints_mod._lookup(path, spec) == (path, methods)
