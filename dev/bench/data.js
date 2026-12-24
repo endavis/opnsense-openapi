@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798129189394,
+  "lastUpdate": 1798129450453,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3648,6 +3648,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000031411715033216564",
             "extra": "mean: 2.8614139583331797 msec\nrounds: 360"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3df2b23c10227c921e7146614356cc1bfa61b9b2",
+          "message": "docs: replace the template's placeholder text in the user docs and examples (merges PR #322, addresses #297)\n\nThe CLI guide, usage guide, index, installation guide and README described the template\n(a greet command, Click, the just runner, a placeholder clone URL). They now describe this\npackage: every command with its options from --help, the client's get, post, call_endpoint,\ndescribe_endpoint, strict mode, version detection, errors, proxy, session and TLS use, and\ninstall steps with the PyPI name and this repository's URL.\n\nThe examples take a transport argument and accept --mock, which runs them against a pretend\nfirewall in examples/mock_firewall.py. tests/test_examples.py runs each one that way.\ntests/test_doc_cli_and_imports.py checks that each command and long option named in the user\ndocs exists, that cli.md lists every real option, and that opnsense_openapi imports in Python\nblocks work.\n\nAlso corrected: the clone URL in CONTRIBUTING.md, the coverage paragraph in CLAUDE.md and\nCONTRIBUTING.md (they now point at fail_under in pyproject.toml), the supported versions and\ncontact route in SECURITY.md, and the placeholder module names and just commands in\ndocs/deployment.\n\nAddresses #297\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T16:23:24Z",
+          "tree_id": "84ebfa4ee7cc7d4705e3f25b4022cfb399b0a845",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/3df2b23c10227c921e7146614356cc1bfa61b9b2"
+        },
+        "date": 1798129449355,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 644.0119154032292,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0012415383858677604",
+            "extra": "mean: 1.552766301495958 msec\nrounds: 869"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 466.0339303477251,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00004465594406528646",
+            "extra": "mean: 2.1457665094339013 msec\nrounds: 477"
           }
         ]
       }
