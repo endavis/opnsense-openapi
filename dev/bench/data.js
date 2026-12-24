@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798124623678,
+  "lastUpdate": 1798124858670,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3040,6 +3040,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000023161213091721335",
             "extra": "mean: 710.1578487509125 usec\nrounds: 1481"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2c6a6c9c6389da334f8b3d5b4187b584193c0f40",
+          "message": "fix: generate valid OpenAPI specs and declare the /api prefix once (merges PR #306, addresses #268)\n\nfix: generate valid OpenAPI 3.0 specs with a single /api prefix\n\n- Server URL is now https://{host}; paths keep their /api/ prefix, so server URL plus\n  path is the real endpoint URL.\n- Omit requestBody when an operation has none instead of writing null.\n- Put every response $ref under the media type's schema.\n- Give addItem, setItem, delItem and toggleItem the status response instead of the\n  paginated search response.\n- Omit an empty required list from the status response schema.\n- APIWrapper tolerates a null requestBody, no longer warns about an empty base path, and\n  requests /api once for specs that still declare it in the server URL.\n- The generated client's base URL no longer gets an /api suffix.\n- Tests validate generated output against the OpenAPI 3.0 JSON Schema (fixture with\n  source and licence recorded next to it) using jsonschema.\n\nThe servers value changes for anyone reading the generated JSON directly. Bundled specs\nare regenerated separately.\n\nAddresses #268\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:06:49Z",
+          "tree_id": "5c960bf6d3a643453f3c713e8ecf00ed43654327",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/2c6a6c9c6389da334f8b3d5b4187b584193c0f40"
+        },
+        "date": 1798124857361,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 768.2435073119192,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0008968717178656309",
+            "extra": "mean: 1.3016706167800827 msec\nrounds: 882"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1365.8528036614632,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000018541462285703574",
+            "extra": "mean: 732.14331538456 usec\nrounds: 1430"
           }
         ]
       }
