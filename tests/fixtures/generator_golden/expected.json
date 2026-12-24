@@ -1834,7 +1834,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OPNsenseGoldenItemSearch"
+                  "type": "object",
+                  "properties": {
+                    "goldenwrap": {
+                      "$ref": "#/components/schemas/OPNsenseGoldenItem"
+                    }
+                  }
                 }
               }
             }
@@ -2403,7 +2408,7 @@
                 "type": "object",
                 "properties": {
                   "job": {
-                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                    "$ref": "#/components/schemas/OPNsenseGoldenSharedJobsJob"
                   }
                 }
               }
@@ -2440,8 +2445,59 @@
                 "type": "object",
                 "properties": {
                   "job": {
-                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                    "$ref": "#/components/schemas/OPNsenseGoldenSharedJobsJob"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/getJob": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "getJob",
+        "description": "getJob",
+        "operationId": "Golden_Shared_getJob",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job": {
+                      "$ref": "#/components/schemas/OPNsenseGoldenSharedJobsJob"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/searchJobs": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "searchJobs",
+        "description": "searchJobs",
+        "operationId": "Golden_Shared_searchJobs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedJobsJobSearch"
                 }
               }
             }
@@ -2477,8 +2533,304 @@
                 "type": "object",
                 "properties": {
                   "rule": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenSharedRulesRule"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/searchRules": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "searchRules",
+        "description": "searchRules",
+        "operationId": "Golden_Shared_searchRules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedRulesRuleSearch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/searchSnat": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "searchSnat",
+        "description": "searchSnat",
+        "operationId": "Golden_Shared_searchSnat",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedSnatrulesRuleSearch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/getPlain": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "getPlain",
+        "description": "getPlain",
+        "operationId": "Golden_Shared_getPlain",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plain": {
+                      "$ref": "#/components/schemas/OPNsenseGoldenSharedPlain"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/getGeneral": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "getGeneral",
+        "description": "getGeneral",
+        "operationId": "Golden_Shared_getGeneral",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "general": {
+                      "$ref": "#/components/schemas/OPNsenseGoldenSharedGeneral"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/searchFirst": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "searchFirst",
+        "description": "searchFirst",
+        "operationId": "Golden_Shared_searchFirst",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedABCSearch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/searchSecond": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "searchSecond",
+        "description": "searchSecond",
+        "operationId": "Golden_Shared_searchSecond",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedABC_2Search"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/addOpaque": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "addOpaque",
+        "description": "addOpaque",
+        "operationId": "Golden_Shared_addOpaque",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "opaque": {
                     "$ref": "#/components/schemas/OPNsenseGoldenShared"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/addAbsent": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "addAbsent",
+        "description": "addAbsent",
+        "operationId": "Golden_Shared_addAbsent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "absent": {
+                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/searchAbsent": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "searchAbsent",
+        "description": "searchAbsent",
+        "operationId": "Golden_Shared_searchAbsent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedSearch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/getAbsent": {
+      "get": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "getAbsent",
+        "description": "getAbsent",
+        "operationId": "Golden_Shared_getAbsent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "absent": {
+                      "$ref": "#/components/schemas/OPNsenseGoldenShared"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/golden/shared/list": {
+      "post": {
+        "tags": [
+          "Golden"
+        ],
+        "summary": "list",
+        "description": "list",
+        "operationId": "Golden_Shared_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedJobsJobSearch"
                 }
               }
             }
@@ -2551,14 +2903,14 @@
         }
       }
     },
-    "/api/golden/twin/set": {
+    "/api/golden/twin/searchJobs": {
       "post": {
         "tags": [
           "Golden"
         ],
-        "summary": "set",
-        "description": "set",
-        "operationId": "Golden_Twin_set",
+        "summary": "searchJobs",
+        "description": "searchJobs",
+        "operationId": "Golden_Twin_searchJobs",
         "parameters": [],
         "responses": {
           "200": {
@@ -2566,21 +2918,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StatusResponse"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "twin": {
-                    "$ref": "#/components/schemas/OPNsenseGoldenShared"
-                  }
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedJobsJobSearch"
                 }
               }
             }
@@ -3549,7 +3887,99 @@
           }
         }
       },
-      "OPNsenseFallbackSettingsSearch": {
+      "OPNsenseGoldenShared": {
+        "type": "object",
+        "properties": {
+          "general": {
+            "$ref": "#/components/schemas/OPNsenseGoldenSharedGeneral"
+          },
+          "jobs": {
+            "type": "object",
+            "properties": {
+              "job": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedJobsJob"
+                }
+              }
+            }
+          },
+          "rules": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedRulesRule"
+                }
+              }
+            }
+          },
+          "snatrules": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedSnatrulesRule"
+                }
+              }
+            }
+          },
+          "a": {
+            "type": "object",
+            "properties": {
+              "b": {
+                "type": "object",
+                "properties": {
+                  "c": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/OPNsenseGoldenSharedABC"
+                    }
+                  }
+                }
+              },
+              "bC": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OPNsenseGoldenSharedABC_2"
+                }
+              }
+            }
+          },
+          "plain": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OPNsenseGoldenSharedPlain"
+            }
+          },
+          "opaque": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "OPNsenseGoldenSharedJobsJob": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "string",
+            "enum": [
+              "0",
+              "1"
+            ],
+            "description": "Boolean (0=false, 1=true)"
+          }
+        }
+      },
+      "OPNsenseGoldenSharedJobsJobSearch": {
         "type": "object",
         "properties": {
           "current": {
@@ -3567,131 +3997,152 @@
           "rows": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OPNsenseFallbackSettings"
+              "$ref": "#/components/schemas/OPNsenseGoldenSharedJobsJob"
             }
           }
         }
       },
-      "OPNsenseGoldenShared": {
+      "OPNsenseGoldenSharedRulesRule": {
         "type": "object",
         "properties": {
-          "general": {
-            "type": "object",
-            "properties": {
-              "enabled": {
-                "type": "string",
-                "enum": [
-                  "0",
-                  "1"
-                ],
-                "description": "Boolean (0=false, 1=true)"
-              }
-            }
+          "rule_name": {
+            "type": "string"
+          }
+        }
+      },
+      "OPNsenseGoldenSharedRulesRuleSearch": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "example": 1
           },
-          "jobs": {
-            "type": "object",
-            "properties": {
-              "job": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "command": {
-                      "type": "string"
-                    },
-                    "enabled": {
-                      "type": "string",
-                      "enum": [
-                        "0",
-                        "1"
-                      ],
-                      "description": "Boolean (0=false, 1=true)"
-                    }
-                  }
-                }
-              }
-            }
+          "rowCount": {
+            "type": "integer",
+            "example": 10
           },
-          "rules": {
-            "type": "object",
-            "properties": {
-              "rule": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "rule_name": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
+          "total": {
+            "type": "integer",
+            "example": 50
           },
-          "snatrules": {
-            "type": "object",
-            "properties": {
-              "rule": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "snat_name": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "a": {
-            "type": "object",
-            "properties": {
-              "b": {
-                "type": "object",
-                "properties": {
-                  "c": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "deep_name": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              },
-              "bC": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "flat_name": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "plain": {
+          "rows": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "plain_name": {
-                  "type": "string"
-                }
-              }
+              "$ref": "#/components/schemas/OPNsenseGoldenSharedRulesRule"
             }
+          }
+        }
+      },
+      "OPNsenseGoldenSharedSnatrulesRule": {
+        "type": "object",
+        "properties": {
+          "snat_name": {
+            "type": "string"
+          }
+        }
+      },
+      "OPNsenseGoldenSharedSnatrulesRuleSearch": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "example": 1
           },
-          "opaque": {
+          "rowCount": {
+            "type": "integer",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "example": 50
+          },
+          "rows": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": true
+              "$ref": "#/components/schemas/OPNsenseGoldenSharedSnatrulesRule"
+            }
+          }
+        }
+      },
+      "OPNsenseGoldenSharedPlain": {
+        "type": "object",
+        "properties": {
+          "plain_name": {
+            "type": "string"
+          }
+        }
+      },
+      "OPNsenseGoldenSharedGeneral": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "string",
+            "enum": [
+              "0",
+              "1"
+            ],
+            "description": "Boolean (0=false, 1=true)"
+          }
+        }
+      },
+      "OPNsenseGoldenSharedABC": {
+        "type": "object",
+        "properties": {
+          "deep_name": {
+            "type": "string"
+          }
+        }
+      },
+      "OPNsenseGoldenSharedABCSearch": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "example": 1
+          },
+          "rowCount": {
+            "type": "integer",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "example": 50
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OPNsenseGoldenSharedABC"
+            }
+          }
+        }
+      },
+      "OPNsenseGoldenSharedABC_2": {
+        "type": "object",
+        "properties": {
+          "flat_name": {
+            "type": "string"
+          }
+        }
+      },
+      "OPNsenseGoldenSharedABC_2Search": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "example": 1
+          },
+          "rowCount": {
+            "type": "integer",
+            "example": 10
+          },
+          "total": {
+            "type": "integer",
+            "example": 50
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OPNsenseGoldenSharedABC_2"
             }
           }
         }

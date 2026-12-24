@@ -5,10 +5,11 @@ import json
 import logging
 import re
 import xml.etree.ElementTree as ET  # nosec B405  # parses local OPNsense source model XML files
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
-from ..parser import ApiController
+from ..parser import ApiController, ApiEndpoint
 from ..utils import to_snake_case
 
 logger = logging.getLogger(__name__)
@@ -79,6 +80,26 @@ TYPE_MAP: dict[str, dict[str, Any]] = {
 }
 
 
+@dataclass(frozen=True)
+class _ItemFacts:
+    """What the PHP of an action says about the item it works on."""
+
+    base_call: str | None = None  # "add", "set", "get" or "search"
+    body_key: str | None = None  # key the request body is read under
+    response_key: str | None = None  # key a get action returns the item under
+    schema: str | None = None  # schema of the item inside the model, when the path resolved
+
+    @classmethod
+    def of(cls, endpoint: ApiEndpoint, schema: str | None) -> "_ItemFacts":
+        """Read the facts off a parsed endpoint."""
+        return cls(
+            base_call=getattr(endpoint, "base_call", None),
+            body_key=getattr(endpoint, "body_key", None),
+            response_key=getattr(endpoint, "response_key", None),
+            schema=schema,
+        )
+
+
 class OpenApiGenerator:
     """Generate OpenAPI 3.0 specification from parsed API controllers."""
 
@@ -94,6 +115,8 @@ class OpenApiGenerator:
         self.spec: dict[str, Any] = {}  # pragma: no mutate
         # Equivalent mutant: set in generate() before use.
         self.models_dir: Path | None = None  # pragma: no mutate
+        # Item schema made for each (model schema, item path)
+        self._item_names: dict[tuple[str, str], str] = {}  # pragma: no mutate
 
     def generate(
         self,
@@ -112,6 +135,7 @@ class OpenApiGenerator:
             Path to generated OpenAPI JSON file
         """
         self.models_dir = models_dir
+        self._item_names = {}
 
         self.spec = {
             "openapi": "3.0.3",
@@ -182,7 +206,6 @@ class OpenApiGenerator:
 
         if schema_name and model_schema:
             self.spec["components"]["schemas"].setdefault(schema_name, model_schema)
-            self._create_search_schema(schema_name)
         else:
             schema_name = None
 
@@ -194,6 +217,10 @@ class OpenApiGenerator:
             description = endpoint.description if hasattr(endpoint, "description") else ""
             path_parameters = list(getattr(endpoint, "parameters", []) or [])
             optional_parameters = list(getattr(endpoint, "optional_parameters", []) or [])
+            item_path = getattr(endpoint, "item_path", None)
+            item_schema = (
+                self._item_schema(schema_name, item_path) if schema_name and item_path else None
+            )
             self._add_path_to_spec(
                 module,
                 ctrl_name,
@@ -209,7 +236,7 @@ class OpenApiGenerator:
                     for m in (getattr(endpoint, "methods", None) or [http_method])
                     if m != http_method
                 ],
-                body_key=getattr(endpoint, "body_key", None),
+                item=_ItemFacts.of(endpoint, item_schema),
             )
 
     def _resolve_model(
@@ -268,6 +295,66 @@ class OpenApiGenerator:
 
         if xml_path.exists():
             return self._parse_xml_model(xml_path)
+        return None
+
+    def _item_schema(self, model_schema: str, item_path: str) -> str | None:
+        """Make the item at ``item_path`` of a model a schema of its own and return its name.
+
+        The item (the ``items`` of an array node, or a container node) moves out of the model
+        schema into a component, and the model refers to it, so nothing is duplicated. The
+        name is the model's followed by the path (``OPNsenseCronCronJobsJob``).
+
+        Args:
+            model_schema: Name of the model's schema component
+            item_path: Dotted path of the item inside the model (``jobs.job``)
+
+        Returns:
+            The item's schema name, or None when the path does not resolve in the model
+        """
+        schemas = self.spec["components"]["schemas"]
+        segments = re.sub(r"[^\w.]", "_", item_path).split(".")
+        name = model_schema + "".join(segment[:1].upper() + segment[1:] for segment in segments)
+        if (model_schema, item_path) in self._item_names:
+            return self._item_names[model_schema, item_path]
+        holder = self._locate_item(schemas[model_schema], item_path.split("."))
+        if holder is None:
+            return None
+        container, key = holder
+        item = container[key]
+        if "$ref" in item:
+            return None
+        # A name taken by another path (``a_b.c`` and ``a.b_c``) gets a numbered suffix.
+        unique, number = name, 1
+        while unique in schemas:
+            number += 1
+            unique = f"{name}_{number}"
+        schemas[unique] = item
+        container[key] = {"$ref": f"#/components/schemas/{unique}"}
+        self._item_names[model_schema, item_path] = unique
+        return unique
+
+    @staticmethod
+    def _locate_item(model: dict[str, Any], path: list[str]) -> tuple[dict[str, Any], str] | None:
+        """Find the node holding the item at ``path``: ``(container, key)`` of its schema."""
+        node: dict[str, Any] = model
+        for segment in path:
+            if node.get("type") == "array":
+                items = node.get("items")
+                if not isinstance(items, dict) or "$ref" in items:
+                    return None
+                node = items
+            properties = node.get("properties")
+            if not isinstance(properties, dict) or segment not in properties:
+                return None
+            holder, key = properties, segment
+            node = properties[segment]
+        if node.get("type") == "array":
+            items = node.get("items")
+            if isinstance(items, dict) and "properties" in items:
+                return node, "items"
+            return None
+        if "properties" in node:
+            return holder, key
         return None
 
     def _parse_xml_model(self, xml_path: Path) -> dict[str, Any] | None:
@@ -438,21 +525,29 @@ class OpenApiGenerator:
             return []
         return []
 
-    def _create_search_schema(self, model_schema_name: str) -> None:
-        """Creates a standardized pagination response for this model."""
-        search_name = f"{model_schema_name}Search"
-        self.spec["components"]["schemas"][search_name] = {
-            "type": "object",
-            "properties": {
-                "current": {"type": "integer", "example": 1},
-                "rowCount": {"type": "integer", "example": 10},
-                "total": {"type": "integer", "example": 50},
-                "rows": {
-                    "type": "array",
-                    "items": {"$ref": f"#/components/schemas/{model_schema_name}"},
+    def _search_schema(self, model_schema_name: str, item_schema_name: str | None = None) -> str:
+        """Make sure the paginated response schema of a model or item exists; return its name.
+
+        Rows are items of the model, so the schema of the item is used when one is known.
+        """
+        row_schema = item_schema_name or model_schema_name
+        search_name = f"{row_schema}Search"
+        self.spec["components"]["schemas"].setdefault(
+            search_name,
+            {
+                "type": "object",
+                "properties": {
+                    "current": {"type": "integer", "example": 1},
+                    "rowCount": {"type": "integer", "example": 10},
+                    "total": {"type": "integer", "example": 50},
+                    "rows": {
+                        "type": "array",
+                        "items": {"$ref": f"#/components/schemas/{row_schema}"},
+                    },
                 },
             },
-        }
+        )
+        return search_name
 
     def _add_path_to_spec(
         self,
@@ -469,7 +564,7 @@ class OpenApiGenerator:
         optional_parameters: list[str] | None = None,
         *,
         additional_methods: list[str] | None = None,
-        body_key: str | None = None,
+        item: _ItemFacts | None = None,
     ) -> None:
         """Constructs the OpenAPI Operation object with correct paths and parameters.
 
@@ -492,6 +587,8 @@ class OpenApiGenerator:
         path_base = f"/api/{module.lower()}/{to_snake_case(controller)}/{action}"
         all_parameters = list(path_parameters or [])
         required_count = len(all_parameters) - len(optional_parameters or [])
+
+        facts = item or _ItemFacts()
 
         # === RESPONSE/REQUEST LOGIC ===
         response_schema: dict[str, Any] = {"description": "Successful response"}
@@ -663,10 +760,11 @@ class OpenApiGenerator:
             # Check if 'list' might be paginated (listAction often calls searchRecordsetBase)
             if act_lower == "list" and schema_name:
                 # Paginated list response
+                search_name = self._search_schema(
+                    schema_name, facts.schema if facts.base_call == "search" else None
+                )
                 response_schema["content"] = {
-                    "application/json": {
-                        "schema": {"$ref": f"#/components/schemas/{schema_name}Search"}
-                    }
+                    "application/json": {"schema": {"$ref": f"#/components/schemas/{search_name}"}}
                 }
             else:
                 # Simple array or object with dynamic keys
@@ -681,44 +779,57 @@ class OpenApiGenerator:
                 }
         # === STANDARD MODEL-BASED PATTERNS ===
         elif schema_name:
-            # Search/Find = Pagination (including Item variations like searchItem)
-            if any(x in act_lower for x in ["search", "find"]) or self._is_item_search(act_lower):
+            # What the PHP calls decides first (ADR-0002); the action name is the fallback.
+            # ``getItem`` is a get, not a search: it returns one item under one key.
+            kind = facts.base_call
+            by_name_search = any(x in act_lower for x in ["search", "find"]) or (
+                self._is_item_search(act_lower)
+            )
+            if kind == "search" or (kind is None and by_name_search):
+                # Search/Find = Pagination; the rows are items of the model
+                search_name = self._search_schema(
+                    schema_name, facts.schema if kind == "search" else None
+                )
                 response_schema["content"] = {
-                    "application/json": {
-                        "schema": {"$ref": f"#/components/schemas/{schema_name}Search"}
-                    }
+                    "application/json": {"schema": {"$ref": f"#/components/schemas/{search_name}"}}
                 }
             # Get = Single Object Wrapped
-            elif "get" in act_lower:
-                # Use custom wrapper (e.g. 'dnsmasq') if provided, otherwise controller name
-                wrapper_name = response_wrapper if response_wrapper else controller.lower()
+            elif kind == "get" or (kind is None and "get" in act_lower):
+                # The key getBase names, else a custom wrapper (e.g. 'dnsmasq'), else the
+                # controller name
+                wrapper_name = facts.response_key or response_wrapper or controller.lower()
                 response_schema["content"] = {
                     "application/json": {
                         "schema": {
                             "type": "object",
                             "properties": {
                                 # OPNsense returns payload wrapped in controller name or model name
-                                wrapper_name: {"$ref": f"#/components/schemas/{schema_name}"}
+                                wrapper_name: {
+                                    "$ref": f"#/components/schemas/{facts.schema or schema_name}"
+                                }
                             },
                         }
                     }
                 }
             # Mutations = Status
-            elif any(x in act_lower for x in ["add", "set", "del", "toggle", "update"]):
+            elif kind in ("add", "set") or any(
+                x in act_lower for x in ["add", "set", "del", "toggle", "update"]
+            ):
                 response_schema["content"] = {
                     "application/json": {"schema": {"$ref": "#/components/schemas/StatusResponse"}}
                 }
 
-            # Request Body for mutations
-            if any(x in act_lower for x in ["add", "set", "update"]):
+            # Request Body for mutations: one item under the key the PHP reads, or the model
+            if kind in ("add", "set") or any(x in act_lower for x in ["add", "set", "update"]):
+                body_schema = facts.schema if kind in ("add", "set") else None
                 request_body = {
                     "content": {
                         "application/json": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    body_key or controller.lower(): {
-                                        "$ref": f"#/components/schemas/{schema_name}"
+                                    facts.body_key or controller.lower(): {
+                                        "$ref": f"#/components/schemas/{body_schema or schema_name}"
                                     }
                                 },
                             }
@@ -813,8 +924,8 @@ class OpenApiGenerator:
 
     @staticmethod
     def _is_item_search(act_lower: str) -> bool:
-        """Return True for ``*Item`` actions that list records (not add/set/del/toggle)."""
-        if not act_lower.endswith("item"):
+        """Return True for ``*Item`` actions that list records (not get/add/set/del/toggle)."""
+        if not act_lower.endswith("item") or act_lower.startswith("get"):
             return False
         return not any(x in act_lower for x in ("add", "set", "del", "toggle", "update", "remove"))
 

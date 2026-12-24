@@ -38,6 +38,12 @@ class ApiEndpoint:
     body_key: str | None = None
     # True when ``body_key`` comes from the PHP; False when it is None (a defaulted field).
     body_key_from_php: bool = False
+    # Kind of base-controller call the action delegates to: "add", "set", "get" or "search".
+    base_call: str | None = None
+    # Path of the item inside the model (``jobs.job``), from the same call; None when not stated.
+    item_path: str | None = None
+    # Key a ``getBase`` action returns the item under; None for other actions.
+    response_key: str | None = None
 
     def __post_init__(self) -> None:
         """Default ``methods`` to the primary method."""
@@ -312,7 +318,7 @@ class ControllerParser:
         chain: list[_ClassInfo],
         model_name: str | None,
     ) -> list[ApiEndpoint]:
-        """Record the body key each action's PHP names.
+        """Record the body key and item path each action's PHP names.
 
         The PHP comes first (ADR-0002): the first ``addBase``/``setBase`` call the action
         reaches, directly or through the methods it calls, names the body key; an action that
@@ -326,18 +332,39 @@ class ControllerParser:
             model_name: ``$internalModelName`` of the controller, when declared
 
         Returns:
-            The endpoints, replaced where the PHP names a key
+            The endpoints, replaced where the PHP names a key or a path
         """
         methods = [info.facts for info in chain]
         result: list[ApiEndpoint] = []
         for endpoint, level in zip(endpoints, declaring, strict=True):
             found = follow(f"{endpoint.name.lower()}action", level, methods)
-            call = found.calls[0] if found.calls else None
-            body_key = self._body_key(call if call and call.key else None, found.reads, model_name)
+            call = self._primary_call(found.calls)
+            body_call = call if call and call.kind in ("add", "set") and call.key else None
+            body_key = self._body_key(body_call, found.reads, model_name)
             result.append(
-                replace(endpoint, body_key=body_key, body_key_from_php=body_key is not None)
+                replace(
+                    endpoint,
+                    body_key=body_key,
+                    body_key_from_php=body_key is not None,
+                    base_call=call.kind if call else None,
+                    item_path=call.path if call else None,
+                    response_key=call.key if call and call.kind == "get" else None,
+                )
             )
         return result
+
+    @staticmethod
+    def _primary_call(calls: list[BaseCall]) -> BaseCall | None:
+        """Pick the call an action is about: a mutation, else a read, else a search.
+
+        An action may read the item before it saves it (``getBase`` then ``setBase``); what it
+        returns or accepts is described by the mutation.
+        """
+        for kinds in (("add", "set"), ("get",), ("search",)):
+            for call in calls:
+                if call.kind in kinds:
+                    return call
+        return None
 
     @staticmethod
     def _body_key(

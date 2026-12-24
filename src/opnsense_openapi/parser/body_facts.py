@@ -1,10 +1,11 @@
-"""Read which model key an action's PHP body names.
+"""Read which model key and item path an action's PHP body names.
 
-OPNsense actions hand the work to the base controller's ``addBase``/``setBase``, which states in
-a literal argument the key the request body is read under (``addBase("job", "jobs.job")``).
-The inherited ``set`` action reads the body under ``$internalModelName``. This module reads
-those arguments with regular expressions, on text that :func:`blank_literals` blanked, so a
-call inside a string or comment is not mistaken for code (ADR-0002).
+OPNsense actions hand the work to the base controller's ``addBase``/``setBase``/``getBase``/
+``searchBase``, and each states in a literal argument the key the request body is read under
+(``addBase("job", "jobs.job")``) and where the item sits inside the model. The inherited
+``set`` action reads the body under ``$internalModelName``. This module reads those arguments
+with regular expressions, on text that :func:`blank_literals` blanked, so a call inside a
+string or comment is not mistaken for code (ADR-0002).
 """
 
 import re
@@ -13,7 +14,9 @@ from dataclasses import dataclass, field
 
 from .method_gate import match_bracket
 
-_BASE_CALL = re.compile(r"(?:\$this\s*->|parent\s*::|self\s*::|static\s*::)\s*(add|set)Base\s*\(")
+_BASE_CALL = re.compile(
+    r"(?:\$this\s*->|parent\s*::|self\s*::|static\s*::)\s*(add|set|get|search)Base\s*\("
+)
 _POST_READ = re.compile(r"\$this\s*->\s*request\s*->\s*getPost\s*\(")
 _OWN_CALL = re.compile(r"(\$this\s*->|self\s*::|static\s*::|parent\s*::)\s*(\w+)\s*\(")
 _LITERAL = re.compile(r"""\s*(['"])(.*)\1\s*\Z""", re.DOTALL)
@@ -22,10 +25,11 @@ _MODEL_NAME_REF = re.compile(r"\s*(?:static|self)\s*::\s*\$internalModelName\s*\
 
 @dataclass(frozen=True)
 class BaseCall:
-    """One ``addBase``/``setBase`` call with its literal key."""
+    """One ``addBase``/``setBase``/``getBase``/``searchBase`` call with literal arguments."""
 
-    kind: str  # "add" or "set"
-    key: str | None  # first argument; None when it is not a string literal
+    kind: str  # "add", "set", "get" or "search"
+    key: str | None  # first argument of add/set/getBase; None for searchBase or non-literals
+    path: str | None  # item path inside the model; None when not a literal
 
 
 @dataclass
@@ -72,7 +76,7 @@ def _literal(raw: str, span: tuple[int, int] | None) -> str | None:
 
 
 def scan_body(raw: str, blank: str) -> MethodFacts:
-    """Collect the ``addBase``/``setBase`` calls, body reads and own calls of one method body.
+    """Collect the base-controller calls, body reads and own calls of one method body.
 
     Args:
         raw: The body, as written
@@ -84,7 +88,13 @@ def scan_body(raw: str, blank: str) -> MethodFacts:
     facts = MethodFacts()
     for call in _BASE_CALL.finditer(blank):
         spans = _arguments(blank, call.end() - 1)
-        facts.calls.append(BaseCall(call.group(1), _literal(raw, spans[0] if spans else None)))
+        kind = call.group(1)
+        if kind == "search":
+            facts.calls.append(BaseCall(kind, None, _literal(raw, spans[0] if spans else None)))
+            continue
+        key = _literal(raw, spans[0] if spans else None)
+        path = _literal(raw, spans[1] if len(spans) > 1 else None)
+        facts.calls.append(BaseCall(kind, key, path))
     for read in _POST_READ.finditer(blank):
         spans = _arguments(blank, read.end() - 1)
         # ``getPost("enabled", "int", null)`` reads one flat field, not a wrapper key.
