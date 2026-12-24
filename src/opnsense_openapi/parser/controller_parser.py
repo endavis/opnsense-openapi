@@ -107,6 +107,9 @@ class ControllerParser:
     # Pattern to extract docblock comments
     DOCBLOCK_PATTERN = re.compile(r"/\*\*\s*(.*?)\s*\*/", re.DOTALL)
 
+    # What may sit between a docblock and the method it documents
+    DOCBLOCK_GAP = re.compile(r"(?:\s|#\[[^\]]*\]|abstract|final|static)*")
+
     # Pattern to extract internal model class
     MODEL_CLASS_PATTERN = re.compile(r"\$internalModelClass\s*=\s*['\"]([^'\"]+)['\"]")
 
@@ -521,20 +524,21 @@ class ControllerParser:
         if not match:
             return ""
 
-        # Look for docblock before method
+        # Only a docblock directly above the method describes it; one further up belongs to
+        # an earlier method or to the class.
         before_method = content[: match.start()]
         docblock_matches = list(self.DOCBLOCK_PATTERN.finditer(before_method))
+        if not docblock_matches:
+            return ""
+        last_docblock = docblock_matches[-1]
+        if not self.DOCBLOCK_GAP.fullmatch(before_method[last_docblock.end() :]):
+            return ""
 
-        if docblock_matches:
-            # Get the last docblock before the method
-            last_docblock = docblock_matches[-1]
-            docblock_text = last_docblock.group(1)
-
-            # Extract first meaningful line (skip @tags)
-            for line in docblock_text.split("\n"):
-                line = line.strip().lstrip("*").strip()
-                if line and not line.startswith("@"):
-                    return line
+        # Extract first meaningful line (skip @tags)
+        for line in last_docblock.group(1).split("\n"):
+            line = line.strip().lstrip("*").strip()
+            if line and not line.startswith("@"):
+                return line
 
         return ""
 
