@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797459908438,
+  "lastUpdate": 1798122898866,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -2926,6 +2926,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.000029509090396799497",
             "extra": "mean: 976.2845660731085 usec\nrounds: 1067"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c93597405fc33efb70dd7156f9cd348c9c6f1da0",
+          "message": "chore: upgrade docutils to 0.23.2 (merges PR #281, addresses #279)\n\npip-audit reports CVE-2026-144963 and CVE-2026-144966 against docutils\n0.22.4, both fixed in 0.23.1. docutils is a transitive, development-only\ndependency (twine -> readme-renderer -> docutils), so only uv.lock changes.\n\nAddresses #279\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1seC9FAaF8YrXrcsB25\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T14:33:52Z",
+          "tree_id": "a12ab79389077686bda8a2ca4bbc7c7d5c3cffab",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/c93597405fc33efb70dd7156f9cd348c9c6f1da0"
+        },
+        "date": 1798122897716,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 828.7673383220949,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00006962284396303301",
+            "extra": "mean: 1.2066112571769287 msec\nrounds: 836"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 1390.2956154621477,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00002903995128760406",
+            "extra": "mean: 719.271490809953 usec\nrounds: 1469"
           }
         ]
       }
