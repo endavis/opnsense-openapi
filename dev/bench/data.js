@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798133052573,
+  "lastUpdate": 1798133480879,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3838,6 +3838,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00008049909763549302",
             "extra": "mean: 5.1643083849990035 msec\nrounds: 200"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "650467a5ed8afdc21ca0be51b03d7812b44cf5bc",
+          "message": "chore: declare click and rich in the dev extra (merges PR #330, addresses #328)\n\nThe tests and the doit tasks import both packages, which were installed only because other\npackages depend on them.\n\nAddresses #328\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T17:30:12Z",
+          "tree_id": "1ca8754b07cfb2ffd51a8cf57a2228989b47995c",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/650467a5ed8afdc21ca0be51b03d7812b44cf5bc"
+        },
+        "date": 1798133479794,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 401.29175041088394,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0008706343076421941",
+            "extra": "mean: 2.491952548179963 msec\nrounds: 467"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 270.0600842642265,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00006491854265247832",
+            "extra": "mean: 3.7028796859205637 msec\nrounds: 277"
           }
         ]
       }
