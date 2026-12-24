@@ -13,7 +13,7 @@ import typer
 
 # ENFORCE: Ensure your generator file is named 'generator.py'
 # or update this import to 'from .openapi_generator import OpenApiGenerator'
-from . import __version__, client_builder
+from . import __version__, client_builder, docs_server
 from .client_builder import (
     DEFAULT_META,
     META_TYPES,
@@ -569,6 +569,20 @@ def serve_docs(
         bool,
         typer.Option("--no-auto-detect", help="Disable auto-detection (requires --version)"),
     ] = False,
+    allow_remote: Annotated[
+        bool,
+        typer.Option(
+            "--allow-remote",
+            help="Allow --host to be an address other than localhost or a loopback IP.",
+        ),
+    ] = False,
+    allowed_host: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--allowed-host",
+            help="Extra host name clients use to reach the server (repeatable).",
+        ),
+    ] = None,
 ) -> None:
     """Launch Swagger UI server for browsing OPNsense API documentation."""
     # List versions and exit
@@ -587,24 +601,25 @@ def serve_docs(
         )
         raise typer.Exit(code=1)
 
-    # Import Flask dependencies (only when needed)
+    # Check the optional ui extra before doing anything else.
     try:
-        from flask import (
-            Flask,
-            Response,
-            jsonify,
-            make_response,
-            redirect,
-            request,
-        )
-        from flask_swagger_ui import get_swaggerui_blueprint
-    except ImportError:
+        docs_server.require_flask()
+    except docs_server.DocsServerUnavailableError:
         typer.secho(
             "Error: Flask dependencies not installed.",
             fg=typer.colors.RED,
             err=True,
         )
         typer.echo("Install with: uv pip install opnsense-openapi[ui]")
+        raise typer.Exit(code=1)
+
+    if not allow_remote and not docs_server.is_loopback_host(host):
+        typer.secho(
+            f"Error: --host {host} is not a loopback address. Pass --allow-remote to listen "
+            "on it; every client that can reach the port can then use the proxy.",
+            fg=typer.colors.RED,
+            err=True,
+        )
         raise typer.Exit(code=1)
 
     # Determine which version to use
@@ -660,9 +675,6 @@ def serve_docs(
         spec_path = find_best_matching_spec(version_to_use)
         typer.echo(f"Using latest available spec: {version_to_use}")
 
-    # Create Flask app
-    flask_app = Flask(__name__)
-
     # Initialize OPNsense client for proxy if credentials are available
     opnsense_client = None
     opnsense_url = os.getenv("OPNSENSE_URL")
@@ -683,115 +695,27 @@ def serve_docs(
         except Exception as e:
             typer.secho(f"⚠ Could not initialize proxy client: {e}", fg=typer.colors.YELLOW)
 
-    # Configure Swagger UI
-    swagger_url = "/api/docs"
-    api_url = "/api/spec"
+    try:
+        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        typer.secho(f"Error: Could not read spec {spec_path}: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
 
-    swaggerui_blueprint = get_swaggerui_blueprint(
-        swagger_url,
-        api_url,
-        config={
-            "app_name": f"OPNsense API Documentation - v{version_to_use}",
-            "defaultModelsExpandDepth": -1,
-            "docExpansion": "list",
-            "displayRequestDuration": True,
-            "filter": True,
-        },
+    settings = docs_server.DocsServerSettings(
+        host=host,
+        port=port,
+        title=f"OPNsense API Documentation - v{version_to_use}",
+        extra_hosts=tuple(allowed_host or ()),
     )
+    flask_app = docs_server.create_app(spec, opnsense_client, settings)
 
-    flask_app.register_blueprint(swaggerui_blueprint, url_prefix=swagger_url)
-
-    # Serve the OpenAPI spec file
-    @flask_app.route("/api/spec")
-    def api_spec() -> Response:  # pragma: no cover - interactive Flask handler
-        """Serve the OpenAPI specification file."""
-        import json
-
-        with open(spec_path, encoding="utf-8") as f:
-            spec = json.load(f)
-
-        # If proxy is enabled, update server URL to use the proxy
-        if opnsense_client:
-            spec["servers"] = [
-                {
-                    "url": f"http://{host}:{port}/proxy",
-                    "description": "Local proxy to OPNsense instance",
-                }
-            ]
-
-        return jsonify(spec)
-
-    # Proxy endpoint to forward requests to OPNsense instance
-    @flask_app.route("/proxy/<path:api_path>", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
-    def proxy(  # pragma: no cover - interactive Flask handler
-        api_path: str,
-    ) -> tuple[Response, Literal[503]] | Response | tuple[Response, Literal[500]]:
-        """Proxy requests to the actual OPNsense instance."""
-        if not opnsense_client:
-            return (
-                jsonify(
-                    {
-                        "error": "Proxy not configured",
-                        "message": (
-                            "Set OPNSENSE_URL, OPNSENSE_API_KEY, and OPNSENSE_API_SECRET "
-                            "environment variables"
-                        ),
-                    }
-                ),
-                503,
-            )
-
-        try:
-            # Build full URL to OPNsense instance
-            # api_path includes 'api/' prefix from the Swagger spec paths
-            url = f"{opnsense_client.base_url}/{api_path}"
-
-            # Get request data
-            json_data = request.get_json(silent=True) if request.is_json else None
-            params = dict(request.args)
-
-            # Forward the request using the underlying httpx client
-            httpx_response = opnsense_client._client.request(
-                method=request.method,
-                url=url,
-                params=params,
-                json=json_data,
-            )
-            httpx_response.raise_for_status()
-
-            # Parse response as JSON
-            response_data = httpx_response.json()
-
-            # Create response with CORS headers
-            response = make_response(jsonify(response_data))
-            response.headers["Access-Control-Allow-Origin"] = "*"
-            response.headers["Access-Control-Allow-Methods"] = (
-                "GET, POST, PUT, DELETE, PATCH, OPTIONS"
-            )
-            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-
-            return response
-
-        except Exception as e:
-            error_response = jsonify({"error": "Proxy request failed", "message": str(e)})
-            error_response.headers["Access-Control-Allow-Origin"] = "*"
-            return error_response, 500
-
-    # Handle OPTIONS requests for CORS preflight
-    @flask_app.route("/proxy/<path:api_path>", methods=["OPTIONS"])
-    def proxy_options(api_path: str) -> Response:  # pragma: no cover - interactive Flask handler
-        """Handle CORS preflight requests."""
-        response = make_response()
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS"
-        response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-        return response
-
-    # Root redirect
-    @flask_app.route("/")
-    def index() -> Response:  # pragma: no cover - interactive Flask handler
-        """Redirect to Swagger UI."""
-        return redirect(swagger_url)  # type: ignore
+    if not docs_server.is_loopback_host(host):
+        accepted = docs_server.allowed_host_headers(host, port, settings.extra_hosts)
+        typer.secho(
+            f"⚠ Listening on {host}. Requests are accepted for these Host values: "
+            f"{', '.join(sorted(accepted))}. Add more with --allowed-host.",
+            fg=typer.colors.YELLOW,
+        )
 
     # Start server
     typer.echo("=" * 70)
@@ -801,7 +725,7 @@ def serve_docs(
     typer.echo(f"📄 Serving spec for version: {version_to_use}")
     typer.echo("\n💡 Tip: Use Ctrl+C to stop the server\n")
 
-    flask_app.run(host=host, port=port, debug=False)  # pragma: no cover - blocking server
+    flask_app.run(host=host, port=port, debug=False)
 
 
 @app.command()
