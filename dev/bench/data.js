@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798126420696,
+  "lastUpdate": 1798126641398,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3268,6 +3268,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00008166730635449013",
             "extra": "mean: 2.212527044210572 msec\nrounds: 475"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2d738735465972e60801ba1f9e888f4d735fb273",
+          "message": "fix: percent-encode path parameters when building request URLs (merges PR #312, addresses #287)\n\nEach path parameter is now sent as exactly one percent-encoded path\nsegment, in OPNsenseClient.get/post and in APIWrapper.call_endpoint.\n\n- Values are encoded with quote(value, safe=\"\") and the URL is built by\n  concatenation instead of urljoin.\n- An empty value, \".\" or \"..\" raises ValueError before any request.\n  module, controller and command must also be single segments (no \"/\").\n- Strict mode checks the same encoded segments that are sent.\n- APIWrapper._format_path drops the double-brace replacement, which the\n  single-brace replacement above it made unreachable.\n\nBREAKING CHANGE: a path parameter containing \"/\" is encoded as \"%2F\"\ninstead of being split into several segments, and a value that is\nalready percent-encoded is encoded again (\"%\" becomes \"%25\"). Pass plain\nvalues, and pass several values for several segments. Empty values were\npreviously dropped silently and now raise ValueError.\n\nAddresses #287\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:36:20Z",
+          "tree_id": "5f9cc9aac5f78882583a7c4eec89bf0d4636a8da",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/2d738735465972e60801ba1f9e888f4d735fb273"
+        },
+        "date": 1798126640352,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 821.9423515162515,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000020858763156488825",
+            "extra": "mean: 1.2166303368542604 msec\nrounds: 852"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 613.8751378046023,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000033153407069206704",
+            "extra": "mean: 1.6289957654520648 msec\nrounds: 631"
           }
         ]
       }
