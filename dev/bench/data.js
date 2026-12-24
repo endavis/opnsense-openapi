@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798127129919,
+  "lastUpdate": 1798127350031,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3382,6 +3382,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.00003665557252966658",
             "extra": "mean: 2.3250875180177686 msec\nrounds: 444"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9dc6ecfafae1e09c43ef4d0c1bf0aff36005ddcd",
+          "message": "refactor: make OPNsenseClient the only client and stop generating code at runtime (merges PR #315, addresses #285)\n\nOPNsenseClient is the only object that sends requests. New methods work on its\nown session and on the spec resolved for the configured or detected version:\n\n- list_endpoints(): (path, METHOD, summary) for every operation\n- describe_endpoint(path, method): a frozen EndpointDescription with the path\n  and query parameters and the request and response schemas, $refs resolved\n  without following recursive, external or dangling references\n- call_endpoint(path, method, path_params=, params=, body=, validate_body=False):\n  encodes each path parameter as one segment, sends a JSON content type only\n  with a body, and raises UnknownEndpointError, ValueError, APIResponseError or\n  httpx errors\n\nThey accept the bundled specs as they are (server URL ending in /api, null\nrequestBody, $ref directly under the media type) and newly generated ones.\nget_raw refuses paths with \".\" or \"..\" segments, also when percent-encoded.\n\nbuild-client and setup use one helper, opnsense_openapi.client_builder, that\nbuilds the openapi-python-client command with a valid --meta (default none),\nthe fixed package name opnsense_openapi_client and the resolved spec version,\nchecks the generator version against the tested range (>=0.28,<0.31), runs it\nwith captured output and a timeout and reports its error output on failure.\nThe output directory is chosen by the user and never inside the package;\nsetup writes its spec there too.\n\nADR-0006 records the decision and amends ADR-0001, whose module-path half no\nlonger applies.\n\nBREAKING CHANGE: client.api, client.openapi, client.get_endpoint_info,\nAPIWrapper (opnsense_openapi.openapi), GeneratedAPI (opnsense_openapi.client),\nthe runtime code generation and the generated/ directory in the package are\nremoved, with no deprecation period. Use client.list_endpoints(),\nclient.describe_endpoint() and client.call_endpoint(); a migration table is in\ndocs/usage/generated-client.md. The build-client command now requires --output,\ndefaults to --meta none (the old default hatch was not a value the generator\naccepts) and its positional parameters changed; setup defaults --meta to none\nand --output to ./opnsense-client instead of writing into the package, and\nboth refuse an untested openapi-python-client version unless\n--allow-untested-generator is given.\n\nAddresses #285\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sdvko6mXQXuc5ARrxf\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T15:48:21Z",
+          "tree_id": "f250e7f2e3dcac1431a70b9b9bab4e15522b9d56",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/9dc6ecfafae1e09c43ef4d0c1bf0aff36005ddcd"
+        },
+        "date": 1798127348744,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 475.2758686853071,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00023455069746338174",
+            "extra": "mean: 2.104041180895988 msec\nrounds: 492"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 244.14505545298815,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00009753120031657184",
+            "extra": "mean: 4.095925670682104 msec\nrounds: 249"
           }
         ]
       }
