@@ -13,6 +13,8 @@ from urllib.parse import urlencode, urlparse
 import httpx
 from jsonschema import ValidationError, validate
 
+from opnsense_openapi.utils import encode_path_segment
+
 
 class EndpointInfo(TypedDict):
     """Information about an API endpoint."""
@@ -188,7 +190,7 @@ class APIWrapper:
         return schema
 
     def _format_path(self, path_template: str, path_params: dict[str, Any] | None) -> str:
-        """Replace placeholders like {id} in the path template with provided values."""
+        """Replace placeholders like {id} with values, each sent as one encoded path segment."""
         base: str = self.base_api_path.rstrip("/")
         # Specs written before the server URL dropped its "/api" suffix repeat the prefix in
         # every path; request it once.
@@ -197,8 +199,7 @@ class APIWrapper:
         path: str = f"{base}{path_template}"
         if path_params:
             for k, v in path_params.items():
-                path = path.replace(f"{{{k}}}", str(v))  # OpenAPI style
-                path = path.replace(f"{{{{{k}}}}}", str(v))  # tolerate double braces
+                path = path.replace(f"{{{k}}}", encode_path_segment(v, f"path parameter {k!r}"))
         return path
 
     def _extract_parameters(

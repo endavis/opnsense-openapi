@@ -1,6 +1,7 @@
 """Shared utility functions for opnsense_openapi."""
 
 import re
+from urllib.parse import quote
 
 VERSION_PATTERN = re.compile(r"v?\d+\.\d+(\.\d+)?", re.ASCII)
 
@@ -67,3 +68,56 @@ def to_class_name(name: str) -> str:
         PascalCase class name
     """
     return "".join(word.capitalize() for word in name.split("_"))
+
+
+def encode_path_segment(value: object, name: str = "path parameter") -> str:
+    """Return ``value`` as exactly one percent-encoded URL path segment.
+
+    Every character outside the unreserved set is encoded, including ``/``, ``?``, ``#``,
+    ``%`` and spaces, so the result is sent as given. A ``%`` in the input is encoded too:
+    pass the plain value, not one that is already percent-encoded.
+
+    Args:
+        value: The value to place in the path; non-strings are converted with ``str``.
+        name: What the value is, used in the error message.
+
+    Returns:
+        The encoded segment.
+
+    Raises:
+        ValueError: If the value is empty, ``.`` or ``..``, which cannot be a path segment.
+    """
+    text = str(value)
+    if text in {"", ".", ".."}:
+        raise ValueError(f"{name} must not be empty, '.' or '..': got {text!r}")
+    return quote(text, safe="")
+
+
+def encode_endpoint_segments(
+    module: str, controller: str, command: str, params: tuple[object, ...] = ()
+) -> list[str]:
+    """Encode the segments of an API endpoint path, in the order they are sent.
+
+    ``module``, ``controller`` and ``command`` are single names and may not contain ``/``.
+    Each extra parameter is one segment and may contain any character.
+
+    Args:
+        module: API module name.
+        controller: Controller name.
+        command: Command name.
+        params: Extra path parameters.
+
+    Returns:
+        The encoded segments, without the ``api`` prefix.
+
+    Raises:
+        ValueError: If a segment is empty, ``.`` or ``..``, or a name contains ``/``.
+    """
+    names = (("module", module), ("controller", controller), ("command", command))
+    segments: list[str] = []
+    for label, text in names:
+        if "/" in text:
+            raise ValueError(f"{label} must be a single path segment: got {text!r}")
+        segments.append(encode_path_segment(text, label))
+    segments.extend(encode_path_segment(value) for value in params)
+    return segments

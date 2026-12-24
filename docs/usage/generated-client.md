@@ -400,10 +400,28 @@ client = OPNsenseClient(...)
 client.get("core", "firmware", "info")
 client.post("firewall", "alias", "addItem", json={...})
 
+# Extra positional values are path parameters
+client.get("firewall", "alias", "getAliasUUID", "my alias#1")
+# requests .../getAliasUUID/my%20alias%231
+
 # OpenAPI wrapper with introspection
 endpoints = client.openapi.list_endpoints()
 params = client.openapi.suggest_parameters("/core/firmware/info")
 ```
+
+### Path parameters
+
+Each extra positional value of `client.get` and `client.post`, and each `path_params` value of
+`APIWrapper.call_endpoint`, is sent as exactly one percent-encoded path segment. Every
+character outside letters, digits and `-._~` is encoded, including `/`, `?`, `#`, spaces and
+`%`, so pass the plain value and do not encode it yourself: `"a%20b"` is sent as `a%2520b`.
+
+- A value that is empty, `.` or `..` raises `ValueError` before any request is sent.
+- `module`, `controller` and `command` are single names: each raises `ValueError` when it
+  contains `/` or is empty, `.` or `..`.
+- A value containing `/` is encoded as `%2F` and is no longer split into several segments.
+  To send several segments, pass several values.
+- With `validate_endpoints=True` the encoded segments are the ones checked against the spec.
 
 ## Architecture
 
