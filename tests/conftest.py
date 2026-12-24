@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
@@ -55,6 +56,33 @@ settings.register_profile(
 )
 
 settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))
+
+
+_LIVE_MARKER = "live_opnsense"
+
+
+def markexpr_names_live_marker(markexpr: str) -> bool:
+    """Return True when a ``-m`` expression names the ``live_opnsense`` marker."""
+    return re.search(rf"\b{_LIVE_MARKER}\b", markexpr or "") is not None
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Deselect live-firewall tests unless ``-m`` names the ``live_opnsense`` marker.
+
+    This is done here rather than in ``addopts`` because a ``-m`` given on the command
+    line replaces the one in ``addopts``: ``-m "not requires_opnsense_source"`` would
+    otherwise bring the live test back whenever the ``OPNSENSE_*`` variables are set.
+    """
+    if markexpr_names_live_marker(str(config.getoption("markexpr", default="") or "")):
+        return
+    kept: list[pytest.Item] = []
+    deselected: list[pytest.Item] = []
+    for item in items:
+        (deselected if item.get_closest_marker(_LIVE_MARKER) else kept).append(item)
+    if not deselected:
+        return
+    config.hook.pytest_deselected(items=deselected)
+    items[:] = kept
 
 
 Spec = dict[str, Any] | BaseException | Callable[[list[str]], MagicMock | BaseException]

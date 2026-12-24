@@ -7,9 +7,11 @@ check. This test asserts the same paths actually return non-404 with
 shape-matching JSON when called against a live OPNsense instance — the
 runtime check.
 
-It is opt-in via ``pytest -m live_opnsense``. The default ``doit code_test`` run
-collects it but skips it cleanly because the marker is unselected. When run
-explicitly with ``-m live_opnsense``, it skips with a clear reason if any of
+It is opt-in via ``pytest -m live_opnsense``. ``tests/conftest.py`` deselects
+tests carrying that marker unless the ``-m`` expression names it, so a default
+run, or one with any other ``-m`` expression, never sends a request even when the
+``OPNSENSE_*`` variables are exported. When run explicitly with
+``-m live_opnsense``, it skips with a clear reason if any of
 ``OPNSENSE_URL``, ``OPNSENSE_API_KEY``, ``OPNSENSE_API_SECRET`` are missing
 or if the box's detected firmware version has no committed spec.
 
@@ -564,6 +566,7 @@ def test_live_opnsense_paths_resolve() -> None:
         )
 
         failures: list[str] = []
+        requests_made = 0
         for method, path, operation in triples:
             split: tuple[str, str, str, tuple[str, ...]] | None = _split_api_path(path)
             if split is None:
@@ -575,6 +578,7 @@ def test_live_opnsense_paths_resolve() -> None:
             if _has_unresolved_path_params(params):
                 # Cannot fabricate a real {uuid}; record as skipped, not failed.
                 continue
+            requests_made += 1
             try:
                 body: dict[str, Any] = client.get(module, controller, command, *params)
             except httpx.HTTPStatusError as exc:
@@ -598,6 +602,12 @@ def test_live_opnsense_paths_resolve() -> None:
             reason: str | None = _validate_light(body, operation)
             if reason is not None:
                 failures.append(f"{method} {path}: {reason}")
+
+        if requests_made == 0 and not failures:
+            pytest.fail(
+                f"No request was made: all {len(triples)} sampled operations were skipped. "
+                "Increase the sample size or check the spec."
+            )
 
         rendered: str = "\n".join(f"  {line}" for line in failures)
         assert not failures, (
