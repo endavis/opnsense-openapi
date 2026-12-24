@@ -29,10 +29,11 @@ def test_list_available_specs() -> None:
 def test_get_spec_path_valid() -> None:
     """Test getting path to a valid spec."""
     specs = list_available_specs()
-    if specs:
-        path = get_spec_path(specs[0])
+    assert specs
+    for version in (specs[0], specs[-1]):
+        path = get_spec_path(version)
         assert path.exists()
-        assert path.suffix == ".json"
+        assert path.name == f"opnsense-{version}.json"
 
 
 def test_get_spec_path_invalid() -> None:
@@ -45,11 +46,10 @@ def test_get_spec_path_invalid() -> None:
 
 def test_find_best_matching_spec_exact() -> None:
     """Test finding best match with exact version."""
-    specs = list_available_specs()
-    if "24.7.1" in specs:
-        path = find_best_matching_spec("24.7.1")
-        assert path.name == "opnsense-24.7.1.json"
-        assert path.exists()
+    assert "24.7.1" in list_available_specs()
+    path = find_best_matching_spec("24.7.1")
+    assert path.name == "opnsense-24.7.1.json"
+    assert path.exists()
 
 
 def test_find_best_matching_spec_exact_for_26_7_11() -> None:

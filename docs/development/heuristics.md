@@ -263,9 +263,12 @@ list; with none it is the map alone. A field with `AsList` or `Multiple` set to 
    keyword to the table above.
 3. Prefer a fact from the PHP (a new field on `ApiEndpoint`, read in the parser) over a new name
    keyword.
-4. Add the endpoint to the `_controllers` helper in `tests/test_openapi_generator_golden.py`, regenerate
-   the golden file with `OPNSENSE_UPDATE_GOLDEN=1 uv run pytest tests/test_openapi_generator_golden.py`
-   (the test skips after rewriting), and review the diff of `tests/fixtures/generator_golden/expected.json`.
+4. Pin the rule in `tests/test_openapi_generator_golden.py`. A name keyword gets an endpoint in the
+   `_controllers` helper; a fact read from the PHP gets an action in the controllers under
+   `tests/fixtures/generator_golden/source/`. Rewrite the golden files with
+   `OPNSENSE_UPDATE_GOLDEN=1 uv run pytest tests/test_openapi_generator_golden.py` (the tests skip
+   after rewriting, and fail in CI), and review the diff of `expected.json` and
+   `expected_parsed.json` against the code and the PHP.
 5. Regenerate every committed spec
    ([ADR-0005](../decisions/0005-every-generated-spec-is-committed-and-shipped-and-regenerated-after-every-generator-fix.md)):
    `uv run doit code_specs_regenerate`.

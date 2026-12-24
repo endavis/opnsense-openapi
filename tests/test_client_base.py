@@ -601,17 +601,23 @@ def test_session_injection_applies_headers_when_provided() -> None:
 
 
 def test_session_injection_leaves_session_untouched_without_credentials() -> None:
-    """An injected session without auth or headers is left completely untouched."""
-    injected = MagicMock(spec=httpx.Client)
-    injected.headers = MagicMock()
-    OPNsenseClient(
-        base_url="https://opnsense.local",
-        auto_detect_version=False,
-        session=injected,
-    )
-    # auth should not be set; headers.update should not be called
-    assert not hasattr(injected, "_auth_set_by_test")
-    injected.headers.update.assert_not_called()
+    """An injected session without auth or headers keeps the auth and headers it came with."""
+    injected = httpx.Client(auth=("own", "own-secret"), headers={"X-Own": "kept"})
+    try:
+        before = dict(injected.headers)
+        own_auth = injected.auth
+        client = OPNsenseClient(
+            base_url="https://opnsense.local",
+            auto_detect_version=False,
+            session=injected,
+        )
+        assert client._client is injected
+        assert own_auth is not None
+        assert injected.auth is own_auth
+        assert dict(injected.headers) == before
+        assert injected.headers["X-Own"] == "kept"
+    finally:
+        injected.close()
 
 
 def test_close_does_not_close_injected_session() -> None:
