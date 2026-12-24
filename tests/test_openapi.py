@@ -68,10 +68,10 @@ def test_apiwrapper_uses_servers_url_from_spec(tmp_path: Path) -> None:
     assert wrapper.base_api_path == "/api"
 
 
-def test_apiwrapper_warns_when_no_base_path(
+def test_apiwrapper_does_not_warn_when_no_base_path(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """No ``basePath``/``servers`` and no override -> warning logged, value empty."""
+    """No ``basePath``/``servers`` and no override -> empty value, no warning."""
     spec = {"openapi": "3.0.3", "paths": {}}
     spec_file = tmp_path / "spec.json"
     spec_file.write_text(json.dumps(spec))
@@ -80,7 +80,7 @@ def test_apiwrapper_warns_when_no_base_path(
         wrapper = APIWrapper(api_json_file=str(spec_file), base_url="https://x")
 
     assert wrapper.base_api_path == ""
-    assert any("No base api path" in rec.message for rec in caplog.records)
+    assert not any("No base api path" in rec.message for rec in caplog.records)
 
 
 def test_apiwrapper_basic_auth_credentials(minimal_openapi_spec_file: Path) -> None:
