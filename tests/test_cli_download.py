@@ -20,7 +20,7 @@ def test_download_command_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         assert version == "24.1"
         return controllers_path
 
-    monkeypatch.setattr("opnsense_openapi.cli.SourceDownloader.download", fake_download)
+    monkeypatch.setattr("opnsense_openapi.pipeline.SourceDownloader.download", fake_download)
 
     result = runner.invoke(app, ["download", "24.1", "--dest", str(tmp_path)])
 
@@ -33,7 +33,7 @@ def test_download_command_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     def fake_download(self: object, version: str, force: bool = False) -> Path:
         raise RuntimeError("boom")
 
-    monkeypatch.setattr("opnsense_openapi.cli.SourceDownloader.download", fake_download)
+    monkeypatch.setattr("opnsense_openapi.pipeline.SourceDownloader.download", fake_download)
 
     result = runner.invoke(app, ["download", "24.1", "--dest", str(tmp_path)])
 
@@ -66,9 +66,9 @@ def test_generate_command_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
             )
         ]
 
-    monkeypatch.setattr("opnsense_openapi.cli.SourceDownloader.download", fake_download)
+    monkeypatch.setattr("opnsense_openapi.pipeline.SourceDownloader.download", fake_download)
     monkeypatch.setattr(
-        "opnsense_openapi.cli.ControllerParser.parse_directory", fake_parse_directory
+        "opnsense_openapi.pipeline.ControllerParser.parse_directory", fake_parse_directory
     )
 
     output_dir = tmp_path / "output"
@@ -84,7 +84,7 @@ def test_generate_command_download_failure(tmp_path: Path, monkeypatch: pytest.M
     def fake_download(self: object, version: str, force: bool = False) -> Path:
         raise RuntimeError("download failed")
 
-    monkeypatch.setattr("opnsense_openapi.cli.SourceDownloader.download", fake_download)
+    monkeypatch.setattr("opnsense_openapi.pipeline.SourceDownloader.download", fake_download)
 
     result = runner.invoke(app, ["generate", "24.7", "--output", str(tmp_path)])
 

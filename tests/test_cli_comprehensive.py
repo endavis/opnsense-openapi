@@ -15,19 +15,19 @@ runner = CliRunner()
 
 @pytest.fixture
 def mock_downloader() -> Iterator[MagicMock]:
-    with patch("opnsense_openapi.cli.SourceDownloader") as mock:
+    with patch("opnsense_openapi.pipeline.SourceDownloader") as mock:
         yield mock
 
 
 @pytest.fixture
 def mock_parser() -> Iterator[MagicMock]:
-    with patch("opnsense_openapi.cli.ControllerParser") as mock:
+    with patch("opnsense_openapi.pipeline.ControllerParser") as mock:
         yield mock
 
 
 @pytest.fixture
 def mock_generator() -> Iterator[MagicMock]:
-    with patch("opnsense_openapi.cli.OpenApiGenerator") as mock:
+    with patch("opnsense_openapi.pipeline.OpenApiGenerator") as mock:
         yield mock
 
 

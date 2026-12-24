@@ -174,7 +174,7 @@ def test_normalize_release_version_strips_v() -> None:
 @pytest.mark.parametrize("command", ["download", "generate", "setup"])
 @pytest.mark.parametrize("bad", ["24.7\n", "26.7.r2", "nope"])
 def test_cli_rejects_invalid_release_version_without_traceback(command: str, bad: str) -> None:
-    with patch("opnsense_openapi.cli.SourceDownloader") as downloader:
+    with patch("opnsense_openapi.pipeline.SourceDownloader") as downloader:
         result = runner.invoke(app, [command, bad])
     assert result.exit_code == 1
     assert "Invalid version format" in result.stderr
@@ -184,9 +184,9 @@ def test_cli_rejects_invalid_release_version_without_traceback(command: str, bad
 
 def test_cli_generate_names_the_spec_without_v_prefix(tmp_path: Path) -> None:
     with (
-        patch("opnsense_openapi.cli.SourceDownloader") as downloader,
-        patch("opnsense_openapi.cli.ControllerParser"),
-        patch("opnsense_openapi.cli.OpenApiGenerator") as generator,
+        patch("opnsense_openapi.pipeline.SourceDownloader") as downloader,
+        patch("opnsense_openapi.pipeline.ControllerParser"),
+        patch("opnsense_openapi.pipeline.OpenApiGenerator") as generator,
     ):
         downloader.return_value.download.return_value = tmp_path / "a" / "b" / "controllers"
         generator.return_value.generate.return_value = tmp_path / "out.json"
