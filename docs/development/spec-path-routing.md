@@ -43,9 +43,8 @@ makes the pytest-xdist workers wait for each other instead of cloning into the s
 
 When the source cannot be materialized (no network in a developer sandbox, a timeout waiting
 for the lock), the fixture skips the test with the reason. When the `CI` environment variable
-is set it fails the test instead, so a source test cannot be skipped silently on CI. The
-`opnsense-source` job in `ci.yml` still pre-downloads the archive for the coverage job; the
-fixture would fetch it itself if the directory were empty.
+is set it fails the test instead, so a source test cannot be skipped silently on CI. Each
+CI job that runs these tests downloads the source itself, through the fixture.
 
 ### Running Locally
 
