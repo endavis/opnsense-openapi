@@ -397,6 +397,26 @@ class OPNsenseClient:
         except JSONDecodeError as e:
             raise APIResponseError(f"Invalid JSON response from {url}: {e}", response.text) from e
 
+    def get_raw(self, path: str) -> httpx.Response:
+        """Send a GET request to an API path and return the response as received.
+
+        Unlike :meth:`get`, this does not check the endpoint against the spec, raise on
+        an HTTP error status, or parse the body. Callers inspect the response themselves.
+
+        Args:
+            path: Absolute API path including the ``/api`` prefix, e.g. ``/api/core/firmware/info``
+
+        Returns:
+            The raw :class:`httpx.Response`
+
+        Raises:
+            ValueError: If ``path`` does not start with ``/api/``
+            httpx.HTTPError: On transport errors
+        """
+        if not path.startswith("/api/"):
+            raise ValueError(f"Expected a path starting with /api/, got {path!r}")
+        return self._client.get(f"{self.base_url}{path}")
+
     def post(
         self,
         module: str,
