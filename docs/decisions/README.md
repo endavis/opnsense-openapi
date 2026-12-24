@@ -159,3 +159,4 @@ The Issue contains the full discussion; the ADR summarizes the outcome.
 | [0004](0004-the-php-is-parsed-with-regular-expressions-not-a-php-parser.md) | The PHP is parsed with regular expressions, not a PHP parser | Accepted |
 | [0005](0005-every-generated-spec-is-committed-and-shipped-and-regenerated-after-every-generator-fix.md) | Every generated spec is committed and shipped, and regenerated after every generator fix | Accepted |
 | [0006](0006-opnsenseclient-is-the-only-client-typed-clients-are-built-on-request.md) | OPNsenseClient is the only client; typed clients are built on request | Accepted. Amends [ADR-0001](0001-spec-matching-floor-over-highest-module-path-keyed-by-resolved-spec-version.md). |
+| [0007](0007-tls-certificates-are-verified-by-default-in-every-command.md) | TLS certificates are verified by default in every command | Accepted. |

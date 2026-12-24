@@ -11,6 +11,7 @@ Prerequisites:
 import os
 
 from opnsense_openapi import OPNsenseClient
+from opnsense_openapi.tls import resolve_verify_ssl
 
 
 def main() -> None:
@@ -30,7 +31,7 @@ def main() -> None:
         base_url=os.getenv("OPNSENSE_URL", "https://opnsense.local"),
         api_key=os.getenv("OPNSENSE_API_KEY", "your-api-key"),
         api_secret=os.getenv("OPNSENSE_API_SECRET", "your-api-secret"),
-        verify_ssl=os.getenv("OPNSENSE_VERIFY_SSL", "false").lower() == "true",
+        verify_ssl=resolve_verify_ssl(),
         spec_version=spec_version,  # Use specified version if provided
         auto_detect_version=spec_version is None,  # Only auto-detect if not specified
     )

@@ -108,6 +108,8 @@ client = OPNsenseClient(
     api_key="your-key",
     api_secret="your-secret",
     proxy="socks5h://127.0.0.1:1080",  # 'socks5h' resolves DNS through the tunnel
+    # Omit verify_ssl when the certificate is trusted; False is only for a certificate you
+    # cannot trust on a path you control (see "TLS certificates" below).
     verify_ssl=False,
 )
 ```
@@ -127,9 +129,28 @@ client = OPNsenseClient(
     base_url="https://localhost:8443",
     api_key="your-key",
     api_secret="your-secret",
+    # The certificate names the firewall, not localhost; False is acceptable only because the
+    # tunnel is yours (see "TLS certificates" below).
     verify_ssl=False,
 )
 ```
+
+### TLS Certificates
+
+The client and the commands that contact a firewall (`validate`, `serve-docs`, and `build-client`
+when it detects the version) verify the firewall's certificate. For a self-signed or private-CA
+certificate, trust it rather than turning verification off:
+
+```bash
+export SSL_CERT_FILE=/path/to/opnsense-ca.pem   # PEM file with the certificate or its CA
+```
+
+To turn verification off for one run, pass `--insecure`; to turn it off for a shell, set
+`OPNSENSE_VERIFY_SSL` to `false`, `0`, `no` or `off` (`true`, `1`, `yes` and `on` verify; any other
+value is an error). A warning is printed when verification is off. Do this only for a certificate
+you cannot trust on a path you control, such as an SSH port-forward or an isolated test firewall.
+[Client Usage](docs/usage/generated-client.md#tls-certificates) describes the setting, the
+`ssl.SSLContext` form for programs, and when each choice is appropriate.
 
 ## CLI Commands
 
@@ -145,6 +166,7 @@ Options:
   -m, --meta TEXT              Packaging metadata: none, poetry, setup, pdm, uv (default: none)
   --overwrite                  Overwrite an existing client in the output directory
   --allow-untested-generator   Only warn when openapi-python-client is outside the tested range
+  --insecure                   Do not verify the firewall's TLS certificate (see TLS Certificates)
 ```
 
 This convenience command runs all three steps:
@@ -228,6 +250,9 @@ Options:
   -h, --host TEXT       Host to bind to (default: 127.0.0.1)
   -l, --list            List available spec versions and exit
   --no-auto-detect      Disable auto-detection (requires --version)
+  --allow-remote        Allow a --host other than localhost or a loopback address
+  --allowed-host TEXT   Extra host name clients use to reach the server (repeatable)
+  --insecure            Do not verify the firewall's TLS certificate (see TLS Certificates)
 ```
 
 Launch a local Swagger UI server to browse the generated OpenAPI documentation.

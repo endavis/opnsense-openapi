@@ -65,6 +65,7 @@ uv run opnsense-openapi greet --name Python
 | `--host`, `-h` | `127.0.0.1` | Address to listen on. Anything other than `localhost` or a loopback IP needs `--allow-remote`; without it the command exits with status 1. |
 | `--allow-remote` | off | Accept a non-loopback `--host`. Every client that can open the page can then use the proxy with the configured API key. |
 | `--allowed-host` | none | An extra host name clients use to reach the server (repeatable). Needed with a wildcard `--host` such as `0.0.0.0`, where the server cannot know its own names. |
+| `--insecure` | off | Do not verify the firewall's TLS certificate. See [TLS certificates](#tls-certificates-for-commands-that-contact-a-firewall). |
 
 When `OPNSENSE_URL`, `OPNSENSE_API_KEY` and `OPNSENSE_API_SECRET` are set, "Try it out" sends
 requests to the firewall through the server at `/proxy/api/...`. The proxy accepts a request
@@ -84,6 +85,20 @@ only from the page it serves:
 A refused request gets 403 and never reaches the firewall. The proxy passes the upstream status,
 content type and body (JSON, form or empty) through, keeps repeated query parameters, and leaves
 cookies and hop-by-hop headers out in both directions. A connection error becomes 502.
+
+## TLS certificates for commands that contact a firewall
+
+`validate`, `serve-docs` and `build-client` (when it detects the version from `OPNSENSE_URL`)
+verify the firewall's certificate. The setting is read in one order: the `--insecure` option
+(verification off), then `OPNSENSE_VERIFY_SSL` (`1`, `true`, `yes`, `on` verify; `0`, `false`,
+`no`, `off` do not; case-insensitive; any other value exits with status 1 and names the variable),
+then the default, which is to verify. A warning goes to stderr when verification is off.
+
+To use a self-signed or private-CA certificate, trust it: `export SSL_CERT_FILE=/path/to/ca.pem`.
+Use `--insecure` only for a certificate you cannot trust on a path you control. See
+[Client Usage](generated-client.md#tls-certificates). `build-client` without `--version` needs
+`OPNSENSE_URL` (and the credentials); there is no built-in firewall address, and `setup` contacts
+no firewall.
 
 ## Entry point and module layout
 

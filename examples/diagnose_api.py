@@ -8,13 +8,15 @@ import os
 
 import httpx
 
+from opnsense_openapi.tls import resolve_verify_ssl
+
 
 def main() -> None:
     """Diagnose OPNsense API connectivity and structure."""
     base_url = os.getenv("OPNSENSE_URL", "https://opnsense.local")
     api_key = os.getenv("OPNSENSE_API_KEY", "your-api-key")
     api_secret = os.getenv("OPNSENSE_API_SECRET", "your-api-secret")
-    verify_ssl = os.getenv("OPNSENSE_VERIFY_SSL", "false").lower() == "true"
+    verify_ssl = resolve_verify_ssl()  # verifies unless OPNSENSE_VERIFY_SSL is false, 0, no or off
 
     print("=== OPNsense API Diagnostics ===\n")
     print(f"Base URL: {base_url}")

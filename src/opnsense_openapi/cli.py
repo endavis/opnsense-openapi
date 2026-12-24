@@ -29,6 +29,7 @@ from .generator import OpenApiGenerator
 from .logging import LogLevel, setup_logging
 from .parser import ControllerParser
 from .specs import InvalidVersionError, find_best_matching_spec, list_available_specs
+from .tls import VERIFY_SSL_ENV, InvalidVerifySettingError, resolve_verify_ssl
 from .utils import normalize_release_version
 from .validator import SpecValidator
 
@@ -72,6 +73,38 @@ def main(
 ) -> None:
     """Global CLI options."""
     setup_logging(level=log_level, log_file=log_file)
+
+
+InsecureOption = Annotated[
+    bool,
+    typer.Option(
+        "--insecure",
+        help=(
+            f"Do not verify the firewall's TLS certificate. Certificates are verified unless this "
+            f"option is given or {VERIFY_SSL_ENV} is false, 0, no or off."
+        ),
+    ),
+]
+
+
+def _verify_ssl_or_exit(insecure: bool) -> bool:
+    """Return whether to verify certificates, exiting 1 on an unrecognised setting.
+
+    Prints a warning to stderr when verification is off.
+    """
+    try:
+        verify_ssl = resolve_verify_ssl(insecure=insecure)
+    except InvalidVerifySettingError as exc:
+        typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    if not verify_ssl:
+        typer.secho(
+            "Warning: TLS certificate verification is off; the API key and secret are sent "
+            "to whatever answers at the firewall address.",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+    return verify_ssl
 
 
 def _release_version_or_exit(version: str) -> str:
@@ -215,6 +248,7 @@ def validate(
         bool,
         typer.Option("--no-auto-detect", help="Disable auto-detection (requires --version)"),
     ] = False,
+    insecure: InsecureOption = False,
 ) -> None:
     """Validate the generated OpenAPI spec against a live OPNsense instance."""
 
@@ -235,6 +269,7 @@ def validate(
         )
         raise typer.Exit(code=1)
 
+    verify_ssl = _verify_ssl_or_exit(insecure)
     try:
         from .client import OPNsenseClient
 
@@ -242,7 +277,7 @@ def validate(
             base_url=opnsense_url,  # type: ignore
             api_key=api_key,
             api_secret=api_secret,
-            verify_ssl=os.getenv("OPNSENSE_VERIFY_SSL", "false").lower() == "true",
+            verify_ssl=verify_ssl,
             auto_detect_version=not no_auto_detect,
             spec_version=version,
         )
@@ -392,20 +427,31 @@ def build_client(
             help="Only warn when openapi-python-client is outside the tested version range.",
         ),
     ] = False,
+    insecure: InsecureOption = False,
 ) -> None:
     """Generate a typed client package with the external openapi-python-client."""
     # Determine version
     version_to_use = version
     if not version and not no_auto_detect:
+        opnsense_url = os.getenv("OPNSENSE_URL")
+        if not opnsense_url:
+            typer.secho(
+                "Error: Please specify --version (e.g. '25.7.6') or set OPNSENSE_URL, "
+                "OPNSENSE_API_KEY and OPNSENSE_API_SECRET to detect it from the firewall.",
+                fg=typer.colors.RED,
+                err=True,
+            )
+            raise typer.Exit(code=1)
+        verify_ssl = _verify_ssl_or_exit(insecure)
         # Best-effort auto-detect; fall through to manual-input requirement on any failure.
         with contextlib.suppress(Exception):
             from .client import OPNsenseClient
 
             client = OPNsenseClient(
-                base_url=os.getenv("OPNSENSE_URL", "https://opnsense.local"),
+                base_url=opnsense_url,
                 api_key=os.getenv("OPNSENSE_API_KEY", ""),
                 api_secret=os.getenv("OPNSENSE_API_SECRET", ""),
-                verify_ssl=False,
+                verify_ssl=verify_ssl,
                 auto_detect_version=True,
             )
             version_to_use = client._detected_version
@@ -583,6 +629,7 @@ def serve_docs(
             help="Extra host name clients use to reach the server (repeatable).",
         ),
     ] = None,
+    insecure: InsecureOption = False,
 ) -> None:
     """Launch Swagger UI server for browsing OPNsense API documentation."""
     # List versions and exit
@@ -622,19 +669,25 @@ def serve_docs(
         )
         raise typer.Exit(code=1)
 
+    # Only a configured firewall address is contacted, so only then does the setting apply.
+    opnsense_url = os.getenv("OPNSENSE_URL")
+    verify_ssl = _verify_ssl_or_exit(insecure) if opnsense_url else True
+
     # Determine which version to use
     version_to_use = version
 
-    if not no_auto_detect and version is None:
+    if not no_auto_detect and version is None and not opnsense_url:
+        typer.echo("OPNSENSE_URL is not set; skipping version auto-detection.")
+    elif not no_auto_detect and version is None:
         typer.echo("Attempting to auto-detect OPNsense version...")
         try:
             from .client import OPNsenseClient
 
             client = OPNsenseClient(
-                base_url=os.getenv("OPNSENSE_URL", "https://opnsense.local"),
+                base_url=str(opnsense_url),
                 api_key=os.getenv("OPNSENSE_API_KEY", ""),
                 api_secret=os.getenv("OPNSENSE_API_SECRET", ""),
-                verify_ssl=os.getenv("OPNSENSE_VERIFY_SSL", "false").lower() == "true",
+                verify_ssl=verify_ssl,
                 auto_detect_version=True,
             )
             if client._detected_version:
@@ -677,7 +730,6 @@ def serve_docs(
 
     # Initialize OPNsense client for proxy if credentials are available
     opnsense_client = None
-    opnsense_url = os.getenv("OPNSENSE_URL")
     api_key = os.getenv("OPNSENSE_API_KEY")
     api_secret = os.getenv("OPNSENSE_API_SECRET")
 
@@ -689,7 +741,7 @@ def serve_docs(
                 base_url=opnsense_url,
                 api_key=api_key,
                 api_secret=api_secret,
-                verify_ssl=os.getenv("OPNSENSE_VERIFY_SSL", "false").lower() == "true",
+                verify_ssl=verify_ssl,
             )
             typer.echo(f"✓ Proxy enabled for {opnsense_url}")
         except Exception as e:

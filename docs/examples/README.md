@@ -24,7 +24,9 @@ uv pip install -e .
 export OPNSENSE_URL="https://opnsense.local"
 export OPNSENSE_API_KEY="your-api-key"
 export OPNSENSE_API_SECRET="your-api-secret"
-export OPNSENSE_VERIFY_SSL="false"   # or "true" with a valid cert
+# Certificates are verified unless you set this to false, 0, no or off. Prefer trusting your
+# certificate (export SSL_CERT_FILE=/path/to/ca.pem); see docs/usage/generated-client.md.
+# export OPNSENSE_VERIFY_SSL="false"
 export OPNSENSE_VERSION="24.7.1"      # optional; enables OpenAPI features without auto-detection
 ```
 

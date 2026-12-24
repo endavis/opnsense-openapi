@@ -161,6 +161,60 @@ write a project directory `opnsense-openapi-client/` holding the package and its
 If the generator fails, its error output is shown. A run that takes longer than ten minutes is
 stopped.
 
+## TLS Certificates
+
+`OPNsenseClient` verifies the firewall's certificate by default (`verify_ssl=True`), and so do
+the commands that contact a firewall (`validate`, `serve-docs`, and `build-client` when it detects
+the version). The setting is read in this order:
+
+1. The `--insecure` option of the command: verification is off.
+2. The `OPNSENSE_VERIFY_SSL` environment variable. `1`, `true`, `yes` and `on` verify; `0`,
+   `false`, `no` and `off` do not (case-insensitive). Any other value is an error that names the
+   variable and exits with status 1.
+3. The default: verification is on.
+
+A command prints a warning to stderr when verification is off. Library callers read the same
+setting with `opnsense_openapi.tls.resolve_verify_ssl()`.
+
+**Trust the certificate instead of turning verification off.** A firewall with a self-signed or
+private-CA certificate is reached with verification on by telling Python which certificate to
+trust:
+
+```bash
+# Save the firewall's certificate (or its CA certificate) as a PEM file, then:
+export SSL_CERT_FILE=/path/to/opnsense-ca.pem
+opnsense-openapi validate --version 26.7.11
+```
+
+httpx reads `SSL_CERT_FILE` when it builds a client, so this applies to the commands and to
+`OPNsenseClient`. In a program, pass an SSL context through a session:
+
+```python
+import ssl
+
+import httpx
+from opnsense_openapi import OPNsenseClient
+
+context = ssl.create_default_context(cafile="/path/to/opnsense-ca.pem")
+client = OPNsenseClient(
+    base_url="https://opnsense.local",
+    api_key="your-key",
+    api_secret="your-secret",
+    session=httpx.Client(verify=context),
+)
+```
+
+Both forms were checked against a local TLS server on `127.0.0.1` with a generated
+self-signed certificate (`SSL_CERT_FILE` and an SSL context accepted it with httpx 0.29.0;
+the default settings refused it with `CERTIFICATE_VERIFY_FAILED`). The certificate must name the
+host in `base_url` (a `subjectAltName` entry).
+
+**When `--insecure` or `verify_ssl=False` is appropriate.** Only when you cannot trust the
+certificate and the path to the firewall is one you control: for example, a test firewall on an
+isolated network, or an `ssh -L` port-forward, where `base_url` is `https://localhost:8443` and the
+certificate names the firewall rather than `localhost`. Anyone who can answer at the address
+receives the API key and secret when verification is off.
+
 ## Proxy / Transport Configuration
 
 `OPNsenseClient` exposes httpx networking options. Every method of the client, including
@@ -204,6 +258,8 @@ client = OPNsenseClient(
     api_key="your-key",
     api_secret="your-secret",
     proxy="socks5h://127.0.0.1:1080",  # remote DNS through the tunnel
+    # Omit verify_ssl when the firewall's certificate is trusted (see "TLS Certificates").
+    # False is only for a certificate you cannot trust, on a path you control.
     verify_ssl=False,
 )
 ```
@@ -229,6 +285,8 @@ client = OPNsenseClient(
     base_url="https://localhost:8443",
     api_key="your-key",
     api_secret="your-secret",
+    # The certificate names the firewall, not localhost, so verification would fail through the
+    # tunnel. False is acceptable here because the tunnel is yours; see "TLS Certificates".
     verify_ssl=False,
 )
 ```
@@ -262,7 +320,8 @@ multiple clients or manage its lifecycle yourself:
 import httpx
 from opnsense_openapi import OPNsenseClient
 
-shared_session = httpx.Client(verify=False, timeout=60)
+# verify=True is httpx's default; pass an ssl.SSLContext to trust a private CA
+shared_session = httpx.Client(timeout=60)
 
 client = OPNsenseClient(
     base_url="https://opnsense.local",
