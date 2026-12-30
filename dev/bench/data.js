@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798134448929,
+  "lastUpdate": 1798651242705,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3952,6 +3952,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0001819068242920433",
             "extra": "mean: 3.4533912603164723 msec\nrounds: 315"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "35d5964dee838522f649be7e6d226ecbf53b5890",
+          "message": "chore: fix the type errors mypy 2.5.0 reports (merges PR #341, addresses #340)\n\nmypy 2.5.0 reports no-any-return where a name annotated in one statement\nis assigned an Any value in a later one. Annotate the value where it is\nassigned instead. No behavior change.\n\nAddresses #340\n\n\nClaude-Session: https://claude.ai/code/session_01NXu1sbaExLbYZ8mYcPB6iM\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T17:19:02Z",
+          "tree_id": "b62005a7d93a5777c92cbe0dcc45e9d333b2aa43",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/35d5964dee838522f649be7e6d226ecbf53b5890"
+        },
+        "date": 1798651240946,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 497.00781930546884,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0012120991695631178",
+            "extra": "mean: 2.012040779151976 msec\nrounds: 566"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 339.5187986948467,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0001796843381283685",
+            "extra": "mean: 2.9453450113635147 msec\nrounds: 352"
           }
         ]
       }
