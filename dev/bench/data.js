@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798651242705,
+  "lastUpdate": 1798652717915,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -3990,6 +3990,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0001796843381283685",
             "extra": "mean: 2.9453450113635147 msec\nrounds: 352"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "49699333+dependabot[bot]@users.noreply.github.com",
+            "name": "dependabot[bot]",
+            "username": "dependabot[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "80273eb54087ba2acf23312e02bb2483e74de015",
+          "message": "chore(deps): bump pymdown-extensions from 13.1.2 to 14.0.1 (merges PR #338)\n\nBumps [pymdown-extensions](https://github.com/facelessuser/pymdown-extensions) from 13.1.2 to 14.0.1.\n- [Release notes](https://github.com/facelessuser/pymdown-extensions/releases)\n- [Commits](https://github.com/facelessuser/pymdown-extensions/compare/13.1.2...14.0.1)\n\n---\nupdated-dependencies:\n- dependency-name: pymdown-extensions\n  dependency-version: 14.0.1\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>\nCo-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+          "timestamp": "2026-12-30T17:44:24Z",
+          "tree_id": "b8a36e3ff39d46bffae5df51ed7419dfb813ce20",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/80273eb54087ba2acf23312e02bb2483e74de015"
+        },
+        "date": 1798652717070,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 344.92037032408206,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00007377866576332028",
+            "extra": "mean: 2.8992198954802664 msec\nrounds: 354"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 187.8230444786934,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004550152961874554",
+            "extra": "mean: 5.3241603168318345 msec\nrounds: 202"
           }
         ]
       }
