@@ -507,15 +507,19 @@ class OPNsenseClient:
 
                 # Check for version in nested structure
                 if "versions" in response and "product_version" in response["versions"]:
-                    version = response["versions"]["product_version"]
-                    logger.debug(f"Got version from {module}/{controller}/{command}: {version}")
-                    return version
+                    nested_version: str = response["versions"]["product_version"]
+                    logger.debug(
+                        f"Got version from {module}/{controller}/{command}: {nested_version}"
+                    )
+                    return nested_version
 
                 # Check for product.product_version
                 if "product" in response and "product_version" in response["product"]:
-                    version = response["product"]["product_version"]
-                    logger.debug(f"Got version from {module}/{controller}/{command}: {version}")
-                    return version
+                    product_version: str = response["product"]["product_version"]
+                    logger.debug(
+                        f"Got version from {module}/{controller}/{command}: {product_version}"
+                    )
+                    return product_version
 
             except Exception as e:
                 logger.debug(f"Failed to get version from {module}/{controller}/{command}: {e}")
