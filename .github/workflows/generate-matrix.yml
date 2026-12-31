@@ -30,6 +30,7 @@ jobs:
     # A manual run for every version replaces the per-series matrix.
     if: ${{ !inputs.all_versions }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       versions: ${{ steps.select.outputs.versions }}
 
@@ -78,6 +79,7 @@ jobs:
     needs: versions
     name: Test Generation (OPNsense ${{ matrix.opnsense-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

@@ -11,8 +11,9 @@
 #
 #   .pre-commit-config.yaml           specs left out of the large-file and codespell hooks
 #   docs/decisions/README.md          this project's ADRs in the index
-#   docs/deployment/development.md    this project's commands instead of the sample app's
-#   docs/deployment/production.md     the same
+#
+# docs/deployment/development.md and production.md were deleted upstream (#1524 there). They are
+# kept here because they describe this project's commands (#342).
 #
 # Files that still hold the template's placeholders (`__PACKAGE_NAME__`, `package_name`,
 # `{owner}/{repo}`) are unchanged copies. The three-way check fills the placeholders in on its

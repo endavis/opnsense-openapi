@@ -43,27 +43,27 @@ dev = [
     "pytest-cov>=5.0",
     "pytest-xdist>=3.9.0",
     "pytest-benchmark>=5.3.1",
-    "ruff>=0.17.7",
-    "mypy>=2.4.1",
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
     "pre-commit>=4.7.0",
-    "mkdocs-material>=9.8.2",
+    "mkdocs-material>=9.8.3",
     "mkdocstrings[python]>=1.0.8",
-    "pymdown-extensions>=13.1.2",
+    "pymdown-extensions>=14.0.1",
     "codespell>=2.4.3",
     "pyproject-fmt>=2.31.6",
-    "commitizen>=4.20.1",
+    "commitizen>=4.21.1",
     "pyright>=1.1.414",
     "pyyaml>=6.0.5",
-    "types-pyyaml>=6.0.12.20261206",
+    "types-pyyaml>=6.0.12.20261223",
     "types-jsonschema>=4.21.0",
     "vulture>=2.11",
     "radon>=6.0",
     "mutmut>=3.10.0",
-    "hypothesis>=6.174.1",
+    "hypothesis>=6.177.3",
     "build>=1.0.0",
     "twine>=5.0.0",
     "pygments>=2.20",
-    "griffe>=2.0.2",
+    "griffe>=2.4.0",
     "click>=8.5.1",
     "rich>=15.0.0",
 ]
@@ -98,11 +98,12 @@ include = [
     "/pyproject.toml",
     "/README.md",
     "/LICENSE",
+    "/CHANGELOG.md",
 ]
 
 [tool.hatch.version]
 source = "vcs"
-tag-pattern = "^(?:v|d)(?P<version>.+)$"
+tag-pattern = "^v(?P<version>.+)$"
 fallback-version = "0.0.0"
 
 [tool.hatch.build.hooks.vcs]
@@ -278,6 +279,13 @@ directory = "tmp/htmlcov"
 [tool.coverage.xml]
 output = "tmp/coverage.xml"
 
+# The gate over the package alone (#1527), run by tools/package_coverage.py after the
+# combined run above. Its own table: coverage warns about unknown keys under
+# [tool.coverage.*]. A project that sets none gets 80.
+# The package measured 97.69% at the 2026-12 template sync (#342).
+[tool.package_coverage]
+fail_under = 90
+
 [tool.bandit]
 # Anchored `<name>/*`: bandit also substring-matches entries, so a bare `docs` skipped
 # tools/doit/docs.py. Guarded by tests/test_security_triage_skill.py (#1249).
@@ -349,6 +357,8 @@ source_paths = ["src/"]
 # something mutmut does not copy; a data file it needs goes in also_copy as the narrowest
 # directory that holds it. A file entry under a subdirectory crashes mutmut 3.8, which
 # does not create its parent directory (a top-level file works) (#1275).
+# .github/workflows/mutation-start.yml runs tools/mutation_start_check.py on a pull request that
+# changes src/ or tests/; add a path to its paths: filter when you add one here outside both (#1547).
 pytest_add_cli_args_test_selection = [
     "tests/test_action_name_words.py",
     "tests/test_body_key_from_php.py",
