@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798652717915,
+  "lastUpdate": 1798733706228,
   "repoUrl": "https://github.com/endavis/opnsense-openapi",
   "entries": {
     "Benchmark": [
@@ -4028,6 +4028,44 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0004550152961874554",
             "extra": "mean: 5.3241603168318345 msec\nrounds: 202"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "6662995+endavis@users.noreply.github.com",
+            "name": "Eric Davis",
+            "username": "endavis"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8d1d693ad4ac2c4ffe5babd494b3234582a7c081",
+          "message": "chore: synchronize with pyproject-template 7accfe9 (merges PR #343, addresses #342)\n\n* chore: synchronize with pyproject-template b608c12\n\nSyncs the following template improvements:\n- endavis/pyproject-template#1552 (coverage gate for the package alone, set to 90 here)\n- endavis/pyproject-template#1556, endavis/pyproject-template#1572, endavis/pyproject-template#1575 (pull request check that the mutation run can start)\n- endavis/pyproject-template#1548, endavis/pyproject-template#1555 (mutation run reporting and per-process memory limit)\n- endavis/pyproject-template#1545 (time limit on every workflow job)\n- endavis/pyproject-template#1540, endavis/pyproject-template#1541 (CI coverage skip rule and concurrency groups)\n- endavis/pyproject-template#1549, endavis/pyproject-template#1550 (source distribution contents and wheel checks)\n- endavis/pyproject-template#1544 (version tags start with v)\n- endavis/pyproject-template#1554, endavis/pyproject-template#1569, endavis/pyproject-template#1573 (doc commands and imports are checked)\n- endavis/pyproject-template#1536, endavis/pyproject-template#1542, endavis/pyproject-template#1546, endavis/pyproject-template#1558 (command hook parsing)\n- endavis/pyproject-template#1560 (sonnet alias for the default subagent model)\n- endavis/pyproject-template#1535, endavis/pyproject-template#1537, endavis/pyproject-template#1538, endavis/pyproject-template#1539, endavis/pyproject-template#1543, endavis/pyproject-template#1551, endavis/pyproject-template#1565, endavis/pyproject-template#1567\n  (docs, griffe, drift check, typing and merge-pr updates)\n\nProject-specific parts: generate-matrix.yml gets job time limits, the sdist\nkeeps tests/, and the two deployment pages deleted upstream are kept.\n\nAddresses #342\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sezEfXfeaRf92E1WY9\n\n* chore: synchronize with pyproject-template 7accfe9\n\nAdds the six template commits made since b608c12:\n- endavis/pyproject-template#1577 (check the pull request author in dependabot auto-merge)\n- endavis/pyproject-template#1580 (manage the fork pull request approval policy)\n- endavis/pyproject-template#1581 (docs on handling outside pull requests)\n- endavis/pyproject-template#1584 (order of requests in the repo_settings_sync docs)\n- endavis/pyproject-template#1585, endavis/pyproject-template#1587 (settings file tests)\n\nAddresses #342\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01NXu1sezEfXfeaRf92E1WY9\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-31T16:14:11Z",
+          "tree_id": "9256ec30354440b85ebbe3ec4de5ec4af9286c7e",
+          "url": "https://github.com/endavis/opnsense-openapi/commit/8d1d693ad4ac2c4ffe5babd494b3234582a7c081"
+        },
+        "date": 1798733704802,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/benchmarks/test_bench_generator.py::test_bench_generate_spec",
+            "value": 309.44693036962536,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00009515276433295272",
+            "extra": "mean: 3.231571884734901 msec\nrounds: 321"
+          },
+          {
+            "name": "tests/benchmarks/test_bench_parser.py::test_bench_parse_directory",
+            "value": 172.27339867766912,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0008570200483879423",
+            "extra": "mean: 5.8047267173909 msec\nrounds: 184"
           }
         ]
       }
